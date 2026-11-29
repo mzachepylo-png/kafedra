@@ -386,6 +386,98 @@ def apply_user_link(text: str, uids, tail_uids=None) -> str:
     return f"{(text or '').rstrip()} in {user_links(tail)}"
 
 
+def recent_emails(texts, limit: int = MAX_USER_PLACEHOLDERS) -> list[str]:
+    """Email-и з історії буфера: найновіший запис першим, у записі — по порядку; без повторів, до ``limit``."""
+    out: list[str] = []
+    for t in texts:
+        for m in _EMAIL.finditer(t or ""):
+            e = m.group(0)
+            if e.casefold() not in {x.casefold() for x in out}:
+                out.append(e)
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def fill_emails_any(text: str, emails) -> str:
+    """Опція «емейл з історії замість ______»: БУДЬ-ЯКА заглушка «___» → email-и з історії по черзі (перша —
+    найновіший). Якщо email-ів менше, ніж заглушок, решта лишається «___» (для користувачів / карток)."""
+    emails = [e for e in emails or () if e]
+    if not emails:
+        return text
+    used = 0
+
+    def sub(m):
+        nonlocal used
+        if used < len(emails):
+            used += 1
+            return emails[used - 1]
+        return m.group(0)
+    return _PLACEHOLDER.sub(sub, text or "")
+
+
+# Картки з історії: запис — це ЛИШЕ 4-цифрові значення, розділені «.», «,», «;» або пробілами
+# («1245», «1234 3531 2145, 1255, 1245. 2156; 2145»).
+_CARD_ENTRY = re.compile(r"^[0-9]{4}(?:[\s.,;]+[0-9]{4})*[\s.,;]*$")
+_CARD_NUM = re.compile(r"[0-9]{4}")
+MAX_CARDS = 60
+
+
+def card_numbers_from_history(texts, limit: int = MAX_CARDS) -> list[str]:
+    """Опція «карти замість ______»: усі ОСТАННІ поспіль записи буфера, що складаються лише з 4-цифрових значень
+    (найновіший запис першим, усередині — по порядку тексту, повтори зберігаються); перший запис, що не підходить
+    (інший текст, 5 цифр, email…), — стоп.
+
+    ``["1234 3531 2145, 1255", "0000", "Hello", "9999"]`` → ``["1234", "3531", "2145", "1255", "0000"]``"""
+    out: list[str] = []
+    for t in texts:
+        s = (t or "").strip()
+        if not _CARD_ENTRY.match(s):
+            break
+        out += _CARD_NUM.findall(s)
+        if len(out) >= limit:
+            return out[:limit]
+    return out
+
+
+def fill_cards(text: str, cards) -> str:
+    """Перша заглушка «___» → усі картки з історії через «, » (``1234, 3531, 2145``)."""
+    cards = [c for c in cards or () if c]
+    if not cards:
+        return text
+    return _PLACEHOLDER.sub(lambda m: ", ".join(cards), text or "", count=1)
+
+
+def fill_from_history(text: str, history_texts, *, users: bool = False, count: int = 0, split: bool = False,
+                      email_word: bool = True, email_any: bool = False, cards: bool = False) -> tuple[str, dict]:
+    """Усі підстановки з історії буфера по черзі (кожна наступна бере заглушки, що лишились):
+      1. ``email_word`` — «Email ___» (заглушка одразу після слова email) → останній email;
+      2. ``email_any``  — будь-яка «___» → email-и по черзі;
+      3. ``cards``      — перша «___» → картки з останніх записів (``card_numbers_from_history``);
+      4. ``users``      — решта «___» → користувачі по черзі; якщо заглушок у тексті не було зовсім —
+         « in {LINK:USER:…:E}, …» у кінець (``count`` — скільки з останньої серії номерів; < 0 — лише N-й).
+    Повертає (текст, що бракувало: {"users": bool, "cards": bool, "emails": bool, "left": bool})."""
+    texts = list(history_texts)
+    out = fill_email(text, last_email(texts)) if email_word else (text or "")
+    had = has_user_placeholder(out)
+    info = {"users": False, "cards": False, "emails": False, "left": False}
+    if email_any and has_user_placeholder(out):
+        emails = recent_emails(texts)
+        info["emails"] = not emails
+        out = fill_emails_any(out, emails)
+    if cards and has_user_placeholder(out):
+        nums = card_numbers_from_history(texts)
+        info["cards"] = not nums
+        out = fill_cards(out, nums)
+    if users and (has_user_placeholder(out) or not had):
+        uids = user_ids_from_history(texts, split=split)
+        tail = take(recent_numbers(texts), clean_count(count))
+        info["users"] = not (uids if has_user_placeholder(out) else tail)
+        out = apply_user_link(out, uids, tail)
+    info["left"] = has_user_placeholder(out) and (users or cards or email_any)
+    return out, info
+
+
 def fill_placeholders(text: str, history_texts, split: bool = False) -> str:
     """Повне заповнення тексту з історії: спершу «Email ___» — останній email, потім «___» — користувачі по черзі."""
     texts = list(history_texts)
@@ -401,28 +493,44 @@ USER_TAG = "user"
 MAX_TAG_NAME = 30
 MAX_TAG_EXAMPLE = 300
 MAX_PULL = 30            # найбільша кількість значень, яку можна задати для підтягування
-_TAG_REF = re.compile(r"\{\{\s*([^{}:]{1,%d}?)\s*(?::\s*([0-9]{1,2})\s*)?\}\}" % MAX_TAG_NAME)
+# {{назва}} · {{назва:5}} — 5 найновіших · {{назва:#2}} — ЛИШЕ друге (найновіше пропускається, підставляється старіше)
+_TAG_REF = re.compile(r"\{\{\s*([^{}:]{1,%d}?)\s*(?::\s*(#?)\s*([0-9]{1,2})\s*)?\}\}" % MAX_TAG_NAME)
 _TAG_NAME = re.compile(r"^[^{}:\s][^{}:]{0,%d}$" % (MAX_TAG_NAME - 1))
 
 
 def tag_ref(name: str, count: int = 0) -> str:
-    """``{{name}}`` — усі значення (або скільки задано в самому тезі); ``{{name:2}}`` — лише 2 найновіші."""
+    """``{{name}}`` — усі значення (або скільки задано в самому тезі); ``{{name:2}}`` — 2 найновіші;
+    ``count < 0`` → ``{{name:#2}}`` — лише друге значення (саме воно, без першого)."""
+    if count < 0:
+        return "{{%s:#%d}}" % (name, -count)
     return "{{%s:%d}}" % (name, count) if count else "{{%s}}" % name
 
 
 def clean_count(value) -> int:
-    """Кількість значень для підтягування: 0 — усі, інакше 1…MAX_PULL."""
+    """Скільки значень підтягувати: 0 — усі; 1…MAX_PULL — стільки найновіших; −1…−MAX_PULL — ЛИШЕ N-те значення
+    (−2: найновіше пропускається, береться друге)."""
     try:
         n = int(value)
     except (TypeError, ValueError):
         return 0
-    return n if 0 < n <= MAX_PULL else 0
+    return n if 0 < abs(n) <= MAX_PULL else 0
 
 
 def take(values, count: int):
-    """Перші ``count`` значень (0 — усі)."""
+    """Перші ``count`` значень (0 — усі); ``count < 0`` — лише значення номер ``-count`` (або нічого, якщо його немає).
+
+    ``take("abc", 2)`` → ``["a", "b"]``;  ``take("abc", -2)`` → ``["b"]``;  ``take("abc", -5)`` → ``[]``"""
     values = list(values)
+    if count < 0:
+        return values[-count - 1:-count]
     return values[:count] if count else values
+
+
+def count_label(count: int) -> str:
+    """Підпис вибору кількості: «усі з останніх записів» / «5 найновіших» / «лише 2-ге»."""
+    if count < 0:
+        return f"лише {-count}-те значення"
+    return f"{count} найновіш{'е' if count == 1 else 'і'}" if count else "усі з останніх записів"
 
 
 def tag_name_ok(name: str) -> bool:
@@ -496,7 +604,8 @@ def has_tags(text: str) -> bool:
 
 def resolve_tags(text: str, tags, history_texts) -> tuple[str, list[str]]:
     """Підставляє теги: {{user}} → користувачі з останніх записів буфера, власні — номери з тих самих записів
-    за шаблоном тегу. ``{{назва:N}}`` — лише N найновіших номерів (без числа — скільки задано в тезі, інакше всі).
+    за шаблоном тегу. ``{{назва:N}}`` — лише N найновіших номерів (без числа — скільки задано в тезі, інакше всі);
+    ``{{назва:#N}}`` — лише N-й номер (``{{user:#2}}``: найновіший пропускається, підставляється другий).
     Повертає (текст, назви тегів, для яких у буфері не знайшлось номерів — вони лишаються як є)."""
     if not has_tags(text):
         return text, []
@@ -507,7 +616,9 @@ def resolve_tags(text: str, tags, history_texts) -> tuple[str, list[str]]:
     def sub(m):
         name = m.group(1).strip()
         key = name.casefold()
-        count = clean_count(m.group(2))
+        count = clean_count(m.group(3))
+        if m.group(2) and count:
+            count = -count                     # {{назва:#N}} — лише N-те значення
         if key == USER_TAG:
             val = user_links(take(nums, count))
         elif key in by_name:
@@ -600,3 +711,200 @@ def shape_for_color(color: str | None) -> str:
     if c in _COLOR_SHAPES:
         return _COLOR_SHAPES[c]
     return SHAPES[int(c[1:], 16) % len(SHAPES)]
+
+
+# --------------------------------------------------------------------------- #
+#  Варіанти конструкта через буфер обміну: «Копіювати варіанти» в одному конструкторі → «Вставити варіанти» в іншому
+# --------------------------------------------------------------------------- #
+CTOR_CLIP_MARK = "ClipboardMemory/ctor-variants v1"
+
+
+def ctor_to_clip(ctor, base: str = "") -> str:
+    """Варіанти конструкта → текст для буфера обміну (позначка + JSON). ``base`` — текст, з якого починаються
+    варіанти цього рівня (стовбур запису або батьківський конструкт), — щоб у іншому конструкторі замінити його
+    на свій. Порожньо, якщо конструктів немає."""
+    import json
+    c = clean_ctor(ctor)
+    if not c:
+        return ""
+    return CTOR_CLIP_MARK + "\n" + json.dumps({"base": (base or "").strip(), "options": c["options"]},
+                                              ensure_ascii=False, indent=1)
+
+
+def ctor_from_clip(text: str, new_base: str | None = None) -> dict | None:
+    """Текст з буфера → дерево конструктів (з новими id) або None, якщо там не варіанти конструкта.
+    ``new_base`` — текст, з якого мають починатись варіанти тут: початок кожного варіанта (старий стовбур)
+    замінюється на нього («Card blocked. Reason A» з «Card blocked.» → «User banned. Reason A» для «User banned.»)."""
+    import json
+    s = (text or "").strip()
+    if not s.startswith(CTOR_CLIP_MARK):
+        return None
+    try:
+        raw = json.loads(s[len(CTOR_CLIP_MARK):])
+    except ValueError:
+        return None
+    if not isinstance(raw, dict):
+        return None
+    old = str(raw.get("base") or "").strip()
+    new = (new_base or "").strip() if new_base is not None else old
+
+    def conv(items):
+        out = []
+        for n in items if isinstance(items, list) else []:
+            if not isinstance(n, dict) or not isinstance(n.get("text"), str):
+                continue
+            n = {k: v for k, v in n.items() if k != "id"}
+            t = n["text"].strip()
+            if old != new and old and t.startswith(old):
+                rest = t[len(old):]
+                n["text"] = (new + (rest if rest[:1].isspace() or not new else " " + rest.lstrip())).strip() \
+                    if new else rest.strip()
+            elif old != new and not old and new:
+                n["text"] = new + " " + t
+            if "children" in n:
+                n["children"] = conv(n["children"])
+            out.append(n)
+        return out
+    return clean_ctor({"options": conv(raw.get("options"))})
+
+
+def ctor_merge(base, extra) -> dict | None:
+    """Вставлені варіанти дописуються ПІСЛЯ наявних (той самий рівень; вкладені — разом зі своїми підгрупами)."""
+    opts = list((clean_ctor(base) or {}).get("options", [])) + list((clean_ctor(extra) or {}).get("options", []))
+    return clean_ctor({"options": opts[:CTOR_MAX_NODES]})
+
+
+# --------------------------------------------------------------------------- #
+#  Оформлення тексту запису: жирний / колір — для всього тексту і для окремих фрагментів (речень, символів)
+#  style = {"bold": bool?, "color": "#rrggbb"?, "runs": [{"s": 0, "e": 5, "b": True?, "c": "#rrggbb"?}, …]}
+#  runs — фрагменти без перетинів, у порядку тексту (s/e — позиції символів у тексті запису).
+# --------------------------------------------------------------------------- #
+MAX_STYLE_RUNS = 400
+
+
+def clean_style(raw, text: str | None = None) -> dict | None:
+    """Нормалізований style або None (без оформлення). ``text`` — обрізати фрагменти до довжини тексту."""
+    if not isinstance(raw, dict):
+        return None
+    n = len(text) if text is not None else None
+    out: dict = {}
+    if raw.get("bold") is True:
+        out["bold"] = True
+    if isinstance(raw.get("color"), str) and _HEX.match(raw["color"]):
+        out["color"] = raw["color"].lower()
+    runs = []
+    for r in raw.get("runs") if isinstance(raw.get("runs"), list) else []:
+        if not isinstance(r, dict) or type(r.get("s")) is not int or type(r.get("e")) is not int:
+            continue
+        s, e = max(0, r["s"]), r["e"] if n is None else min(r["e"], n)
+        run = {"s": s, "e": e}
+        if r.get("b") is True:
+            run["b"] = True
+        if isinstance(r.get("c"), str) and _HEX.match(r["c"]):
+            run["c"] = r["c"].lower()
+        if e > s and len(run) > 2:
+            runs.append(run)
+    runs.sort(key=lambda r: r["s"])
+    merged: list[dict] = []
+    for r in runs:
+        if merged and r["s"] < merged[-1]["e"]:          # перетин — пізніший фрагмент обрізається
+            r = dict(r, s=merged[-1]["e"])
+            if r["e"] <= r["s"]:
+                continue
+        if merged and r["s"] == merged[-1]["e"] and {k: v for k, v in r.items() if k not in "se"} == \
+                {k: v for k, v in merged[-1].items() if k not in "se"}:
+            merged[-1]["e"] = r["e"]                     # сусідні однакові — один фрагмент
+            continue
+        merged.append(r)
+    if merged:
+        out["runs"] = merged[:MAX_STYLE_RUNS]
+    return out or None
+
+
+def style_runs_from_chars(attrs) -> list[dict]:
+    """Посимвольні атрибути [(bold, color), …] → фрагменти runs (для збереження з редактора)."""
+    runs: list[dict] = []
+    for i, (b, c) in enumerate(attrs):
+        if not b and not c:
+            continue
+        if runs and runs[-1]["e"] == i and bool(runs[-1].get("b")) == bool(b) and runs[-1].get("c") == c:
+            runs[-1]["e"] = i + 1
+            continue
+        run = {"s": i, "e": i + 1}
+        if b:
+            run["b"] = True
+        if c:
+            run["c"] = c
+        runs.append(run)
+    return runs
+
+
+def char_attrs(style, n: int) -> list[tuple[bool, str | None]]:
+    """style → посимвольні атрибути фрагментів (без загального оформлення) для тексту довжиною ``n``."""
+    attrs: list[tuple[bool, str | None]] = [(False, None)] * n
+    for r in (clean_style(style) or {}).get("runs", []):
+        for i in range(r["s"], min(r["e"], n)):
+            attrs[i] = (bool(r.get("b")), r.get("c"))
+    return attrs
+
+
+def remap_style(old: str, new: str, style) -> dict | None:
+    """Оформлення тексту ``old`` → для зміненого тексту ``new`` (після підстановок «___», тегів, аппендів):
+    незмінені частини зберігають своє оформлення; підставлене замість фрагмента — оформлення цього фрагмента
+    (жирна «___» → жирний {LINK:USER:…:E}); дописане в кінець — без оформлення фрагментів."""
+    st = clean_style(style, old)
+    if not st:
+        return None
+    if old == new or not st.get("runs"):
+        return st
+    import difflib
+    src = char_attrs(st, len(old))
+    dst: list[tuple[bool, str | None]] = [(False, None)] * len(new)
+    sm = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            dst[j1:j2] = src[i1:i2]
+        elif op == "replace":
+            dst[j1:j2] = [src[i1]] * (j2 - j1)
+        elif op == "insert" and 0 < i1 < len(old) and src[i1 - 1] == src[i1]:
+            dst[j1:j2] = [src[i1]] * (j2 - j1)          # вставка всередині оформленого фрагмента — як він
+    out = {k: v for k, v in st.items() if k != "runs"}
+    runs = style_runs_from_chars(dst)
+    if runs:
+        out["runs"] = runs
+    return out or None
+
+
+def style_html(text: str, style) -> str:
+    """Текст з оформленням → HTML-фрагмент (для вставки з форматуванням у Word, пошту, месенджери)."""
+    import html as _html
+    st = clean_style(style, text) or {}
+    pos, parts = 0, []
+
+    def esc(s: str) -> str:
+        return _html.escape(s).replace("\r\n", "\n").replace("\n", "<br>")
+    for r in st.get("runs", []):
+        parts.append(esc(text[pos:r["s"]]))
+        css = (["font-weight:bold"] if r.get("b") else []) + ([f"color:{r['c']}"] if r.get("c") else [])
+        parts.append(f'<span style="{";".join(css)}">{esc(text[r["s"]:r["e"]])}</span>')
+        pos = r["e"]
+    parts.append(esc(text[pos:]))
+    body = "".join(parts)
+    css = (["font-weight:bold"] if st.get("bold") else []) + ([f"color:{st['color']}"] if st.get("color") else [])
+    return f'<span style="{";".join(css)}">{body}</span>' if css else body
+
+
+def cf_html(fragment: str) -> bytes:
+    """HTML-фрагмент → дані формату «HTML Format» буфера Windows (заголовок із байтовими зміщеннями, UTF-8)."""
+    head = ("Version:0.9\r\nStartHTML:{0:010d}\r\nEndHTML:{1:010d}\r\n"
+            "StartFragment:{2:010d}\r\nEndFragment:{3:010d}\r\n")
+    pre = "<html><body>\r\n<!--StartFragment-->"
+    post = "<!--EndFragment-->\r\n</body>\r\n</html>"
+    hlen = len(head.format(0, 0, 0, 0).encode("ascii"))
+    frag = fragment.encode("utf-8")
+    start_html = hlen
+    start_frag = start_html + len(pre.encode("utf-8"))
+    end_frag = start_frag + len(frag)
+    end_html = end_frag + len(post.encode("utf-8"))
+    return head.format(start_html, end_html, start_frag, end_frag).encode("ascii") + pre.encode("utf-8") + frag + \
+        post.encode("utf-8")

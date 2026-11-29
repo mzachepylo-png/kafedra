@@ -13,7 +13,7 @@ import time
 APP_ID = "ClipboardMemory"
 SINGLE_PORT = int(os.environ.get("CLIPBOARD_MEMORY_PORT", "47653"))
 # Номер версії для заміни старої копії новою (збільшувати при кожному релізі; v2 і раніше цього не вміють)
-APP_VERSION = os.environ.get("CLIPBOARD_MEMORY_VERSION", "35")
+APP_VERSION = os.environ.get("CLIPBOARD_MEMORY_VERSION", "36")
 
 HOTKEY_PRESETS = [
     ("ctrl+x", "Ctrl+X  (перехоплює «Вирізати» в усіх програмах)"),
@@ -341,6 +341,58 @@ def clipboard_sequence() -> int | None:
         return int(ctypes.windll.user32.GetClipboardSequenceNumber())
     except Exception:
         return None
+
+
+def set_clipboard_rich(text: str, html: bytes, hwnd: int = 0) -> bool:
+    """Windows: кладе в буфер ОДНОЧАСНО звичайний текст (CF_UNICODETEXT) і текст з оформленням («HTML Format»):
+    у Блокнот / поля вводу вставиться звичайний текст, у Word / пошту / месенджери — з жирним і кольорами.
+    ``hwnd`` — вікно-власник (з NULL Windows може відмовити в SetClipboardData). False — не вдалося (або не Windows)."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
+        k32.GlobalAlloc.argtypes, k32.GlobalAlloc.restype = [wintypes.UINT, ctypes.c_size_t], wintypes.HGLOBAL
+        k32.GlobalLock.argtypes, k32.GlobalLock.restype = [wintypes.HGLOBAL], ctypes.c_void_p
+        k32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+        k32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+        u32.OpenClipboard.argtypes = [wintypes.HWND]
+        u32.SetClipboardData.argtypes, u32.SetClipboardData.restype = [wintypes.UINT, wintypes.HANDLE], wintypes.HANDLE
+        u32.RegisterClipboardFormatW.argtypes, u32.RegisterClipboardFormatW.restype = [wintypes.LPCWSTR], wintypes.UINT
+
+        def put(fmt: int, data: bytes) -> bool:
+            h = k32.GlobalAlloc(0x0002, len(data))          # GMEM_MOVEABLE
+            if not h:
+                return False
+            p = k32.GlobalLock(h)
+            if not p:
+                k32.GlobalFree(h)
+                return False
+            ctypes.memmove(p, data, len(data))
+            k32.GlobalUnlock(h)
+            if not u32.SetClipboardData(fmt, h):
+                k32.GlobalFree(h)                           # власником буфера пам'ять не стала — звільняємо самі
+                return False
+            return True
+
+        fmt_html = u32.RegisterClipboardFormatW("HTML Format")
+        for _ in range(10):                                 # буфер може бути ненадовго зайнятий іншою програмою
+            if u32.OpenClipboard(hwnd or None):
+                break
+            time.sleep(0.02)
+        else:
+            return False
+        try:
+            u32.EmptyClipboard()
+            ok = put(13, (text.replace("\r\n", "\n").replace("\n", "\r\n") + "\0").encode("utf-16-le"))  # CF_UNICODETEXT
+            if ok and fmt_html:
+                put(fmt_html, html + b"\0")
+            return ok
+        finally:
+            u32.CloseClipboard()
+    except Exception:
+        return False
 
 
 ICON_VERSION = 1

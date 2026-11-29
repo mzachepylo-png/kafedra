@@ -844,7 +844,7 @@ class HistoryAutofillAndUserLinkTests(unittest.TestCase):
         self.assertEqual(resolve_tags("{{ card : 3 }}", tags, hist)[0], "C5, C6, C7", "кількість у тексті важливіша")
         self.assertEqual(tag_ref("user", 2), "{{user:2}}")
         self.assertEqual(tag_ref("user"), "{{user}}")
-        self.assertEqual([clean_count(v) for v in (0, "3", 99, "x", -1)], [0, 3, 0, 0, 0])
+        self.assertEqual([clean_count(v) for v in (0, "3", 99, "x", -1, -99)], [0, 3, 0, 0, -1, 0])   # −1 — лише 1-ше
         self.assertEqual(shape_for_color("#0f6cbd"), "●")
         self.assertIn(shape_for_color("#123456"), SHAPES)
         self.assertEqual(shape_for_color("#123456"), shape_for_color("#123456"))
@@ -1056,3 +1056,142 @@ class Round15StoreTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Round31Tests(unittest.TestCase):
+    """v36: лише N-те значення тегу, email / картки з історії замість «___», варіанти конструкта через буфер,
+    оформлення тексту (жирний / колір)."""
+
+    def test_only_nth_value(self):
+        from formats import clean_count, count_label, resolve_tags, tag_ref, take
+        hist = ["5 6 7", "текст"]
+        self.assertEqual(resolve_tags("{{user:#2}}", [], hist)[0], "{LINK:USER:6:E}", "лише друге, перше пропущено")
+        self.assertEqual(resolve_tags("{{ user : #1 }}", [], hist)[0], "{LINK:USER:5:E}")
+        self.assertEqual(resolve_tags("{{user:#5}}", [], hist), ("{{user:#5}}", ["user"]), "п'ятого немає")
+        tags = [{"name": "wallet", "ex_in": "1", "ex_out": "W1", "count": -3}]
+        self.assertEqual(resolve_tags("{{wallet}}", tags, hist)[0], "W7", "лише 3-тє — з налаштування тегу")
+        self.assertEqual(resolve_tags("{{wallet:#2}}", tags, hist)[0], "W6")
+        self.assertEqual(tag_ref("user", -2), "{{user:#2}}")
+        self.assertEqual(take([1, 2, 3], -2), [2])
+        self.assertEqual(take([1, 2, 3], -4), [])
+        self.assertEqual(clean_count("-3"), -3)
+        self.assertEqual(count_label(-2), "лише 2-те значення")
+        self.assertEqual(count_label(0), "усі з останніх записів")
+
+    def test_card_numbers_from_history(self):
+        from formats import card_numbers_from_history, fill_cards
+        self.assertEqual(card_numbers_from_history(["1245", "1257", "0000", "Hello", "1111"]), ["1245", "1257", "0000"])
+        self.assertEqual(card_numbers_from_history(["1234 3531 2145, 1255, 1245. 2156; 2145"]),
+                         ["1234", "3531", "2145", "1255", "1245", "2156", "2145"], "повтори зберігаються")
+        self.assertEqual(card_numbers_from_history(["text", "1234"]), [], "найновіший запис не картки — стоп одразу")
+        self.assertEqual(card_numbers_from_history(["12345", "1234"]), [], "5 цифр — не картка")
+        self.assertEqual(card_numbers_from_history(["1234, 12"]), [])
+        self.assertEqual(card_numbers_from_history(["  1234;\n5678. "]), ["1234", "5678"])
+        self.assertEqual(fill_cards("Cards ______ were added", ["1234", "3531"]), "Cards 1234, 3531 were added")
+        self.assertEqual(fill_cards("A ___ B ___", ["1"]), "A 1 B ___", "лише перша заглушка")
+        self.assertEqual(fill_cards("A ___", []), "A ___")
+
+    def test_email_fill_options(self):
+        from formats import fill_emails_any, fill_from_history, recent_emails
+        hist = ["new@x.com", "1234", "old@y.org and new@x.com"]
+        self.assertEqual(recent_emails(hist), ["new@x.com", "old@y.org"])
+        self.assertEqual(fill_emails_any("To ___ and ___ and ___", ["a@b.c"]), "To a@b.c and ___ and ___")
+        out, _ = fill_from_history("Email ______ linked", hist)
+        self.assertEqual(out, "Email new@x.com linked", "типово «email ___» → останній email")
+        out, _ = fill_from_history("Email ______ linked", hist, email_word=False)
+        self.assertEqual(out, "Email ______ linked", "опцію «email ___» вимкнено")
+        out, _ = fill_from_history("Owner ______, backup ______", hist, email_any=True)
+        self.assertEqual(out, "Owner new@x.com, backup old@y.org", "будь-яка «___» → email-и по черзі")
+        out, info = fill_from_history("Owner ______", ["1234"], email_any=True)
+        self.assertEqual(out, "Owner ______")
+        self.assertTrue(info["emails"] and info["left"])
+
+    def test_fill_order_cards_then_users(self):
+        from formats import fill_from_history
+        hist = ["1234 5678", "User #77", "text"]
+        out, info = fill_from_history("Cards ___ added by ___", hist, users=True, cards=True)
+        self.assertEqual(out, "Cards 1234, 5678 added by {LINK:USER:77:E}")
+        self.assertFalse(any(info.values()), info)
+        out, _ = fill_from_history("Cards ___ added", hist, users=True, cards=True)
+        self.assertEqual(out, "Cards 1234, 5678 added", "заглушку зайняли картки — без « in …» у кінці")
+        out, _ = fill_from_history("Blocked", ["5", "6"], users=True, count=-2)
+        self.assertEqual(out, "Blocked in {LINK:USER:6:E}", "лише 2-й користувач")
+        out, info = fill_from_history("Cards ___", ["hello", "1234"], cards=True)
+        self.assertEqual(out, "Cards ___")
+        self.assertTrue(info["cards"])
+
+    def test_ctor_variants_clipboard(self):
+        from formats import CTOR_CLIP_MARK, clean_ctor, ctor_from_clip, ctor_merge, ctor_to_clip
+        src = clean_ctor({"options": [
+            {"text": "Card blocked. Fraud", "label": "Fraud", "color": "#ff0000",
+             "children": [{"text": "Card blocked. Fraud by {{user:#2}}"}]},
+            {"text": "Card blocked. Other"}]})
+        data = ctor_to_clip(src, "Card blocked.")
+        self.assertTrue(data.startswith(CTOR_CLIP_MARK))
+        self.assertEqual(ctor_to_clip(None), "")
+        got = ctor_from_clip(data, "User banned.")
+        self.assertEqual([n["text"] for n in got["options"]], ["User banned. Fraud", "User banned. Other"])
+        self.assertEqual(got["options"][0]["children"][0]["text"], "User banned. Fraud by {{user:#2}}")
+        self.assertEqual((got["options"][0]["label"], got["options"][0]["color"]), ("Fraud", "#ff0000"))
+        self.assertNotEqual(got["options"][0]["id"], src["options"][0]["id"], "нові id — без конфліктів")
+        self.assertEqual([n["text"] for n in ctor_from_clip(data)["options"]][0], "Card blocked. Fraud")
+        self.assertIsNone(ctor_from_clip("just text"))
+        self.assertIsNone(ctor_from_clip(CTOR_CLIP_MARK + "\n{broken"))
+        base = clean_ctor({"options": [{"text": "User banned. Spam"}]})
+        merged = ctor_merge(base, got)
+        self.assertEqual([n["text"] for n in merged["options"]],
+                         ["User banned. Spam", "User banned. Fraud", "User banned. Other"])
+
+    def test_style_clean_remap_html(self):
+        from formats import cf_html, clean_style, remap_style, style_html, style_runs_from_chars
+        self.assertIsNone(clean_style({}))
+        self.assertIsNone(clean_style({"bold": "yes", "color": "red", "runs": [{"s": 3, "e": 1, "b": True}]}))
+        st = clean_style({"bold": True, "color": "#ABCDEF",
+                          "runs": [{"s": 0, "e": 4, "b": True}, {"s": 2, "e": 6, "c": "#FF0000"},
+                                   {"s": 6, "e": 8, "c": "#ff0000"}, {"s": 50, "e": 60, "b": True}]}, "Card in ___ ok")
+        self.assertEqual(st, {"bold": True, "color": "#abcdef",
+                              "runs": [{"s": 0, "e": 4, "b": True}, {"s": 4, "e": 8, "c": "#ff0000"}]},
+                         "перетин обрізається, сусідні однакові зливаються, поза текстом — геть")
+        self.assertEqual(style_runs_from_chars([(True, None), (True, None), (False, None), (False, "#00ff00")]),
+                         [{"s": 0, "e": 2, "b": True}, {"s": 3, "e": 4, "c": "#00ff00"}])
+        st = {"runs": [{"s": 0, "e": 4, "b": True}, {"s": 8, "e": 11, "c": "#ff0000"}]}
+        new = remap_style("Card in ___ ok", "Card in {LINK:USER:5:E} ok", st)
+        self.assertEqual(new["runs"], [{"s": 0, "e": 4, "b": True}, {"s": 8, "e": 23, "c": "#ff0000"}],
+                         "підставлене замість червоної «___» — теж червоне")
+        new = remap_style("Blocked", "Blocked in {LINK:USER:1:E}", {"runs": [{"s": 0, "e": 7, "b": True}]})
+        self.assertEqual(new["runs"], [{"s": 0, "e": 7, "b": True}], "дописане в кінець — без оформлення")
+        html = style_html("A <b> & B\nC", {"color": "#112233", "runs": [{"s": 0, "e": 1, "b": True}]})
+        self.assertEqual(html, '<span style="color:#112233"><span style="font-weight:bold">A</span>'
+                               ' &lt;b&gt; &amp; B<br>C</span>')
+        raw = cf_html("<b>Привіт</b>")
+        head = raw.split(b"<html>")[0].decode("ascii")
+        nums = dict(line.split(":", 1) for line in head.strip().splitlines()[1:])
+        self.assertEqual(raw[int(nums["StartFragment"]):int(nums["EndFragment"])].decode("utf-8"), "<b>Привіт</b>")
+        self.assertEqual(int(nums["EndHTML"]), len(raw))
+
+    def test_store_flags_and_style_persist(self):
+        import os
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(), "r31.preset.json")
+        p = Preset(path)
+        cat = p.add_category("A")
+        sn = p.add_snippet(cat["id"], "Card ___", style={"runs": [{"s": 0, "e": 4, "b": True}]})
+        self.assertEqual(sn["style"], {"runs": [{"s": 0, "e": 4, "b": True}]})
+        self.assertTrue(p.set_snippet_flag(sn["id"], "cards", True))
+        self.assertTrue(p.set_snippet_flag(sn["id"], "email_word", False))
+        self.assertTrue(p.set_snippet_flag(sn["id"], "email_any", False))
+        self.assertFalse(p.set_snippet_flag(sn["id"], "nope", True))
+        p.set_snippet_user_count(sn["id"], -2)
+        ph = p.add_phrase("Email ___")
+        self.assertTrue(p.set_phrase_flag(ph["id"], "email_any", True))
+        q = Preset.open(path)
+        s2 = q.find_snippet(sn["id"])[1]
+        self.assertEqual((s2.get("cards"), s2.get("email_word"), "email_any" in s2, s2["user_count"]),
+                         (True, False, False, -2), "типові значення не зберігаються")
+        self.assertEqual(s2["style"]["runs"][0]["e"], 4)
+        self.assertTrue(next(x for x in q.phrases if x["id"] == ph["id"])["email_any"])
+        self.assertTrue(q.update_snippet(sn["id"], "Ca", cat["id"]))
+        self.assertEqual(q.find_snippet(sn["id"])[1]["style"]["runs"], [{"s": 0, "e": 2, "b": True}],
+                         "коротший текст — оформлення обрізається")
+        self.assertTrue(q.update_snippet(sn["id"], "Ca", cat["id"], style=None))
+        self.assertNotIn("style", q.find_snippet(sn["id"])[1])

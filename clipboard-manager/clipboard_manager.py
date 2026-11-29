@@ -51,10 +51,13 @@ from formats import (APPENDERS, AUTO_HISTORY_FORMATS, FORMATTERS, MERGE_ACTIONS,
                      SINGLE_RESULT_FORMATS, recent_four_digit_entries,
                      MAX_RECENT_NUMBERS,
                      user_ids_from_history,
-                     user_link, user_links, v2_compose)
-from store import (HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
+                     user_link, user_links, v2_compose, clean_style, remap_style, style_html, cf_html,
+                     style_runs_from_chars, ctor_to_clip, ctor_from_clip, ctor_merge, count_label, fill_from_history,
+                     CTOR_CLIP_MARK)
+from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
                    default_data_dir, history_path, open_startup_preset)
 from winsys import (work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
+                    set_clipboard_rich,
                     icon_ico_path, icon_png_base64, notify, start_tray)
 
 class _LazyModule:
@@ -806,21 +809,57 @@ class TextDialog(_Dialog):
 
 
 class SnippetDialog(_Dialog):
+    """Новий / редагування запису: текст (з оформленням — жирний і колір, для всього тексту або фрагментів),
+    папка, аппенди v.2 / конструктор. Результат: (текст, id папки, v2, ctor, style) або None."""
+
     def __init__(self, app: "App", title: str, text: str = "", category: str | None = None, v2: dict | None = None,
-                 ctor: dict | None = None):
-        super().__init__(app, title, 640, 610)
+                 ctor: dict | None = None, style: dict | None = None):
+        super().__init__(app, title, 680, 660)
         self.v2 = copy.deepcopy(v2) if v2 else None
         self.ctor = copy.deepcopy(ctor) if ctor else None
         self.names = {c["name"]: c["id"] for c in app.preset.categories}
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
         card.pack(fill="both", expand=True, padx=14, pady=14)
-        ctk.CTkLabel(card, text="Текст", anchor="w", text_color=MUTED, font=app.f.body).pack(
-            fill="x", padx=20, pady=(16, 6))
+        head = ctk.CTkFrame(card, fg_color="transparent")
+        head.pack(fill="x", padx=20, pady=(14, 6))
+        ctk.CTkLabel(head, text="Текст", anchor="w", text_color=MUTED, font=app.f.body).pack(side="left")
+        # оформлення: виділений фрагмент (речення, символи) — або, без виділення, увесь текст
+        mk = lambda txt, cmd, w=44, **kw: ctk.CTkButton(head, text=txt, width=w, height=32, corner_radius=9,  # noqa: E731
+                                                       fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT,
+                                                       command=cmd, **kw)
+        self.clear_btn = mk("Без оформлення", self.clear_style, 130, font=app.f.body)
+        self.clear_btn.pack(side="right")
+        self.color_btn = mk("A  Колір…", self.pick_color, 100, font=app.f.dlg_bold)
+        self.color_btn.pack(side="right", padx=6)
+        self.bold_btn = mk("B", self.toggle_bold, 44, font=app.f.dlg_bold)
+        self.bold_btn.pack(side="right")
+        self.style_hint = ctk.CTkLabel(card, text="Виділіть фрагмент — жирний / колір лише для нього; без виділення — "
+                                                  "для всього тексту. Ctrl+B — жирний.",
+                                       anchor="w", text_color=MUTED, font=app.f.small)
+        self.style_hint.pack(fill="x", padx=20, pady=(0, 4))
         self.text = ctk.CTkTextbox(card, height=240, wrap="word", corner_radius=12, border_width=1,
                                    border_color=PANEL_BORDER, fg_color=INPUT, text_color=TEXT,
                                    font=app.f.dlg, undo=True)
         self.text.pack(fill="both", expand=True, padx=20)
         self.text.insert("1.0", text)
+        tb = self.text._textbox
+        self._base_font = tkfont.Font(font=tb.cget("font"))
+        self._bold_font = tkfont.Font(font=tb.cget("font"))
+        self._bold_font.configure(weight="bold")
+        self._base_fg = tb.cget("fg")
+        tb.tag_configure("b", font=self._bold_font)
+        st = clean_style(style, text) or {}
+        self.whole = {k: st[k] for k in ("bold", "color") if k in st}
+        for r in st.get("runs", []):
+            a, b = tk_text_index(tb, text, r["s"]), tk_text_index(tb, text, r["e"])
+            if r.get("b"):
+                tb.tag_add("b", a, b)
+            if r.get("c"):
+                tb.tag_configure("c" + r["c"], foreground=r["c"])
+                tb.tag_add("c" + r["c"], a, b)
+        self._apply_whole()
+        self.text.bind("<Control-b>", lambda e: (self.toggle_bold(), "break")[1])
+        self.text.bind("<Control-B>", lambda e: (self.toggle_bold(), "break")[1])
         v2row = ctk.CTkFrame(card, fg_color="transparent")
         v2row.pack(fill="x", padx=20, pady=(12, 0))
         self.v2_var = tk.BooleanVar(value=bool(self.v2))
@@ -856,6 +895,100 @@ class SnippetDialog(_Dialog):
                       hover_color=BTN2_HOVER, text_color=TEXT, command=self.cancel,
                       font=app.f.dlg).pack(side="right", padx=10)
         self.after(120, self._focus)
+
+    # -- оформлення тексту ---------------------------------------------------------------------------------
+    def _sel(self) -> tuple[str, str] | None:
+        r = self.text._textbox.tag_ranges("sel")
+        return (str(r[0]), str(r[1])) if r else None
+
+    def _apply_whole(self) -> None:
+        """Оформлення всього тексту — шрифт і колір самого поля (нові символи теж його отримують)."""
+        tb = self.text._textbox
+        tb.configure(font=self._bold_font if self.whole.get("bold") else self._base_font,
+                     fg=self.whole.get("color") or self._base_fg)
+
+    def _attrs(self) -> list[tuple[bool, str | None]]:
+        """Посимвольне оформлення фрагментів у полі (без оформлення всього тексту)."""
+        tb = self.text._textbox
+        text = tb.get("1.0", "end-1c")
+        attrs: list[tuple[bool, str | None]] = [(False, None)] * len(text)
+        for tag in tb.tag_names():
+            if tag != "b" and not tag.startswith("c#"):
+                continue
+            rng = tb.tag_ranges(tag)
+            for a, b in zip(rng[0::2], rng[1::2]):
+                i, j = len(tb.get("1.0", a)), len(tb.get("1.0", b))
+                for k in range(i, min(j, len(text))):
+                    bold, color = attrs[k]
+                    attrs[k] = (True, color) if tag == "b" else (bold, tag[1:])
+        return attrs
+
+    def toggle_bold(self) -> None:
+        tb, sel = self.text._textbox, self._sel()
+        if not sel:
+            self.whole["bold"] = not self.whole.get("bold")
+            if not self.whole["bold"]:
+                self.whole.pop("bold")
+            self._apply_whole()
+            return
+        i, j = len(tb.get("1.0", sel[0])), len(tb.get("1.0", sel[1]))
+        attrs = self._attrs()
+        if all(attrs[k][0] for k in range(i, min(j, len(attrs)))):
+            tb.tag_remove("b", *sel)
+        else:
+            tb.tag_add("b", *sel)
+
+    def pick_color(self) -> None:
+        tb, sel = self.text._textbox, self._sel()
+        cur = None
+        if sel:
+            attrs = self._attrs()
+            k = len(tb.get("1.0", sel[0]))
+            cur = attrs[k][1] if k < len(attrs) else None
+        else:
+            cur = self.whole.get("color")
+        res = ColorDialog(self.app, "Колір виділеного тексту" if sel else "Колір усього тексту", cur, allow_reset=True,
+                          reset_label="Без кольору").run()
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
+        if not res:
+            return
+        color = res[1].lower() if res[0] == "set" and res[1] else None
+        if sel:
+            for tag in tb.tag_names():
+                if tag.startswith("c#"):
+                    tb.tag_remove(tag, *sel)
+            if color:
+                tb.tag_configure("c" + color, foreground=color)
+                tb.tag_add("c" + color, *sel)
+                tb.tag_raise("c" + color)
+            tb.tag_add("sel", *sel)
+        else:
+            if color:
+                self.whole["color"] = color
+            else:
+                self.whole.pop("color", None)
+            self._apply_whole()
+
+    def clear_style(self) -> None:
+        tb, sel = self.text._textbox, self._sel()
+        rng = sel or ("1.0", "end")
+        for tag in tb.tag_names():
+            if tag == "b" or tag.startswith("c#"):
+                tb.tag_remove(tag, *rng)
+        if not sel:
+            self.whole = {}
+            self._apply_whole()
+
+    def style(self) -> dict | None:
+        text = self.text.get("1.0", "end-1c")
+        st = dict(self.whole)
+        runs = style_runs_from_chars(self._attrs())
+        if runs:
+            st["runs"] = runs
+        return clean_style(st, text)
 
     def _sync_v2(self, changed: str = "v2") -> None:
         """Аппенди v.2 і конструктор — взаємовиключні: увімкнення одного вимикає інше."""
@@ -904,7 +1037,7 @@ class SnippetDialog(_Dialog):
         if not text.strip() or not cat_id:
             return
         self.result = (text, cat_id, clean_v2(self.v2) if self.v2_var.get() else None,
-                       clean_ctor(self.ctor) if self.ctor_var.get() else None)
+                       clean_ctor(self.ctor) if self.ctor_var.get() else None, self.style())
         self.destroy()
 
 
@@ -1251,7 +1384,14 @@ def _tag_menu(dlg, app: "App", insert, on_new) -> tk.Menu:
         sub.add_command(label=("Як у тезі (" + (str(default) if default else "усі") + ")") if name != USER_TAG
                         else "Усі з останніх записів", command=lambda: insert(tag_ref(name)))
         for n in (1, 2, 3, 4, 5, 6, 8, 10):
-            sub.add_command(label=f"{n}   →  {tag_ref(name, n)}", command=lambda n=n: insert(tag_ref(name, n)))
+            sub.add_command(label=f"{n} найновіш{'е' if n == 1 else 'і'}   →  {tag_ref(name, n)}",
+                            command=lambda n=n: insert(tag_ref(name, n)))
+        only = tk.Menu(sub, tearoff=0, font=app.f.dlg)
+        for n in range(1, 11):
+            only.add_command(label=f"Лише {n}-те значення   →  {tag_ref(name, -n)}",
+                             command=lambda n=n: insert(tag_ref(name, -n)))
+        sub.add_separator()
+        sub.add_cascade(label="Лише одне — N-те значення (новіші пропускаються)", menu=only)
         return sub
     m.add_cascade(label=f"{tag_ref(USER_TAG)}   — користувачі з буфера ({{LINK:USER:…:E}}, …)",
                   menu=counts(USER_TAG, 0))
@@ -1290,9 +1430,13 @@ class TagDialog(_Dialog):
         crow = ctk.CTkFrame(card, fg_color="transparent")
         crow.pack(fill="x", padx=20, pady=(14, 0))
         ctk.CTkLabel(crow, text="Скільки номерів брати з буфера:", text_color=MUTED, font=app.f.body).pack(side="left")
-        self.count_values = ["Усі з останніх записів"] + [str(n) for n in (1, 2, 3, 4, 5, 6, 8, 10)]
+        self.count_by_label = {"Усі з останніх записів": 0}
+        self.count_by_label.update({str(n): n for n in (1, 2, 3, 4, 5, 6, 8, 10)})
+        self.count_by_label.update({f"Лише {n}-те": -n for n in range(1, 11)})
+        self.count_values = list(self.count_by_label)
         cur = (tag or {}).get("count", 0)
-        self.count_var = tk.StringVar(value=str(cur) if str(cur) in self.count_values else self.count_values[0])
+        label = next((k for k, v in self.count_by_label.items() if v == cur), self.count_values[0])
+        self.count_var = tk.StringVar(value=label)
         ctk.CTkOptionMenu(crow, variable=self.count_var, values=self.count_values, width=210, height=34,
                           corner_radius=10, fg_color=BTN2, button_color=BTN2_HOVER, button_hover_color=BTN2_HOVER,
                           text_color=TEXT, dropdown_font=app.f.dlg, font=app.f.dlg,
@@ -1319,7 +1463,7 @@ class TagDialog(_Dialog):
         return tuple(self.fields[k].get() for k in ("name", "ex_in", "ex_out"))
 
     def count(self) -> int:
-        return clean_count(self.count_var.get()) if self.count_var.get().isdigit() else 0
+        return clean_count(self.count_by_label.get(self.count_var.get(), 0))
 
     def refresh(self) -> None:
         name, ex_in, ex_out = self.values()
@@ -1379,6 +1523,17 @@ class CtorEditDialog(_Dialog):
         ctk.CTkButton(bottom, text="Теги…", width=96, height=40, corner_radius=12, fg_color=BTN2,
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.manage_tags
                       ).pack(side="left", padx=10)
+        # варіанти через буфер обміну: скопіювати тут → «Вставити варіанти» в іншому конструкторі
+        self.copy_btn = ctk.CTkButton(bottom, text="⧉ Копіювати варіанти", width=180, height=40, corner_radius=12,
+                                      fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg,
+                                      command=self.copy_variants)
+        self.copy_btn.pack(side="left")
+        self.paste_btn = ctk.CTkButton(bottom, text="⎘ Вставити варіанти", width=170, height=40, corner_radius=12,
+                                       fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg,
+                                       command=self.paste_variants)
+        self.paste_btn.pack(side="left", padx=10)
+        self.note = ctk.CTkLabel(card, text="", anchor="w", text_color=MUTED, font=app.f.body)
+        self.note.pack(fill="x", padx=20, pady=(0, 4), before=bottom)
         ctk.CTkButton(bottom, text="Готово", width=112, height=40, corner_radius=12, fg_color=ACCENT,
                       hover_color=ACCENT_HOVER, font=app.f.dlg_bold, command=self.accept).pack(side="right")
         ctk.CTkButton(bottom, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
@@ -1387,6 +1542,32 @@ class CtorEditDialog(_Dialog):
 
     def parent_text(self) -> str:
         return (self.path[-1]["text"] if self.path else self.root_text).strip()
+
+    def copy_variants(self) -> None:
+        """Варіанти поточного рівня (разом із вкладеними продовженнями) → буфер обміну."""
+        data = ctor_to_clip({"options": self.current()}, self.parent_text())
+        if not data:
+            self.note.configure(text="Немає варіантів для копіювання — спершу додайте конструкти", text_color=DANGER)
+            return
+        self.app.copy_to_clipboard(data)
+        n = ctor_count({"options": self.current()})
+        self.note.configure(text=f"✓ Скопійовано варіантів: {n}. Відкрийте інший конструктор → «⎘ Вставити варіанти»",
+                            text_color=COPIED)
+
+    def paste_variants(self) -> None:
+        """Варіанти з буфера → у кінець поточного рівня; початок варіантів (старий стовбур) замінюється на тутешній."""
+        try:
+            raw = self.clipboard_get()
+        except tk.TclError:
+            raw = ""
+        got = ctor_from_clip(raw, self.parent_text())
+        if not got:
+            self.note.configure(text="У буфері немає скопійованих варіантів конструкта (кнопка «⧉ Копіювати варіанти»)",
+                                text_color=DANGER)
+            return
+        self.current().extend(got["options"])
+        self.rebuild()
+        self.note.configure(text=f"✓ Вставлено варіантів: {ctor_count(got)}", text_color=COPIED)
 
     def current(self) -> list[dict]:
         return self.path[-1].setdefault("children", []) if self.path else self.root_opts
@@ -2252,6 +2433,100 @@ def _ctk_resize(frame, width: int | None = None, height: int | None = None) -> N
         frame.configure(**kw)
 
 
+def fill_flags(it: dict | None) -> dict:
+    """Опції підстановки запису / фрази (email замість «___», «email ___», картки) зі значеннями за замовчуванням."""
+    it = it or {}
+    return {k: it.get(k, d) if isinstance(it.get(k, d), bool) else d for k, d in FILL_FLAGS.items()}
+
+
+def phrases_flags(chosen) -> dict:
+    """Опції кількох обраних фраз разом: увімкнене хоч в одній — увімкнене (вимкнене «email ___» — якщо в будь-якій)."""
+    fl = [fill_flags(p) for p in chosen]
+    return {"email_any": any(f["email_any"] for f in fl), "cards": any(f["cards"] for f in fl),
+            "email_word": all(f["email_word"] for f in fl)}
+
+
+def card_style(it: dict) -> dict | None:
+    """Оформлення тексту запису (лише записи пресета, не історія буфера)."""
+    return clean_style(it.get("style"), it.get("text", "")) if "category" in it else None
+
+
+class RichBody(tk.Text):
+    """Текст картки з оформленням (увесь текст і окремі фрагменти: жирний, колір). tk.Text, що поводиться як
+    tk.Label картки: configure(text=…, wraplength=…), cget("wraplength"); висота — рівно за кількістю рядків.
+    Без класу «Text» у bindtags: не виділяється, не редагується, не перехоплює колесо й кліки."""
+
+    def __init__(self, master, full: str, shown: str, style, font, bold_font, wraplength: int, bg: str, fg: str,
+                 pady: int):
+        super().__init__(master, wrap="word", borderwidth=0, highlightthickness=0, padx=1, pady=pady, width=1,
+                         height=1, font=font, bg=bg, fg=fg, cursor="hand2", insertwidth=0, takefocus=0,
+                         relief="flat", exportselection=False, selectbackground=bg, inactiveselectbackground=bg)
+        self.bindtags(tuple(t for t in self.bindtags() if t != "Text"))
+        self._wrap, self._font, self._bold, self._fg, self._lines = wraplength, font, bold_font, fg, 0
+        self.tag_configure("b", font=bold_font)
+        self.set_text(full, shown, style)
+        self.bind("<Configure>", lambda e: self._fit(), add="+")
+
+    def set_text(self, full: str, shown: str, style) -> None:
+        st = clean_style(style, full) or {}
+        self._color = st.get("color")
+        super().configure(state="normal", font=self._bold if st.get("bold") else self._font,
+                          fg=self._color or self._fg)
+        self.delete("1.0", "end")
+        self.insert("1.0", shown)
+        for r in (remap_style(full, shown, st) or {}).get("runs", []):
+            a, b = tk_text_index(self, shown, r["s"]), tk_text_index(self, shown, r["e"])
+            if r.get("b"):
+                self.tag_add("b", a, b)
+            if r.get("c"):
+                tag = "c" + r["c"]
+                self.tag_configure(tag, foreground=r["c"])
+                self.tag_add(tag, a, b)
+        super().configure(state="disabled")
+        self._fit()
+
+    def _fit(self) -> None:
+        """Висота = кількість рядків тексту з переносами (як у tk.Label з wraplength)."""
+        try:
+            n = self.count("1.0", "end", "displaylines")
+            n = max(1, int(n[0] if isinstance(n, tuple) else n or 1))
+            if n != self._lines:
+                self._lines = n
+                super().configure(height=n)
+        except (tk.TclError, TypeError, ValueError):
+            pass
+
+    def configure(self, cnf=None, **kw):
+        kw.update(cnf or {})
+        if "wraplength" in kw:
+            self._wrap = kw.pop("wraplength")
+        kw.pop("justify", None)
+        kw.pop("anchor", None)
+        if "fg" in kw:
+            self._fg = kw["fg"]
+            kw["fg"] = self._color or kw["fg"]          # власний колір усього тексту — замість кольору теми
+        if "bg" in kw:
+            kw.update(selectbackground=kw["bg"], inactiveselectbackground=kw["bg"])
+        return super().configure(**kw) if kw else None
+
+    config = configure
+
+    def cget(self, key):
+        if key == "wraplength":
+            return self._wrap
+        if key == "text":
+            return self.get("1.0", "end-1c")
+        return super().cget(key)
+
+    __getitem__ = cget
+
+
+def tk_text_index(w, text: str, k: int) -> str:
+    """Позиція символу Python-рядка ``k`` → індекс tk.Text (емодзі поза BMP у Tk 8.6 займають 2 «символи»)."""
+    extra = sum(1 for ch in text[:k] if ord(ch) > 0xFFFF)
+    return w.index(f"1.0 + {k + extra} chars")
+
+
 def card_user_link(it: dict) -> bool:
     """Чи підставляє запис користувача з історії: явний прапорець запису або (за замовчуванням) заглушка «in ____»."""
     if "category" not in it and "user_link" not in it:
@@ -2296,16 +2571,17 @@ class Card:
         # ліва частина (смужка + текст) — зона копіювання: клік копіює запис; права — «службова», там клік нічого не робить,
         # лише значки: галочка (історія), «⋯» (редагування, колір, переміщення…) і «✕» (видалити)
         fg = col(ink(self.fill))
-        self.body = tk.Label(f, anchor="w", justify="left", font=pf.card, wraplength=wrap_px, cursor="hand2",
-                             text=self.shown_text(), bg=bg, fg=fg, pady=8)
+        self.style = card_style(it)
+        self.rich = bool(self.style)                   # оформлений текст (жирний / колір фрагментів) — tk.Text
         if tile:
             # плитка має фіксовану висоту: увесь текст лежить у «вікні» clip і прокручується колесом миші
             self.clip = tk.Frame(f, bg=bg, cursor="hand2")
             self.clip.grid(row=1, column=1, sticky="nsew", padx=(12, 10), pady=(0, 8))
-            self.body.destroy()
-            self.body = tk.Label(self.clip, anchor="nw", justify="left", font=pf.card, wraplength=wrap_px,
-                                 cursor="hand2", text=self.shown_text(), bg=bg, fg=fg, pady=2)
+            self.body = self._make_body(self.clip, "nw", wrap_px, bg, fg, 2)
             self.body.place(x=0, y=0, relwidth=1)
+        else:
+            self.body = self._make_body(f, "w", wrap_px, bg, fg, 8)
+        if tile:
             self.more_hint = tk.Label(self.clip, text="▼", font=pf.small, bg=bg, fg=col(MUTED), cursor="hand2")
             for w in (self.clip, self.body, self.more_hint):
                 w.bind("<MouseWheel>", self._wheel)
@@ -2386,6 +2662,14 @@ class Card:
                 pass
             self.flash_lbl = None
 
+    def _make_body(self, parent, anchor: str, wrap_px: int, bg: str, fg: str, pady: int):
+        pf = self.app.pf
+        if self.rich:
+            return RichBody(parent, self.text, self.shown_text(), self.style, pf.card_plain, pf.card, wrap_px, bg, fg,
+                            pady)
+        return tk.Label(parent, anchor=anchor, justify="left", font=pf.card, wraplength=wrap_px, cursor="hand2",
+                        text=self.shown_text(), bg=bg, fg=fg, pady=pady)
+
     def shown_text(self) -> str:
         """Текст картки (у плитці — повністю, з прокруткою); позначки: «▶ v.2» — клік відкриває вибір аппендів,
         «@ user» — підставляється користувач з історії (in {LINK:USER:…:E})."""
@@ -2423,7 +2707,7 @@ class Card:
             else:
                 self.badge.grid(row=1, column=0, columnspan=3, sticky="sw", padx=(0, 0), pady=(0, 8))
             self.badge.bind("<Button-1>", lambda e: (a.copy_item(self.iid), "break")[1])
-            self.badge.bind("<Button-3>", lambda e: a.show_menu(e.x_root, e.y_root, self.iid))
+            self.badge.bind("<Button-3>", lambda e: a.card_right_click(e, self.iid))
         elif not want and badge is not None:
             badge.destroy()
             self.badge = None
@@ -2520,9 +2804,14 @@ class Card:
         """Оновлює картку на місці, якщо змінились текст, час або колір (інакше нічого не робить)."""
         text, ts, color, bcolor = it["text"], it["ts"], it.get("color"), it.get("border")
         v2, ulink = "ctor" if it.get("ctor") else bool(it.get("v2")), card_user_link(it)
-        if text != self.text or ts != self.ts or v2 != self.v2 or ulink != self.ulink or color != self.color:
-            self.text, self.ts, self.v2, self.ulink, self.color = text, ts, v2, ulink, color
-            self.body.configure(text=self.shown_text())
+        style = card_style(it)
+        if (text != self.text or ts != self.ts or v2 != self.v2 or ulink != self.ulink or color != self.color
+                or style != self.style):
+            self.text, self.ts, self.v2, self.ulink, self.color, self.style = text, ts, v2, ulink, color, style
+            if self.rich:
+                self.body.set_text(self.text, self.shown_text(), self.style)
+            else:
+                self.body.configure(text=self.shown_text())
             self._sync_badge()
             self._sync_icon()                                  # фігура залежить від кольору
         self.bcolor = bcolor
@@ -3285,7 +3574,7 @@ class App:
         """Шрифти для простих tk-міток (розмір у фізичних пікселях з урахуванням масштабу екрана)."""
         s = self._pf_scale = self.scaling()
         spec = dict(body=(13, "normal"), small=(11, "normal"), tiny=(10, "normal"), bold=(13, "bold"),
-                    caps=(10, "bold"), icon=(15, "bold"), card=(15, "bold"), meta=(12, "normal"), phrase=(14, "normal"),
+                    caps=(10, "bold"), icon=(15, "bold"), card=(15, "bold"), card_plain=(15, "normal"), meta=(12, "normal"), phrase=(14, "normal"),
                     title=(17, "bold"), menu=(14, "normal"), pick=(self._pick_font_size(), "bold"),
                     shape=(25, "normal"), shape_big=(30, "normal"), card_shape=(21, "normal"), badge=(11, "bold"))
         old = getattr(self, "pf", None)
@@ -3563,6 +3852,7 @@ class App:
         self.v_clear_exit = tk.BooleanVar(value=self.settings["clear_on_exit"])
         self.v_folder_first = tk.BooleanVar(value=self.settings["folder_first"])
         self.v_split_numbers = tk.BooleanVar(value=self.settings["split_numbers"])
+        self.v_right_copy = tk.BooleanVar(value=self.settings["right_click_copy"])
         self.v_pick_font = tk.StringVar(value=f"{self._pick_font_size():g}")
         self.v_hotkey = tk.StringVar(value=self.settings["hotkey"])
         self.v_theme = tk.StringVar(value=self.settings["theme"])
@@ -3869,26 +4159,59 @@ class App:
         if on:
             m.add_cascade("Скільки користувачів брати", self._count_menu(
                 ph.get("user_count", 0), lambda n: self._set_phrase_count(pid, n)), icon="#")
+        self._fill_flag_items(m, fill_flags(ph), lambda key, val: self.on_phrase_flag(pid, key, val))
         m.add_separator()
         m.add_command("Видалити фразу", lambda: self.on_remove_phrase(pid), danger=True, icon="✕")
         return m
 
     def _count_menu(self, current: int, apply) -> "MenuModel":
-        """Підменю «скільки значень підтягувати»: усі з останньої серії номерних записів буфера або 1…10."""
+        """Підменю «скільки значень підтягувати»: усі з останньої серії номерних записів буфера, 1…10 найновіших
+        або «Лише N-те» — саме одне значення (2-ге: найновіше пропускається, підставляється друге)."""
         sub = self._new_menu()
         sub.add_command("Усі з останніх записів", lambda: apply(0), checked=not current)
         for n in (1, 2, 3, 4, 5, 6, 8, 10):
-            sub.add_command(str(n), lambda n=n: apply(n), checked=current == n)
+            sub.add_command(f"{n} найновіш{'е' if n == 1 else 'і'}", lambda n=n: apply(n), checked=current == n)
+        only = self._new_menu()
+        for n in range(1, 11):
+            only.add_command(f"Лише {n}-те" + ("  (найновіше)" if n == 1 else "  (пропустити новіші)" if n == 2 else ""),
+                             lambda n=n: apply(-n), checked=current == -n)
+        sub.add_separator()
+        sub.add_cascade("Лише одне — N-те значення", only)
         return sub
+
+    def _fill_flag_items(self, m: "MenuModel", fl: dict, toggle) -> None:
+        """Опції підстановки з історії замість «______»: email (будь-яка заглушка / лише після слова email), картки."""
+        m.add_command(("✓ " if fl["email_any"] else "") + "Додавати емейл з історії замість ______",
+                      lambda: toggle("email_any", not fl["email_any"]), icon="✉")
+        m.add_command(("✓ " if fl["email_word"] else "") + "Додавати емейл з історії замість «email ______»",
+                      lambda: toggle("email_word", not fl["email_word"]), icon="✉")
+        m.add_command(("✓ " if fl["cards"] else "") + "Додавати карти з історії замість ______",
+                      lambda: toggle("cards", not fl["cards"]), icon="▭")
+
+    FLAG_NAMES = {"email_any": "email з історії замість «___»", "email_word": "email з історії замість «email ___»",
+                  "cards": "картки з історії замість «___»"}
+
+    def on_snippet_flag(self, item_id: str, key: str, on: bool) -> None:
+        if self.preset.set_snippet_flag(item_id, key, on):
+            self.render()
+            self.set_status(("✓ Запис підставлятиме " if on else "Запис більше не підставляє ") + self.FLAG_NAMES[key],
+                            4000)
+
+    def on_phrase_flag(self, pid: str, key: str, on: bool) -> None:
+        if self.preset.set_phrase_flag(pid, key, on):
+            self._render_phrases()
+            self._sync_refund_buttons()
+            self.set_status(("✓ Фраза підставлятиме " if on else "Фраза більше не підставляє ") + self.FLAG_NAMES[key],
+                            4000)
 
     def _set_phrase_count(self, pid: str, n: int) -> None:
         if self.preset.set_phrase_user_count(pid, n):
-            self.set_status(f"Фраза братиме користувачів: {n or 'усіх з останніх записів'}", 3000)
+            self.set_status(f"Фраза братиме користувачів: {count_label(n)}", 3000)
 
     def _set_snippet_count(self, item_id: str, n: int) -> None:
         if self.preset.set_snippet_user_count(item_id, n):
             self.render()
-            self.set_status(f"Запис братиме користувачів: {n or 'усіх з останніх записів'}", 3000)
+            self.set_status(f"Запис братиме користувачів: {count_label(n)}", 3000)
 
     def on_phrase_color(self, pid: str) -> None:
         ph = next((p for p in self.preset.phrases if p["id"] == pid), None)
@@ -4025,9 +4348,13 @@ class App:
             # «… subscriptions.» → «… subscriptions in {LINK:USER:…:E}.» (крапка лишається в кінці)
             dot = out.endswith(".") and not has_user_placeholder(out)
             cnt = next((p.get("user_count", 0) for p in chosen if p.get("user_link")), 0)
-            out = self._fill_snippet(out[:-1] if dot else out, True, count=cnt)
+            out = self._fill_snippet(out[:-1] if dot else out, True, count=cnt, flags=phrases_flags(chosen))
             return out + "." if dot else out
-        return fill_placeholders(out, self._history_texts(), split=self.settings["split_numbers"])
+        fl, texts = phrases_flags(chosen), self._history_texts()
+        out = fill_from_history(out, texts, email_word=fl["email_word"], email_any=fl["email_any"], cards=fl["cards"])[0]
+        if has_user_placeholder(out):          # решта «___» — користувачі по черзі (як і раніше)
+            out = apply_user_link(out, user_ids_from_history(texts, split=self.settings["split_numbers"]))
+        return out
 
     def submit_refund(self) -> None:
         out = self._phrase_text()
@@ -4215,7 +4542,7 @@ class App:
         r.bind_class("CMCardClick", "<ButtonPress-1>", lambda e: self._drag_press(e, e.widget._cm_iid))
         r.bind_class("CMCardClick", "<B1-Motion>", lambda e: self._drag_motion(e))
         r.bind_class("CMCardClick", "<ButtonRelease-1>", lambda e: self._drag_release(e))
-        r.bind_class("CMCardClick", "<Button-3>", lambda e: self.show_menu(e.x_root, e.y_root, e.widget._cm_iid))
+        r.bind_class("CMCardClick", "<Button-3>", lambda e: self.card_right_click(e, e.widget._cm_iid))
         r.bind_class("CMCardHover", "<Enter>", self._card_enter)
         r.bind_class("CMCardHover", "<Leave>", self._card_leave)
 
@@ -5008,7 +5335,8 @@ class App:
         if cells:
             self._compute_cells(visible)
         keep = set(ids)
-        for iid in [k for k in self._card_objs if k not in keep]:
+        rich = {i["id"]: bool(card_style(i)) for i in visible}
+        for iid in [k for k, c in self._card_objs.items() if k not in keep or c.rich != rich.get(k)]:
             self._card_objs.pop(iid).destroy()
             self._cards.pop(iid, None)
             self._card_border.pop(iid, None)
@@ -5608,7 +5936,8 @@ class App:
             sc = self.scaling()
             lens = self._clens
             if (lens is None or lens.iid != iid or lens.tile != card.tile or not lens.frame.winfo_exists()
-                    or lens.frame.master is not f.master or bool(lens.check) != bool(card.check)):
+                    or lens.frame.master is not f.master or bool(lens.check) != bool(card.check)
+                    or lens.rich != card.rich):
                 self._drop_card_lens()
                 lens = self._clens = Card(self, f.master, item, self._card_pad, int(card.body.cget("wraplength")),
                                           selected=True, checkable=card.check is not None,
@@ -6602,11 +6931,32 @@ class App:
             obj.mark(on)
 
     # -- дії над записами -----------------------------------------------------
-    def copy_to_clipboard(self, text: str) -> None:
+    def copy_to_clipboard(self, text: str, html: str | None = None) -> None:
+        """У буфер: текст; ``html`` — той самий текст з оформленням (Windows: ще й формат «HTML Format» —
+        у Word / пошту вставиться з жирним і кольорами, у звичайні поля — простий текст)."""
         self._last_seen = text      # ДО update(): інакше опитування буфера, що спрацює всередині update(), запише це в історію
+        self._last_html = None
+        if html and os.name == "nt":
+            try:
+                hwnd = int(self.root.wm_frame(), 16)
+            except (tk.TclError, ValueError):
+                hwnd = 0
+            if set_clipboard_rich(text, cf_html(html), hwnd):
+                self._last_html = html
+                self.root.update()
+                return
+        if html:
+            self._last_html = html  # (не Windows / не вдалося) — простий текст; для тестів запам'ятовуємо HTML
         self.root.clipboard_clear()
         self.root.clipboard_append(text)
         self.root.update()  # щоб Windows одразу отримала дані
+
+    def _styled_html(self, item: dict | None, out: str) -> str | None:
+        """HTML для скопійованого тексту запису з оформленням (оформлення переноситься на підставлений текст)."""
+        st = card_style(item) if item else None
+        if not st:
+            return None
+        return style_html(out, remap_style(item["text"], out, st))
 
     def _text_of(self, item_id: str | None) -> str | None:
         it = next((i for i in self.shown if i["id"] == item_id), None)
@@ -6627,16 +6977,19 @@ class App:
         if item and item.get("v2") and not self._is_history() and not hide:
             self._open_v2(item)                # копіпаста v.2: клік відкриває вікно вибору аппендів (Alt+клік — лише основний текст і згорнути)
             return
+        self._fill_warn = ""
         if item and not self._is_history():
-            text = self._fill_snippet(text, card_user_link(item), count=item.get("user_count", 0))
-        self.copy_to_clipboard(text)
+            text = self._fill_snippet(text, card_user_link(item), count=item.get("user_count", 0), flags=item)
+        warn, self._fill_warn = self._fill_warn, ""
+        self.copy_to_clipboard(text, self._styled_html(item, text))
 
         def after() -> None:      # піднімаємо запис в історії вже ПІСЛЯ ховання вікна
             if self._is_history():
                 self.history.bump(item_id)
                 self.render(scroll_top=True)
 
-        self._finish_pick("✓ Скопійовано: " + clip(preview(text, 1, 60).replace("\n", " "), 50), after, hide=hide)
+        self._finish_pick("✓ Скопійовано: " + clip(preview(text, 1, 60).replace("\n", " "), 50) +
+                          ("  ·  " + warn if warn else ""), after, hide=hide)
 
     def _open_v2(self, item: dict) -> None:
         """Вікно вибору аппендів для копіпасти v.2. Результат копіюється; вікно програми ховається лише при Alt + клік."""
@@ -6644,10 +6997,10 @@ class App:
         res = V2Dialog(self, item["text"], item["v2"], uid=take(recent_numbers(self._history_texts()), cnt) or None,
                        link_on=card_user_link(item),
                        on_edit=lambda: self._edit_appends_inline(item["id"]),
-                       filler=lambda txt, on: self._fill_snippet(txt, on, warn=False, count=cnt)).run()
+                       filler=lambda txt, on: self._fill_snippet(txt, on, warn=False, count=cnt, flags=item)).run()
         if not res or not res["text"].strip():
             return
-        self.copy_to_clipboard(res["text"])
+        self.copy_to_clipboard(res["text"], self._styled_html(item, res["text"]))
         self._finish_pick("✓ Скопійовано: " + clip(res["text"].replace("\n", " "), 60), hide=bool(res["hide"]))
 
     def _open_ctor(self, item: dict) -> None:
@@ -6656,14 +7009,14 @@ class App:
 
         def finalize(text: str) -> tuple[str, str]:
             out, missing = self._resolve_tags(text)
-            out = self._fill_snippet(out, link_on, warn=False, tags=False, count=item.get("user_count", 0))
+            out = self._fill_snippet(out, link_on, warn=False, tags=False, count=item.get("user_count", 0), flags=item)
             warn = ("У буфері немає номерів для: " + ", ".join(tag_ref(m) for m in missing)) if missing else ""
             return out, warn
         res = CtorDialog(self, item["text"], item["ctor"], finalize,
                          on_edit=lambda: self._edit_ctor_inline(item["id"])).run()
         if not res or not res["text"].strip():
             return
-        self.copy_to_clipboard(res["text"])
+        self.copy_to_clipboard(res["text"], self._styled_html(item, res["text"]))
         msg = "✓ Скопійовано: " + clip(res["text"].replace("\n", " "), 60)
         if res.get("hide"):                         # Alt + клік — скопіювати й згорнути програму
             self._finish_pick(msg, hide=True)
@@ -6698,6 +7051,41 @@ class App:
             self.set_status("✓ Конструктор збережено — клік по запису відкриє вибір продовжень" if res
                             else "Конструктів немає — запис знову звичайний")
 
+    def _clip_has_ctor(self) -> bool:
+        try:
+            return self.root.clipboard_get().lstrip().startswith(CTOR_CLIP_MARK)
+        except tk.TclError:
+            return False
+
+    def on_copy_ctor_variants(self, item_id: str) -> None:
+        """«⋯» → «Копіювати варіанти конструкта»: усе дерево варіантів → буфер (вставляється в інший конструктор)."""
+        found = self.preset.find_snippet(item_id)
+        data = ctor_to_clip(found[1].get("ctor"), found[1]["text"]) if found else ""
+        if not data:
+            return
+        self.copy_to_clipboard(data)
+        self.set_status(f"✓ Скопійовано варіантів конструкта: {ctor_count(found[1].get('ctor'))}. «⋯» іншого запису → "
+                        "«Вставити варіанти конструкта» (або кнопка «⎘ Вставити варіанти» у конструкторі)", 6000)
+
+    def on_paste_ctor_variants(self, item_id: str) -> None:
+        """«⋯» → «Вставити варіанти конструкта»: варіанти з буфера дописуються до конструктора запису (запис без
+        конструктора стає конструктором); початок варіантів замінюється на текст цього запису."""
+        found = self.preset.find_snippet(item_id)
+        if not found:
+            return
+        cat, snip = found
+        try:
+            got = ctor_from_clip(self.root.clipboard_get(), snip["text"])
+        except tk.TclError:
+            got = None
+        if not got:
+            self.set_status("У буфері немає скопійованих варіантів конструкта", 4000)
+            return
+        v2 = None if snip.get("v2") else "keep"          # конструктор і аппенди v.2 — взаємовиключні
+        if self.preset.update_snippet(item_id, snip["text"], cat["id"], v2=v2, ctor=ctor_merge(snip.get("ctor"), got)):
+            self.render()
+            self.set_status(f"✓ Вставлено варіантів конструкта: {ctor_count(got)}", 4000)
+
     def on_remove_ctor(self, item_id: str) -> None:
         found = self.preset.find_snippet(item_id)
         if found and self.preset.update_snippet(item_id, found[1]["text"], found[0]["id"], ctor=None):
@@ -6711,25 +7099,33 @@ class App:
     def _history_texts(self) -> list[str]:
         return [i["text"] for i in self.history.items]
 
-    def _fill_snippet(self, text: str, link_on: bool, warn: bool = True, tags: bool = True, count: int = 0) -> str:
+    def _fill_snippet(self, text: str, link_on: bool, warn: bool = True, tags: bool = True, count: int = 0,
+                      flags: dict | None = None) -> str:
         """Заповнення тексту з історії буфера: теги {{user}} / {{назва}} → номери з останніх записів; «Email ___» →
-        останній email; «___» → користувачі ПО ЧЕРЗІ; без заглушки й з увімкненою підстановкою — « in {LINK:USER:…:E},
-        …» (усі користувачі з останніх записів буфера) у кінці."""
+        останній email; опції запису (flags): будь-яка «___» → email-и, «___» → картки (4-цифрові значення);
+        решта «___» → користувачі ПО ЧЕРЗІ; без заглушки й з увімкненою підстановкою — « in {LINK:USER:…:E}, …»
+        (користувачі з останніх записів буфера; count — скільки, < 0 — лише N-й) у кінці."""
         texts = self._history_texts()
         if tags:
             text, missing = self._resolve_tags(text)
             if warn and missing:
                 self.set_status("У буфері немає номерів для: " + ", ".join(tag_ref(m) for m in missing), 6000)
-        out = fill_email(text, last_email(texts))
-        if link_on:
-            users = user_ids_from_history(texts, split=self.settings["split_numbers"])   # «___» — по черзі з історії
-            tail = take(recent_numbers(texts), clean_count(count))   # « in …» — з останньої серії (count — скільки)
-            needed = users if has_user_placeholder(out) else tail
-            out = apply_user_link(out, users, tail)
-            if warn and not needed:
-                self.set_status("У історії буфера немає користувача — скопійовано без {LINK:USER:…:E}", 6000)
-        if warn and has_user_placeholder(out) and link_on:
-            self.set_status("Користувачів в історії менше, ніж заглушок «___» — решта лишилась порожньою", 6000)
+        fl = fill_flags(flags)
+        out, info = fill_from_history(text, texts, users=link_on, count=count, split=self.settings["split_numbers"],
+                                      email_word=fl["email_word"], email_any=fl["email_any"], cards=fl["cards"])
+        if warn:
+            msgs = []
+            if info["emails"]:
+                msgs.append("в історії буфера немає email")
+            if info["cards"]:
+                msgs.append("в історії немає карток (останні записи — не 4-цифрові значення)")
+            if info["users"]:
+                msgs.append("в історії буфера немає користувача — без {LINK:USER:…:E}")
+            if info["left"] and not msgs:
+                msgs.append("значень в історії менше, ніж заглушок «___» — решта лишилась порожньою")
+            self._fill_warn = ("Увага: " + "; ".join(msgs)) if msgs else ""
+            if msgs:
+                self.set_status(self._fill_warn, 6000)
         return out
 
     def _last_user(self) -> str | None:
@@ -6851,7 +7247,8 @@ class App:
         if not result:
             return
         text, cat_id, *rest = result
-        snip = self.preset.add_snippet(cat_id, text, rest[0] if rest else None, rest[1] if len(rest) > 1 else None)
+        snip = self.preset.add_snippet(cat_id, text, rest[0] if rest else None, rest[1] if len(rest) > 1 else None,
+                                       rest[2] if len(rest) > 2 else None)
         if snip:
             self.view, self._last_cat, self.sel_id = cat_id, cat_id, snip["id"]
             if self._query():
@@ -6867,9 +7264,10 @@ class App:
         if not found:
             return
         result = SnippetDialog(self, "Редагування", found[1]["text"], found[0]["id"], found[1].get("v2"),
-                               found[1].get("ctor")).run()
+                               found[1].get("ctor"), found[1].get("style")).run()
         if result and self.preset.update_snippet(item_id, result[0], result[1], result[2] if len(result) > 2 else "keep",
-                                                 result[3] if len(result) > 3 else "keep"):
+                                                 result[3] if len(result) > 3 else "keep",
+                                                 result[4] if len(result) > 4 else "keep"):
             self.render()
             self.set_status("✓ Запис оновлено")
 
@@ -7078,6 +7476,10 @@ class App:
             m.add_command("Редагувати конструктор…" if has_ctor else "Конструктор…", lambda: self.on_edit_ctor(item_id),
                           icon="⧉")
             if has_ctor:
+                m.add_command("Копіювати варіанти конструкта", lambda: self.on_copy_ctor_variants(item_id), icon="⧉")
+            if self._clip_has_ctor():
+                m.add_command("Вставити варіанти конструкта", lambda: self.on_paste_ctor_variants(item_id), icon="⎘")
+            if has_ctor:
                 m.add_command("Прибрати конструктор", lambda: self.on_remove_ctor(item_id), icon="○")
             item = next((i for i in self.shown if i["id"] == item_id), {})
             on = card_user_link(item)
@@ -7087,6 +7489,8 @@ class App:
                 cnt = (self.preset.find_snippet(item_id) or (None, {}))[1].get("user_count", 0)
                 m.add_cascade("Скільки користувачів брати", self._count_menu(
                     cnt, lambda n: self._set_snippet_count(item_id, n)), icon="#")
+            self._fill_flag_items(m, fill_flags((self.preset.find_snippet(item_id) or (None, {}))[1]),
+                                  lambda key, val: self.on_snippet_flag(item_id, key, val))
             m.add_command("Колір запису…", lambda: self.on_snippet_color(item_id), icon="●")
             m.add_command("Колір рамки…", lambda: self.on_snippet_border(item_id), icon="▢")
         sub = self._new_menu()
@@ -7245,6 +7649,8 @@ class App:
         m.add_check("Очищати історію при закритті (✕) і виході", self.v_clear_exit, self._on_clear_exit)
         m.add_check("Кілька чисел в одному записі буфера — окремі користувачі", self.v_split_numbers,
                     lambda: self.set_split_numbers(self.v_split_numbers.get()))
+        m.add_check("Правий клік по запису — скопіювати й згорнути (меню — «⋯» або Shift + правий клік)",
+                    self.v_right_copy, lambda: self.set_right_click_copy(self.v_right_copy.get()))
         m.add_check("Режим «спочатку папка» (вибір папки → записи)", self.v_folder_first,
                     lambda: self.set_folder_first(self.v_folder_first.get()))
         sizes = self._new_menu()
@@ -7286,6 +7692,28 @@ class App:
     def _on_autohide(self) -> None:
         self.settings["autohide"] = self.v_autohide.get()
         self._sync_submit_label()
+
+    def set_right_click_copy(self, on: bool) -> None:
+        on = bool(on)
+        self.v_right_copy.set(on)
+        self.settings["right_click_copy"] = on
+        self.set_status("Правий клік по запису — скопіювати й згорнути (меню — «⋯» або Shift + правий клік)" if on else
+                        "Правий клік по запису — меню запису", 5000)
+
+    def card_right_click(self, e, iid: str) -> None:
+        """Правий клік по запису: скопіювати й згорнути програму (як Alt+Space / Alt + клік) — або, якщо це вимкнено
+        в ⚙ (чи затиснуто Shift), меню запису."""
+        if not self.settings["right_click_copy"] or (getattr(e, "state", 0) & 0x0001):
+            self.show_menu(e.x_root, e.y_root, iid)
+            return
+        if self._text_of(iid) is None:
+            return
+        self.sel_id = iid
+        self._highlight_selection()
+        item = next((i for i in self.shown if i["id"] == iid), {})
+        if not self.append_armed and not item.get("v2") and not item.get("ctor"):
+            self._flash_card(iid)
+        self.copy_item(iid, hide=True)
 
     def set_split_numbers(self, on: bool) -> None:
         """⚙ → «Кілька чисел в одному записі буфера — окремі користувачі»: «1245, 235636 135» → 1245, 235636, 135

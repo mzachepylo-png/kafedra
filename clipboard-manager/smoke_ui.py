@@ -229,7 +229,9 @@ app.select_category(work["id"])
 snip_id = app.shown[0]["id"]
 app.show_menu(10, 10, snip_id)
 m = popups[-1]
-assert labels(m) == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Додавати користувача з історії (in {LINK:USER:…:E})", "Колір запису…", "Колір рамки…", "Перемістити в категорію", "Вгору", "Вниз",
+assert labels(m) == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Додавати користувача з історії (in {LINK:USER:…:E})",
+                     "Додавати емейл з історії замість ______", "✓ Додавати емейл з історії замість «email ______»",
+                     "Додавати карти з історії замість ______", "Колір запису…", "Колір рамки…", "Перемістити в категорію", "Вгору", "Вниз",
                      "Видалити"], labels(m)
 sub = submenu(m, "Перемістити в категорію")
 assert labels(sub) == ["Робота", "Особисте", "＋ Нова категорія…"], labels(sub)
@@ -412,7 +414,7 @@ assert cm._Dialog.run(dlg) is None
 cats = app.preset.categories
 dlg = cm.SnippetDialog(app, "Новий", "", cats[0]["id"])
 root.after(400, lambda: (dlg.text.insert("1.0", "через справжній діалог"), dlg.cat_var.set(cats[1]["name"]), dlg.ok()))
-assert cm._Dialog.run(dlg) == ("через справжній діалог", cats[1]["id"], None, None)
+assert cm._Dialog.run(dlg) == ("через справжній діалог", cats[1]["id"], None, None, None)
 dlg = cm.SnippetDialog(app, "Порожній", "", cats[0]["id"])
 root.after(400, lambda: (dlg.ok(), dlg.cancel()))             # порожній текст не приймається
 assert cm._Dialog.run(dlg) is None
@@ -1332,7 +1334,11 @@ for w in (card.body, card.bar, canvas):
 calls.clear()
 card.body.event_generate("<Button-3>", x=4, y=4)
 root.update()
-assert calls == [("menu", iid)], calls
+assert calls == [("copy", iid)], calls               # правий клік — скопіювати й згорнути (розділ 50)
+calls.clear()
+card.body.event_generate("<Button-3>", x=4, y=4, state=0x0001)
+root.update()
+assert calls == [("menu", iid)], calls               # Shift + правий клік — меню
 calls.clear()
 card.dele.event_generate("<ButtonPress-1>", x=3, y=3)
 card.dele.event_generate("<ButtonRelease-1>", x=3, y=3)
@@ -1414,7 +1420,9 @@ app.show_menu(root.winfo_rootx() + 500, root.winfo_rooty() + 300, sid)
 pop = app._popups[-1]
 pump(150)
 assert pop.top.winfo_viewable() and pop.top.winfo_width() >= 250 * sc - 2
-assert [i.label for i, _, _ in pop.rows] == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Додавати користувача з історії (in {LINK:USER:…:E})", "Колір запису…", "Колір рамки…", "Перемістити в категорію",
+assert [i.label for i, _, _ in pop.rows] == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Додавати користувача з історії (in {LINK:USER:…:E})",
+                                              "Додавати емейл з історії замість ______", "✓ Додавати емейл з історії замість «email ______»",
+                                              "Додавати карти з історії замість ______", "Колір запису…", "Колір рамки…", "Перемістити в категорію",
                                               "Вгору", "Вниз", "Видалити"]
 for item, row, parts in pop.rows:
     assert row.winfo_height() >= 40 * sc - 1, (item.label, row.winfo_height())
@@ -5027,6 +5035,246 @@ b49.sync_node()
 ed49b.accept()
 assert "label" not in ed49b.result["options"][1]
 print("49 ctor: own label in picker; color picker — spectrum (hue strip + saturation/brightness square) OK")
+
+# ---- 50. раунд 31: варіанти конструкта через буфер, email / картки замість «___», ПКМ = копіювати й згорнути,
+#          оформлення тексту (жирний / колір), «лише N-те значення» тегу ------------------------------------------------
+settings["autohide"], app.hotkey_ok = False, True
+app.set_folder_first(False)
+app.set_rec_view("list")
+cat50 = app.preset.add_category("Раунд 31")
+
+
+def hist50(*texts):
+    """Історія буфера: перший аргумент — найстаріший запис, останній — найновіший."""
+    app.history = History(os.path.join(tmp, f"h50_{len(texts)}_{abs(hash(texts)) % 10000}.json"))
+    for t in texts:
+        app.history.add(t)
+
+
+# картки: останні поспіль записи з 4-цифрових значень (до першого іншого запису), через «, »
+hist50("Hello text", "User #77", "1234 3531 2145, 1255, 1245. 2156; 2145", "0000")
+s50 = app.preset.add_snippet(cat50["id"], "Cards ______ were added.")
+app.preset.set_snippet_user_link(s50["id"], False)
+app.select_category(cat50["id"])
+app.flush_render()
+app.show_menu(1, 1, s50["id"])
+lb50 = labels(popups[-1])
+assert "Додавати карти з історії замість ______" in lb50 and "Додавати емейл з історії замість ______" in lb50, lb50
+invoke(popups[-1], "Додавати карти з історії замість ______")
+assert app.preset.find_snippet(s50["id"])[1]["cards"] is True
+app.show_menu(1, 1, s50["id"])
+assert "✓ Додавати карти з історії замість ______" in labels(popups[-1]), labels(popups[-1])
+app.copy_item(s50["id"])
+assert root.clipboard_get() == "Cards 0000, 1234, 3531, 2145, 1255, 1245, 2156, 2145 were added.", root.clipboard_get()
+hist50("1234", "Hello")                            # найновіший запис — не картки: стоп, заглушка лишається
+app.copy_item(s50["id"])
+assert root.clipboard_get() == "Cards ______ were added." and "карток" in app.status.cget("text"), app.status.cget("text")
+
+# email: будь-яка «___» (по черзі) і лише «email ___» (типово увімкнено; можна вимкнути)
+hist50("old@mail.org", "123", "new@mail.com")
+e50 = app.preset.add_snippet(cat50["id"], "Owner ______, email ______")
+app.preset.set_snippet_user_link(e50["id"], False)
+app.render()
+app.flush_render()
+app.copy_item(e50["id"])
+assert root.clipboard_get() == "Owner ______, email new@mail.com", root.clipboard_get()
+app.on_snippet_flag(e50["id"], "email_any", True)
+app.copy_item(e50["id"])
+assert root.clipboard_get() == "Owner new@mail.com, email new@mail.com", root.clipboard_get()
+app.on_snippet_flag(e50["id"], "email_any", False)
+app.on_snippet_flag(e50["id"], "email_word", False)
+app.copy_item(e50["id"])
+assert root.clipboard_get() == "Owner ______, email ______", "обидві опції email вимкнено"
+app.show_menu(1, 1, e50["id"])
+assert "Додавати емейл з історії замість «email ______»" in labels(popups[-1]), labels(popups[-1])
+# фраза: ті самі опції
+ph50 = app.preset.add_phrase("Cards ___ added")
+app._render_phrases()
+app._build_phrase_menu(ph50["id"])
+assert "Додавати карти з історії замість ______" in app._build_phrase_menu(ph50["id"]).labels()
+app.on_phrase_flag(ph50["id"], "cards", True)
+assert next(p for p in app.preset.phrases if p["id"] == ph50["id"])["cards"] is True
+hist50("text", "4321, 8765")
+assert cm.phrases_flags([next(p for p in app.preset.phrases if p["id"] == ph50["id"])])["cards"]
+
+# «скільки користувачів»: лише N-те значення
+got50 = []
+cm50 = app._count_menu(0, got50.append)
+assert "Лише одне — N-те значення" in cm50.labels(), cm50.labels()
+cm50.sub("Лише одне — N-те значення").invoke("Лише 2-те  (пропустити новіші)")
+assert got50 == [-2]
+hist50("5", "6", "7")                              # найновіший — 7
+u50 = app.preset.add_snippet(cat50["id"], "Blocked")
+app.preset.set_snippet_user_link(u50["id"], True)
+app._set_snippet_count(u50["id"], -2)
+app.copy_item(u50["id"])
+assert root.clipboard_get() == "Blocked in {LINK:USER:6:E}", root.clipboard_get()
+app.show_menu(1, 1, u50["id"])
+assert submenu(submenu(popups[-1], "Скільки користувачів брати"), "Лише одне — N-те значення").item(
+    "Лише 2-те  (пропустити новіші)").checked
+
+# теги в конструкторі: {{user:#2}} — лише друге значення
+ed50 = cm.CtorEditDialog(app, "Stem 50.", None)
+ed50.update()
+ins50 = []
+tm50 = cm._tag_menu(ed50, app, ins50.append, lambda: None)
+usr50 = root.nametowidget(tm50.entrycget(0, "menu"))
+last50 = usr50.index("end")
+assert usr50.entrycget(last50, "label").startswith("Лише одне"), usr50.entrycget(last50, "label")
+only50 = root.nametowidget(usr50.entrycget(last50, "menu"))
+assert "{{user:#2}}" in only50.entrycget(1, "label")
+only50.invoke(1)
+assert ins50 == ["{{user:#2}}"]
+assert app._resolve_tags("U {{user:#2}}")[0] == "U {LINK:USER:6:E}"
+assert app._resolve_tags("U {{user:#1}}")[0] == "U {LINK:USER:7:E}"
+tg50 = cm.TagDialog(app, None)
+tg50.count_var.set("Лише 3-тє" if "Лише 3-тє" in tg50.count_values else "Лише 3-те")
+assert tg50.count() == -3, tg50.count()
+tg50.destroy()
+
+# варіанти конструкта: «Копіювати варіанти» в одному → «Вставити варіанти» в іншому (стовбур замінюється)
+ctorA = app.preset.add_snippet(cat50["id"], "Card blocked.", ctor={"options": [
+    {"text": "Card blocked. Reason fraud", "children": [{"text": "Card blocked. Reason fraud by {{user:#2}}"}]},
+    {"text": "Card blocked. Reason spam", "label": "Spam"}]})
+ctorB = app.preset.add_snippet(cat50["id"], "User banned.")
+app.render()
+app.flush_render()
+n_hist = len(app.history.items)
+app.show_menu(1, 1, ctorA["id"])
+invoke(popups[-1], "Копіювати варіанти конструкта")
+assert root.clipboard_get().startswith(cm.CTOR_CLIP_MARK)
+pump(600)
+assert len(app.history.items) == n_hist, "скопійовані варіанти не потрапляють в історію буфера"
+app.show_menu(1, 1, ctorB["id"])
+assert "Вставити варіанти конструкта" in labels(popups[-1]), labels(popups[-1])
+invoke(popups[-1], "Вставити варіанти конструкта")
+gotB = app.preset.find_snippet(ctorB["id"])[1]["ctor"]["options"]
+assert [n["text"] for n in gotB] == ["User banned. Reason fraud", "User banned. Reason spam"], gotB
+assert gotB[0]["children"][0]["text"] == "User banned. Reason fraud by {{user:#2}}" and gotB[1]["label"] == "Spam"
+# кнопки в самому редакторі конструктора (на вкладеному рівні — теж)
+ed50.paste_variants()
+assert [n["text"] for n in ed50.current()] == ["Stem 50. Reason fraud", "Stem 50. Reason spam"], ed50.current()
+ed50.open_node(ed50.current()[0])
+assert ed50.current()[0]["text"] == "Stem 50. Reason fraud by {{user:#2}}"
+ed50.copy_variants()
+assert "Скопійовано варіантів: 1" in ed50.note.cget("text"), ed50.note.cget("text")
+ed50.up()
+ed50.paste_variants()                              # вкладений рівень вставлено на перший — стовбур «Stem 50. Reason fraud» → «Stem 50.»
+assert ed50.current()[-1]["text"] == "Stem 50. by {{user:#2}}", ed50.current()[-1]
+ed50.accept()
+assert len(ed50.result["options"]) == 3
+ed50e = cm.CtorEditDialog(app, "Порожній", None)
+ed50e.copy_variants()
+assert "Немає варіантів" in ed50e.note.cget("text")
+root.clipboard_clear()
+root.clipboard_append("просто текст")
+ed50e.paste_variants()
+assert "немає скопійованих" in ed50e.note.cget("text") and not ed50e.current()
+ed50e.cancel()
+
+# правий клік по запису — скопіювати й згорнути (як Alt+Space); Shift + правий клік / «⋯» — меню
+hist50("User #9")
+r50 = app.preset.add_snippet(cat50["id"], "Right click ___")
+app.render()
+app.flush_render()
+pump(200)
+n_pop = len(popups)
+real_click(app._card_objs[r50["id"]].body, button=3)
+assert root.clipboard_get() == "Right click {LINK:USER:9:E}", root.clipboard_get()
+assert app._hidden and root.state() == "withdrawn", "ПКМ — скопіювати й згорнути"
+assert len(popups) == n_pop, "меню не відкривається"
+app.show_window()
+pump(400)
+app._card_objs[r50["id"]].body.event_generate("<ButtonPress-3>", x=5, y=5, state=0x0001)
+pump(100)
+assert len(popups) == n_pop + 1 and not app._hidden, "Shift + ПКМ — меню"
+real_click(app._card_objs[r50["id"]].more)
+assert len(popups) == n_pop + 2, "«⋯» — меню"
+app.set_right_click_copy(False)
+real_click(app._card_objs[r50["id"]].body, button=3)
+assert len(popups) == n_pop + 3 and not app._hidden, "вимкнено в ⚙ — ПКМ відкриває меню"
+app.set_right_click_copy(True)
+assert settings["right_click_copy"] is True
+
+# оформлення: жирний / колір для фрагментів і для всього тексту
+orig_color_run = cm.ColorDialog.run
+picks50 = [("set", "#FF0000"), ("set", "#0000ff")]
+cm.ColorDialog.run = lambda self: picks50.pop(0)
+try:
+    sd50 = cm.SnippetDialog(app, "Оформлення", "Card blocked in ___ today", cat50["id"])
+    sd50.update()
+    tb50 = sd50.text._textbox
+    tb50.tag_add("sel", "1.0", "1.4")
+    sd50.toggle_bold()                                 # «Card» — жирне
+    tb50.tag_remove("sel", "1.0", "end")
+    tb50.tag_add("sel", "1.16", "1.19")
+    sd50.pick_color()                                  # «___» — червоне
+    tb50.tag_remove("sel", "1.0", "end")
+    sd50.pick_color()                                  # без виділення — увесь текст синій
+    assert tb50.cget("fg") == "#0000ff"
+    tb50.tag_add("sel", "1.0", "1.2")
+    sd50.toggle_bold()                                 # «Ca» вже жирне повністю → знімається
+    tb50.tag_remove("sel", "1.0", "end")
+    sd50.ok()
+finally:
+    cm.ColorDialog.run = orig_color_run
+st50 = sd50.result[4]
+assert st50 == {"color": "#0000ff", "runs": [{"s": 2, "e": 4, "b": True}, {"s": 16, "e": 19, "c": "#ff0000"}]}, st50
+sn50 = app.preset.add_snippet(cat50["id"], sd50.result[0], style=st50)
+app.render()
+app.flush_render()
+pump(200)
+card50 = app._card_objs[sn50["id"]]
+assert isinstance(card50.body, cm.RichBody) and card50.rich
+assert [str(i) for i in card50.body.tag_ranges("b")] == ["1.2", "1.4"], card50.body.tag_ranges("b")
+assert [str(i) for i in card50.body.tag_ranges("c#ff0000")] == ["1.16", "1.19"]
+assert card50.body.cget("fg") == "#0000ff" and card50.body.cget("text") == "Card blocked in ___ today   @ user"
+assert card50.body.winfo_height() > 10 and card50.body.cget("wraplength") > 0
+hist50("User #42")
+app.copy_item(sn50["id"])
+assert root.clipboard_get() == "Card blocked in {LINK:USER:42:E} today"
+assert app._last_html == ('<span style="color:#0000ff">Ca<span style="font-weight:bold">rd</span> blocked in '
+                          '<span style="color:#ff0000">{LINK:USER:42:E}</span> today</span>'), app._last_html
+# правий клік по оформленому запису — те саме (копіювати й згорнути)
+real_click(card50.body, button=3)
+assert root.clipboard_get() == "Card blocked in {LINK:USER:42:E} today" and app._hidden
+app.show_window()
+pump(300)
+# довгий оформлений текст — переноси, висота за кількістю рядків
+long50 = app.preset.add_snippet(cat50["id"], "Long styled " + "word " * 60, style={"bold": True})
+app.render()
+app.flush_render()
+pump(300)
+lc50 = app._card_objs[long50["id"]]
+assert lc50.body._lines >= 2 and lc50.body.cget("font") == str(app.pf.card), (lc50.body._lines, lc50.body.cget("font"))
+# плитки
+app.set_rec_view("tiles")
+app.select_category(cat50["id"])
+app.flush_render()
+pump(300)
+tile50 = app._card_objs[sn50["id"]]
+assert isinstance(tile50.body, cm.RichBody) and tile50.body.winfo_manager() == "place" and tile50.body.winfo_reqheight() > 10
+app._select_card(sn50["id"])
+pump(300)
+assert app._clens is not None and app._clens.rich, "копія вибраного запису — теж з оформленням"
+app.set_rec_view("list")
+app.select_category(cat50["id"])
+app.flush_render()
+# редагування: оформлення підтягується в редактор; «Без оформлення» — прибирає
+sd50b = cm.SnippetDialog(app, "Ред", sn50["text"], cat50["id"], None, None, app.preset.find_snippet(sn50["id"])[1]["style"])
+sd50b.update()
+assert [str(i) for i in sd50b.text._textbox.tag_ranges("b")] == ["1.2", "1.4"]
+assert sd50b.style() == st50
+sd50b.clear_style()
+assert sd50b.style() is None
+sd50b.ok()
+app.preset.update_snippet(sn50["id"], sd50b.result[0], cat50["id"], style=sd50b.result[4])
+app.render()
+app.flush_render()
+assert isinstance(app._card_objs[sn50["id"]].body, tk.Label), "без оформлення — знову звичайна картка"
+app.copy_item(sn50["id"])
+assert app._last_html is None
+print("50 ctor variants copy/paste, email/cards instead of ___, right click = copy+hide, bold/color text, only N-th tag OK")
 
 # ---- 25. справжнє розгортання під віконним менеджером (лише якщо є openbox) -------------------------------------------------------------
 import shutil  # noqa: E402

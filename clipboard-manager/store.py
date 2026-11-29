@@ -18,8 +18,20 @@ import uuid
 
 import random
 
-from formats import (MAX_TAG_EXAMPLE, SHAPES, USER_TAG, clean_count, clean_ctor, clean_tags, clean_v2, infer_tag,
-                     tag_name_ok)
+from formats import (MAX_TAG_EXAMPLE, SHAPES, USER_TAG, clean_count, clean_ctor, clean_style, clean_tags, clean_v2,
+                     infer_tag, tag_name_ok)
+
+# Прапорці підстановки з історії для записів і фраз (немає ключа — значення за замовчуванням):
+#   email_any  — будь-яка «___» → email з історії (типово ні);
+#   email_word — «Email ___» → останній email (типово ТАК, тому зберігається лише False);
+#   cards      — «___» → картки (4-цифрові значення) з останніх записів (типово ні).
+FILL_FLAGS = {"email_any": False, "email_word": True, "cards": False}
+
+
+def _copy_flags(src: dict, dst: dict) -> None:
+    for key, default in FILL_FLAGS.items():
+        if isinstance(src.get(key), bool) and src[key] != default:
+            dst[key] = src[key]
 
 MAX_CHARS = 100_000          # довші тексти пропускаємо
 MAX_HISTORY = 15             # скільки останніх копіювань тримає історія; старіші видаляються автоматично
@@ -177,6 +189,10 @@ class Preset:
                         snip["user_link"] = s["user_link"]   # підставляти користувача з історії (in {LINK:USER:…:E})
                     if clean_count(s.get("user_count")):
                         snip["user_count"] = clean_count(s.get("user_count"))   # скільки користувачів дописувати
+                    _copy_flags(s, snip)                     # email / картки з історії замість «___»
+                    style = clean_style(s.get("style"), s["text"])
+                    if style:
+                        snip["style"] = style                # жирний / колір: увесь текст і окремі фрагменти
                     cell = s.get("cell")
                     if (isinstance(cell, list) and len(cell) == 2 and all(type(v) is int for v in cell)
                             and 0 <= cell[0] < MAX_CELL_ROW and 0 <= cell[1] < MAX_CELL_COL):
@@ -215,6 +231,7 @@ class Preset:
                         ph["user_link"] = True                   # дописувати користувача з історії
                     if clean_count(p.get("user_count")):
                         ph["user_count"] = clean_count(p.get("user_count"))
+                    _copy_flags(p, ph)
                     self.phrases.append(ph)
         else:
             self.phrases = [dict(p) for p in DEFAULT_PHRASES]
@@ -289,6 +306,29 @@ class Preset:
                     s["user_link"] = True
                     changed = True
         return changed
+
+    def set_snippet_flag(self, snippet_id: str, key: str, on: bool) -> bool:
+        """Прапорець підстановки з історії (FILL_FLAGS) для запису."""
+        found = self.find_snippet(snippet_id)
+        if not found or key not in FILL_FLAGS:
+            return False
+        if bool(on) == FILL_FLAGS[key]:
+            found[1].pop(key, None)
+        else:
+            found[1][key] = bool(on)
+        self.save()
+        return True
+
+    def set_phrase_flag(self, phrase_id: str, key: str, on: bool) -> bool:
+        ph = self._phrase(phrase_id)
+        if not ph or key not in FILL_FLAGS:
+            return False
+        if bool(on) == FILL_FLAGS[key]:
+            ph.pop(key, None)
+        else:
+            ph[key] = bool(on)
+        self.save()
+        return True
 
     def set_snippet_user_link(self, snippet_id: str, on: bool) -> bool:
         found = self.find_snippet(snippet_id)
@@ -514,7 +554,8 @@ class Preset:
                     return c, s
         return None
 
-    def add_snippet(self, cat_id: str, text: str, v2: dict | None = None, ctor: dict | None = None) -> dict | None:
+    def add_snippet(self, cat_id: str, text: str, v2: dict | None = None, ctor: dict | None = None,
+                    style: dict | None = None) -> dict | None:
         """Додає запис у категорію. Однаковий текст у тій самій категорії не дублюється.
         v2 — аппенди копіпасти v.2 ({"options": [...]}), або None для звичайної."""
         cat = self.category(cat_id)
@@ -530,17 +571,28 @@ class Preset:
         ctor = clean_ctor(ctor)
         if ctor:
             snip["ctor"] = ctor
+        style = clean_style(style, text)
+        if style:
+            snip["style"] = style
         cat["snippets"].append(snip)
         self.save()
         return snip
 
-    def update_snippet(self, snippet_id: str, text: str, cat_id: str | None = None, v2="keep", ctor="keep") -> bool:
-        """v2 / ctor: "keep" — не чіпати аппенди / конструктор; None — прибрати; dict — нові."""
+    def update_snippet(self, snippet_id: str, text: str, cat_id: str | None = None, v2="keep", ctor="keep",
+                       style="keep") -> bool:
+        """v2 / ctor / style: "keep" — не чіпати аппенди / конструктор / оформлення; None — прибрати; dict — нові.
+        Змінений текст без нового style — старе оформлення обрізається до довжини тексту."""
         found = self.find_snippet(snippet_id)
         if not found or not _clean_text(text):
             return False
         cat, snip = found
         snip["text"] = text
+        if style != "keep" or snip.get("style"):
+            new = clean_style(snip.get("style") if style == "keep" else style, text)
+            if new:
+                snip["style"] = new
+            else:
+                snip.pop("style", None)
         if v2 != "keep":
             new = clean_v2(v2)
             if new:
@@ -873,6 +925,7 @@ DEFAULT_SETTINGS = {
     "border_w": 2,          # товщина рамок записів і папок, 1…6 px
     "border_glow": 100,     # яскравість рамок: 0 — блідий відтінок, 100 — соковитий колір
     "split_numbers": True,  # «1245, 235636 135» в одному записі буфера — три окремі користувачі (і для заглушок «___»)
+    "right_click_copy": True,   # правий клік по запису — скопіювати й згорнути (як Alt+Space); меню — «⋯» / Shift+ПКМ
 }
 MAX_SAVED_COLORS = 24
 MAX_RECENT_COLORS = 12
