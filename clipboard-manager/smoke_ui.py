@@ -229,10 +229,13 @@ app.select_category(work["id"])
 snip_id = app.shown[0]["id"]
 app.show_menu(10, 10, snip_id)
 m = popups[-1]
-assert labels(m) == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Додавати користувача з історії (in {LINK:USER:…:E})",
-                     "Додавати емейл з історії замість ______", "✓ Додавати емейл з історії замість «email ______»",
-                     "Додавати карти з історії замість ______", "Колір запису…", "Колір рамки…", "Перемістити в категорію", "Вгору", "Вниз",
+assert labels(m) == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Підстановка замість ______",
+                     "Колір запису…", "Випадковий колір", "Насиченість…", "Колір рамки…", "Перемістити в категорію", "Вгору", "Вниз",
                      "Видалити"], labels(m)
+assert labels(submenu(m, "Підстановка замість ______"))[:4] == [
+    "Додавати користувача з історії (in {LINK:USER:…:E})", "Додавати емейл з історії замість ______",
+    "✓ Додавати емейл з історії замість «email ______»", "Додавати карти з історії замість ______"], \
+    labels(submenu(m, "Підстановка замість ______"))
 sub = submenu(m, "Перемістити в категорію")
 assert labels(sub) == ["Робота", "Особисте", "＋ Нова категорія…"], labels(sub)
 assert sub.item("Робота").checked and not sub.item("Особисте").checked, "поточна категорія позначена ✓"
@@ -257,7 +260,8 @@ invoke(popups[-1], "Вгору")
 assert preset.snippets(work["id"])[0]["text"] == "Другий запис"
 # меню категорії
 app.show_category_menu(5, 5, work["id"])
-assert labels(popups[-1]) == ["Перейменувати…", "Колір…", "Фігура…", "Колір рамки…", "Перемістити вгору", "Перемістити вниз",
+assert labels(popups[-1]) == ["Перейменувати…", "Колір…", "Випадковий колір", "Насиченість…",
+                              "Ховати форматування й фрази в цій папці", "Фігура…", "Колір рамки…", "Перемістити вгору", "Перемістити вниз",
                               "Видалити категорію…"], labels(popups[-1])
 answers[:] = ["Робота 2"]
 invoke(popups[-1], "Перейменувати…")
@@ -985,8 +989,12 @@ assert str(sw.cget("cursor")) == "hand2"
 assert sw.cget("text") == app.preset.category(cB["id"])["shape"], "замість кружечка — фігура папки"
 sw.event_generate("<Button-1>", x=6, y=6)
 pump(300)
+assert not asked, "раунд 34: клік по фігурі папки більше НЕ відкриває «Колір категорії»"
+app._rd = None
+app.on_category_color(cB["id"])                    # колір — через меню «⋯» → «Колір…»
+pump(300)
 assert asked and cB["name"] in asked[0], asked
-assert app.view == cA["id"], "клік по кружечку не перемикає категорію"
+assert app.view == cA["id"], "зміна кольору не перемикає категорію"
 assert app.preset.category(cB["id"])["color"] == "#00b294"
 assert Preset.open(app.preset.path).category(cB["id"])["color"] == "#00b294", "колір записано у файл"
 fill, hover, sel_fill, border = cm.row_colors("#00b294")
@@ -1420,9 +1428,8 @@ app.show_menu(root.winfo_rootx() + 500, root.winfo_rooty() + 300, sid)
 pop = app._popups[-1]
 pump(150)
 assert pop.top.winfo_viewable() and pop.top.winfo_width() >= 250 * sc - 2
-assert [i.label for i, _, _ in pop.rows] == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Додавати користувача з історії (in {LINK:USER:…:E})",
-                                              "Додавати емейл з історії замість ______", "✓ Додавати емейл з історії замість «email ______»",
-                                              "Додавати карти з історії замість ______", "Колір запису…", "Колір рамки…", "Перемістити в категорію",
+assert [i.label for i, _, _ in pop.rows] == ["Копіювати", "Редагувати…", "Додати аппенди…", "Конструктор…", "Підстановка замість ______",
+                                              "Колір запису…", "Випадковий колір", "Насиченість…", "Колір рамки…", "Перемістити в категорію",
                                               "Вгору", "Вниз", "Видалити"]
 for item, row, parts in pop.rows:
     assert row.winfo_height() >= 40 * sc - 1, (item.label, row.winfo_height())
@@ -1455,7 +1462,7 @@ assert root.clipboard_get() == base_txt and app._popups == [], "Enter у мен�
 # підменю збоку: → відкриває, ← закриває, Esc закриває все
 app.show_menu(300, 200, sid)
 pop = app._popups[-1]
-move_i = [i for i, (it, _, _) in enumerate(pop.rows) if it.kind == "cascade"][0]
+move_i = [i for i, (it, _, _) in enumerate(pop.rows) if it.kind == "cascade" and it.label == "Перемістити в категорію"][0]
 pop._select(move_i)
 pop._on_key("Right")
 assert pop.child is not None and pop.child.top.winfo_viewable() and len(app._popups) == 2
@@ -3275,9 +3282,9 @@ assert app._card_objs[ub["id"]].ulink and app._card_objs[ub["id"]].body.cget("te
 real_click(app._card_objs[ub["id"]].body)
 assert root.clipboard_get() == "User was blacklisted due to suspicious cards` usage in {LINK:USER:214:E}", root.clipboard_get()
 app.show_menu(3, 3, ub["id"])
-lab = next(l_ for l_ in labels(popups[-1]) if "користувача з історії" in l_)
+lab = next(l_ for l_ in labels(submenu(popups[-1], "Підстановка замість ______")) if "користувача з історії" in l_)
 assert lab.startswith("✓ ")
-invoke(popups[-1], lab)                                        # вимкнути
+invoke(submenu(popups[-1], "Підстановка замість ______"), lab)                                        # вимкнути
 pump(150)
 real_click(app._card_objs[ub["id"]].body)
 assert root.clipboard_get() == "User was blacklisted due to suspicious cards` usage in ___________"
@@ -3773,7 +3780,9 @@ row_ = app._phrase_rows["ph-noactive"]
 assert "more" in row_ and "dele" not in row_ and row_["more"].cget("text") == "⋯"
 labels_ = app._build_phrase_menu("ph-noactive").labels()
 assert labels_[0] == "Редагувати…" and "Колір фрази…" in labels_ and labels_[-1] == "Видалити фразу", labels_
-assert any("Додавати користувача з історії" in l for l in labels_)
+assert "Підстановка замість ______" in labels_, labels_
+assert any("Додавати користувача з історії" in l
+           for l in app._build_phrase_menu("ph-noactive").sub("Підстановка замість ______").labels())
 app._clear_refunds()
 row_["cb"].toggle()
 app.history.add("User #4321")
@@ -5058,12 +5067,12 @@ app.preset.set_snippet_user_link(s50["id"], False)
 app.select_category(cat50["id"])
 app.flush_render()
 app.show_menu(1, 1, s50["id"])
-lb50 = labels(popups[-1])
+lb50 = labels(submenu(popups[-1], "Підстановка замість ______"))
 assert "Додавати карти з історії замість ______" in lb50 and "Додавати емейл з історії замість ______" in lb50, lb50
-invoke(popups[-1], "Додавати карти з історії замість ______")
+invoke(submenu(popups[-1], "Підстановка замість ______"), "Додавати карти з історії замість ______")
 assert app.preset.find_snippet(s50["id"])[1]["cards"] is True
 app.show_menu(1, 1, s50["id"])
-assert "✓ Додавати карти з історії замість ______" in labels(popups[-1]), labels(popups[-1])
+assert "✓ Додавати карти з історії замість ______" in labels(submenu(popups[-1], "Підстановка замість ______")), labels(submenu(popups[-1], "Підстановка замість ______"))
 app.copy_item(s50["id"])
 assert root.clipboard_get() == "Cards 0000, 1234, 3531, 2145, 1255, 1245, 2156, 2145 were added.", root.clipboard_get()
 hist50("1234", "Hello")                            # найновіший запис — не картки: стоп, заглушка лишається
@@ -5086,12 +5095,12 @@ app.on_snippet_flag(e50["id"], "email_word", False)
 app.copy_item(e50["id"])
 assert root.clipboard_get() == "Owner ______, email ______", "обидві опції email вимкнено"
 app.show_menu(1, 1, e50["id"])
-assert "Додавати емейл з історії замість «email ______»" in labels(popups[-1]), labels(popups[-1])
+assert "Додавати емейл з історії замість «email ______»" in labels(submenu(popups[-1], "Підстановка замість ______")), labels(submenu(popups[-1], "Підстановка замість ______"))
 # фраза: ті самі опції
 ph50 = app.preset.add_phrase("Cards ___ added")
 app._render_phrases()
 app._build_phrase_menu(ph50["id"])
-assert "Додавати карти з історії замість ______" in app._build_phrase_menu(ph50["id"]).labels()
+assert "Додавати карти з історії замість ______" in app._build_phrase_menu(ph50["id"]).sub("Підстановка замість ______").labels()
 app.on_phrase_flag(ph50["id"], "cards", True)
 assert next(p for p in app.preset.phrases if p["id"] == ph50["id"])["cards"] is True
 hist50("text", "4321, 8765")
@@ -5110,7 +5119,7 @@ app._set_snippet_count(u50["id"], -2)
 app.copy_item(u50["id"])
 assert root.clipboard_get() == "Blocked in {LINK:USER:6:E}", root.clipboard_get()
 app.show_menu(1, 1, u50["id"])
-assert submenu(submenu(popups[-1], "Скільки користувачів брати"), "Лише одне — N-те значення").item(
+assert submenu(submenu(submenu(popups[-1], "Підстановка замість ______"), "Скільки користувачів брати"), "Лише одне — N-те значення").item(
     "Лише 2-те  (пропустити новіші)").checked
 
 # теги в конструкторі: {{user:#2}} — лише друге значення
@@ -5275,6 +5284,265 @@ assert isinstance(app._card_objs[sn50["id"]].body, tk.Label), "без оформ
 app.copy_item(sn50["id"])
 assert app._last_html is None
 print("50 ctor variants copy/paste, email/cards instead of ___, right click = copy+hide, bold/color text, only N-th tag OK")
+
+# ---- 51. раунд 34: Ctrl+V з українською розкладкою, теги в записі, черга / одне для всіх ______, ПКМ у конструкторі /
+#          форматуванні / фразах, насиченість папки й запису, «Очистити історію» на головному, автозакриття форматування,
+#          згортання правої колонки, випадковий колір, клік по фігурі папки ------------------------------------------------
+from types import SimpleNamespace  # noqa: E402
+
+settings["autohide"], app.hotkey_ok = False, True
+app.set_folder_first(False)
+app.set_rec_view("list")
+cat51 = app.preset.add_category("Раунд 34")
+# (a) Ctrl+V / Ctrl+A / Ctrl+C з нелатинською розкладкою — за кодом клавіші (X11: v=55, a=38, c=54). Xvfb без
+#     української розкладки сам підставляє латинський keysym, тож подію з «Cyrillic_…» подаємо обробнику напряму
+def ctrl51(w, keysym, keycode):
+    return app._on_ctrl_edit_key(SimpleNamespace(widget=w, keysym=keysym, keycode=keycode))
+
+
+t51 = tk.Text(app.mid)
+t51.pack()
+pump(50)
+root.clipboard_clear()
+root.clipboard_append("вставлено")
+assert ctrl51(t51, "Cyrillic_em", 55) == "break"
+pump(30)
+assert t51.get("1.0", "end-1c") == "вставлено", repr(t51.get("1.0", "end-1c"))
+ctrl51(t51, "Cyrillic_ef", 38)
+assert t51.tag_ranges("sel"), "Ctrl+A (Ф) — виділити все"
+root.clipboard_clear()
+ctrl51(t51, "Cyrillic_es", 54)
+pump(30)
+assert root.clipboard_get() == "вставлено", "Ctrl+C (С) — копіювати"
+assert ctrl51(t51, "v", 55) is None, "латиниця — звичайні прив'язки Tk"
+assert ctrl51(app.cards, "Cyrillic_em", 55) is None, "не поле введення — нічого"
+top51 = tk.Toplevel(root)
+e51 = tk.Entry(top51)
+e51.pack()
+pump(80)
+ctrl51(e51, "Cyrillic_em", 55)
+pump(30)
+assert e51.get() == "вставлено", e51.get()
+ctrl51(e51, "Cyrillic_ya", 90)                     # Ctrl+Z — без помилок
+t51.destroy()
+top51.destroy()
+# у полі форматування теж (це був сам баг)
+app.select_format("builtin-user")
+pump(50)
+fin = app.fmt_input._textbox
+root.clipboard_clear()
+root.clipboard_append("123456")
+ctrl51(fin, "Cyrillic_em", 55)
+pump(80)
+assert "123456" in app.fmt_input.get("1.0", "end-1c"), app.fmt_input.get("1.0", "end-1c")
+assert "123456" in app.fmt_preview.get("1.0", "end-1c"), "перегляд оновився (обробник <<Paste>> поля)"
+app.select_format("builtin-user")
+pump(30)
+assert app.sel_format is None
+
+# (b) тег у самому записі — без конструктів
+sd51 = cm.SnippetDialog(app, "Новий запис", "Hello ", category=cat51["id"])
+pump(80)
+assert sd51.tag_btn.cget("text") == "{ } Тег"
+sd51.text._textbox.mark_set("insert", "end-1c")
+sd51.insert_tag(cm.tag_ref(cm.USER_TAG))
+assert sd51.text.get("1.0", "end-1c") == "Hello {{user}}", sd51.text.get("1.0", "end-1c")
+menu51 = cm._tag_menu(sd51, app, sd51.insert_tag, sd51.new_tag)
+assert menu51.index("end") >= 1
+sd51.cancel()
+pump(50)
+
+# (c) черга / одне для всіх ______
+hist50("old@mail.org", "x@y.z", "1234", "5678")       # найновіший — 5678
+q51 = app.preset.add_snippet(cat51["id"], "Cards ______ email ______ extra ______")
+app.preset.set_snippet_user_link(q51["id"], False)
+app.select_category(cat51["id"])
+app.flush_render()
+app.set_global_plan({"mode": "queue", "queue": ["cards", "email"]})
+app.copy_item(q51["id"])
+assert root.clipboard_get() == "Cards 5678, 1234 email x@y.z extra ______", root.clipboard_get()
+app.preset.set_snippet_plan(q51["id"], {"mode": "same", "same": "email"})
+app.render()
+app.flush_render()
+app.copy_item(q51["id"])
+assert root.clipboard_get() == "Cards x@y.z email x@y.z extra x@y.z", root.clipboard_get()
+app.preset.set_snippet_plan(q51["id"], None)
+app.render()
+app.flush_render()
+app.set_global_plan({"mode": "queue", "queue": ["email", "email"]})
+app.copy_item(q51["id"])
+assert root.clipboard_get() == "Cards x@y.z email old@mail.org extra ______", "email-и в черзі — по черзі"
+gm51 = app._build_fill_menu(app._new_menu())
+assert gm51.labels()[0].startswith("Як в опціях запису") and any(l.startswith("Черга") for l in gm51.labels()), gm51.labels()
+app.set_global_plan({"mode": "auto"})
+fd51 = cm.FillPlanDialog(app, {"mode": "queue", "queue": ["cards", "email"]}, sample="A ______ B ______", own=True)
+pump(80)
+assert fd51.plan() == {"mode": "queue", "queue": ["cards", "email"]} and len(fd51.rows) == 2
+fd51.add_row("user")
+assert fd51.plan()["queue"] == ["cards", "email", "user"]
+assert "5678, 1234" in fd51.preview.cget("text"), fd51.preview.cget("text")
+fd51.mode.set("same")
+fd51.changed()
+assert fd51.plan() == {"mode": "same", "same": "email"} and fd51.same_box.winfo_manager()
+fd51.mode.set("inherit")
+assert fd51.plan() == "inherit"
+fd51.cancel()
+app.show_menu(1, 1, q51["id"])
+fl51 = labels(submenu(popups[-1], "Підстановка замість ______"))
+assert any(l.startswith("Черга / одне для всіх ______") for l in fl51), fl51
+
+# (d) правий клік — скопіювати й згорнути: формат, фраза, плитка конструктора
+picks51 = []
+real_finish = app._finish_pick
+app._finish_pick = lambda status, work=None, hide=None: picks51.append((status, hide))
+hist50("user 777")
+app.format_right_click(SimpleNamespace(state=0, x_root=1, y_root=1), "builtin-user")
+assert root.clipboard_get() == "{LINK:USER:777:E}" and picks51[-1][1] is True, (root.clipboard_get(), picks51)
+n_pop = len(popups)
+app.format_right_click(SimpleNamespace(state=0x0001, x_root=1, y_root=1), "builtin-user")
+assert len(popups) == n_pop + 1, "Shift + правий клік — меню формату"
+ph51 = app.preset.add_phrase("Ticket ___ closed")
+app._render_phrases()
+app.phrase_right_click(SimpleNamespace(state=0, x_root=1, y_root=1), ph51["id"])
+assert root.clipboard_get().startswith("Ticket ") and picks51[-1][1] is True, root.clipboard_get()
+row51 = app._phrase_rows[ph51["id"]]
+assert not row51["var"].get(), "правий клік не ставить галочку"
+n_pop = len(popups)
+app.phrase_right_click(SimpleNamespace(state=0x0001, x_root=1, y_root=1), ph51["id"])
+assert len(popups) == n_pop + 1
+app._finish_pick = real_finish
+ctor51 = {"options": [{"text": "A1", "children": [{"text": "A1 b"}]}, {"text": "B2"}]}
+cd51 = cm.CtorDialog(app, "Start", ctor51, lambda t: (t + "!", ""), on_edit=lambda: None)
+pump(80)
+cd51.rows[0][1].event_generate("<Button-3>", x=3, y=3)
+pump(30)
+assert cd51.result == {"text": "A1!", "hide": True}, cd51.result
+
+# (e) насиченість окремої папки й запису
+s51 = app.preset.add_snippet(cat51["id"], "Saturated")
+app.preset.set_snippet_color(s51["id"], "#2f6fdf")
+app.render()
+app.flush_render()
+base51 = tup(app._cards[s51["id"]].cget("fg_color"))
+got51 = []
+sat51 = cm.SatDialog(app, "Насиченість запису", None, cm.sat_of(0),
+                     lambda v: (app.preset.set_snippet_sat(s51["id"], v), app.render(), app.flush_render(), got51.append(v)))
+pump(50)
+sat51.slider.set(100)
+sat51.own.set(True)
+sat51.ok()
+pump(50)
+assert app.preset.find_snippet(s51["id"])[1]["sat"] == 100 and got51[-1] == 100
+full51 = tup(app._cards[s51["id"]].cget("fg_color"))
+assert full51 != base51, (base51, full51)
+app.preset.set_category_sat(cat51["id"], 0)
+app.render()
+app.flush_render()
+row_c51 = app._row_objs[cat51["id"]]
+assert row_c51.sig is not None
+app.preset.set_snippet_sat(s51["id"], None)
+cm.set_saturation(0.4, 0.4, phrases=0.9, formats=0.1, ctor=-1)
+assert cm.sat_of(2) == 0.9 and cm.sat_of(3) == 0.1 and cm.sat_of(4) == cm.sat_of(0)
+cm.set_saturation(0.4, 0.4, phrases=-1, formats=-1, ctor=-1)
+app.show_menu(1, 1, s51["id"])
+assert "Випадковий колір" in labels(popups[-1]) and any(l.startswith("Насиченість…") for l in labels(popups[-1]))
+app.show_category_menu(1, 1, cat51["id"])
+cl51 = labels(popups[-1])
+assert "Випадковий колір" in cl51 and any(l.startswith("Насиченість…") for l in cl51) \
+    and "Ховати форматування й фрази в цій папці" in cl51, cl51
+
+# (f) випадковий колір фону (насиченість не змінюється)
+old51 = app.preset.category(cat51["id"])["color"]
+app.on_category_random_color(cat51["id"])
+assert app.preset.category(cat51["id"])["color"] != old51 and app.preset.category(cat51["id"])["sat"] == 0
+old51 = app.preset.find_snippet(s51["id"])[1]["color"]
+app.on_snippet_random_color(s51["id"])
+assert app.preset.find_snippet(s51["id"])[1]["color"] != old51
+assert len({cm.random_color() for _ in range(12)}) > 3
+cd52 = cm.ColorDialog(app, "Колір", "#336699")
+pump(50)
+cd52.random_btn.invoke()
+pump(30)
+assert cd52.result is None or cd52.result[0] == "set", cd52.result
+if cd52.winfo_exists():
+    cd52.cancel()
+
+# (g) автозакриття форматування кліком поза ним; фрази розгортаються назад
+app.select_format("builtin-user")
+pump(50)
+assert app.sel_format == "builtin-user"
+app._auto_close_format(SimpleNamespace(widget=app.formats_slot))
+pump(50)
+assert app.sel_format == "builtin-user", "клік у правій колонці — не закриває"
+app._auto_close_format(SimpleNamespace(widget=app.cards))
+pump(80)
+assert app.sel_format is None, "клік у записах — форматування закрилось"
+app.set_auto_close_format(False)
+app.select_format("builtin-user")
+app._auto_close_format(SimpleNamespace(widget=app.cards))
+pump(50)
+assert app.sel_format == "builtin-user"
+app.select_format("builtin-user")
+app.set_auto_close_format(True)
+
+# (h) права колонка згортається для папки / головного екрана; записи — на всю ширину
+app.select_category(cat51["id"])
+pump(80)
+assert app.right.winfo_manager() == "grid"
+w_before = app.mid.winfo_width()
+app.set_folder_hide_right(cat51["id"], True)
+pump(200)
+assert app.right.winfo_manager() == "" and int(app.mid.grid_info()["columnspan"]) == 2, app.mid.grid_info()
+assert app.mid.winfo_width() > w_before, (w_before, app.mid.winfo_width())
+assert app.v_hide_folder.get() is True
+app.select_category(HISTORY)
+pump(80)
+assert app.right.winfo_manager() == "grid", "інша папка — права колонка на місці"
+app.select_category(cat51["id"])
+pump(80)
+assert app.right.winfo_manager() == ""
+app.hide_folder_cb.toggle()                         # галочка в шапці записів
+pump(80)
+assert app.right.winfo_manager() == "grid" and not app.preset.category(cat51["id"]).get("hide_right")
+app.set_folder_first(True)
+app.back_to_folders()
+pump(150)
+assert app.home_clear_btn.winfo_manager() and app.hide_home_cb.winfo_manager(), "головний екран: кнопка й галочка"
+app.history.add("щось у буфері")
+app.home_clear_btn.invoke()
+pump(50)
+assert not app.history.items, "«Очистити історію» на головному екрані"
+app.set_home_hide_right(True)
+pump(150)
+assert app.right.winfo_manager() == "" and int(app.left.grid_info()["columnspan"]) == 4
+app.select_category(cat51["id"])
+pump(100)
+assert app.right.winfo_manager() == "grid", "у папці без галочки — праворуч знову форматування"
+assert not app.home_clear_btn.winfo_manager()
+app.back_to_folders()
+pump(80)
+app.set_home_hide_right(False)
+pump(80)
+assert app.right.winfo_manager() == "grid"
+
+# (i) клік по фігурі папки — не «Колір категорії», а вибір папки
+colors51 = []
+real_color = app.on_category_color
+app.on_category_color = lambda cid: colors51.append(cid)
+app.flush_render()
+pump(80)
+t51r = app._row_objs[cat51["id"]]
+t51r.dot.event_generate("<ButtonPress-1>", x=3, y=3)
+t51r.dot.event_generate("<ButtonRelease-1>", x=3, y=3)
+pump(80)
+assert colors51 == [], "фігура не відкриває колір"
+assert app.view == cat51["id"] and app.page == "records", (app.view, app.page)
+app.on_category_color = real_color
+app.back_to_folders()
+app.set_folder_first(False)
+pump(80)
+print("51 any-layout Ctrl+V, tags in records, fill queue/same, right-click copy in ctor/formats/phrases, saturation per "
+      "folder/record, clear history on home, auto-close formatting, hide right column, random colour, shape click OK")
 
 # ---- 25. справжнє розгортання під віконним менеджером (лише якщо є openbox) -------------------------------------------------------------
 import shutil  # noqa: E402

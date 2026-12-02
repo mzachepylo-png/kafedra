@@ -313,7 +313,10 @@ def user_ids_from_history(texts, limit: int = 8, split: bool = False) -> list[st
     return out
 
 
-_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+# Email — будь-що вигляду «текст@домен.текст» (будь-які символи, крім пробілів і розділових знаків навколо):
+# name@mail.com, ім'я@пошта.укр, a+b@sub.domain.co.uk. Крапка в кінці речення до email не входить.
+_EMAIL_CH = r"[^\s@<>()\[\]{}\"',;:!?«»…]"
+_EMAIL = re.compile(r"%s+@%s+\.(?:(?!\.)%s)+" % (_EMAIL_CH, _EMAIL_CH, _EMAIL_CH))
 
 
 def last_email(texts) -> str | None:
@@ -449,7 +452,8 @@ def fill_cards(text: str, cards) -> str:
 
 
 def fill_from_history(text: str, history_texts, *, users: bool = False, count: int = 0, split: bool = False,
-                      email_word: bool = True, email_any: bool = False, cards: bool = False) -> tuple[str, dict]:
+                      email_word: bool = True, email_any: bool = False, cards: bool = False,
+                      plan=None) -> tuple[str, dict]:
     """Усі підстановки з історії буфера по черзі (кожна наступна бере заглушки, що лишились):
       1. ``email_word`` — «Email ___» (заглушка одразу після слова email) → останній email;
       2. ``email_any``  — будь-яка «___» → email-и по черзі;
@@ -458,9 +462,22 @@ def fill_from_history(text: str, history_texts, *, users: bool = False, count: i
          « in {LINK:USER:…:E}, …» у кінець (``count`` — скільки з останньої серії номерів; < 0 — лише N-й).
     Повертає (текст, що бракувало: {"users": bool, "cards": bool, "emails": bool, "left": bool})."""
     texts = list(history_texts)
+    info = {"users": False, "cards": False, "emails": False, "left": False}
+    plan = clean_fill_plan(plan)
+    if plan and plan["mode"] != "auto":
+        # план (черга / одне для всіх) задає КОЖЕН ______; без заглушок — як і раніше « in {LINK:USER:…:E}»
+        had = has_user_placeholder(text)
+        out, pinfo = fill_by_plan(text or "", texts, plan, split)
+        miss = pinfo["missing"]
+        info.update(users="user" in miss, cards="cards" in miss, emails="email" in miss)
+        if users and not had:
+            tail = take(recent_numbers(texts), clean_count(count))
+            info["users"] = not tail
+            out = apply_user_link(out, [], tail)
+        info["left"] = has_user_placeholder(out) and bool(miss)
+        return out, info
     out = fill_email(text, last_email(texts)) if email_word else (text or "")
     had = has_user_placeholder(out)
-    info = {"users": False, "cards": False, "emails": False, "left": False}
     if email_any and has_user_placeholder(out):
         emails = recent_emails(texts)
         info["emails"] = not emails
@@ -476,6 +493,90 @@ def fill_from_history(text: str, history_texts, *, users: bool = False, count: i
         out = apply_user_link(out, uids, tail)
     info["left"] = has_user_placeholder(out) and (users or cards or email_any)
     return out, info
+
+
+# --------------------------------------------------------------------------- #
+#  Порядок підстановки замість «______» (меню «Підстановка замість ______»): черга або одне для всіх
+#  plan = {"mode": "auto"} — як в опціях (галочки email / картки / користувачі);
+#         {"mode": "queue", "queue": ["cards", "email", "user"]} — 1-й ______ картки, 2-й email, 3-й користувач…;
+#         {"mode": "same", "same": "email"} — у КОЖЕН ______ одне й те саме значення.
+# --------------------------------------------------------------------------- #
+FILL_SOURCES = {"user": "Користувач {LINK:USER:…:E}", "email": "Email", "cards": "Картки (4 цифри)",
+                "skip": "Нічого — лишити ______"}
+FILL_MODES = ("auto", "queue", "same")
+MAX_FILL_QUEUE = 12
+
+
+def clean_fill_plan(raw) -> dict | None:
+    """Нормалізований план або None (немає / невалідний)."""
+    if not isinstance(raw, dict) or raw.get("mode") not in FILL_MODES:
+        return None
+    if raw["mode"] == "queue":
+        q = [x for x in raw.get("queue") if x in FILL_SOURCES][:MAX_FILL_QUEUE] \
+            if isinstance(raw.get("queue"), list) else []
+        return {"mode": "queue", "queue": q} if q else None
+    if raw["mode"] == "same":
+        return {"mode": "same", "same": raw["same"]} if raw.get("same") in FILL_SOURCES else None
+    return {"mode": "auto"}
+
+
+def fill_plan_label(plan) -> str:
+    plan = clean_fill_plan(plan) or {"mode": "auto"}
+    if plan["mode"] == "queue":
+        return "черга: " + " → ".join(FILL_SOURCES[x].split(" {")[0].split(" (")[0].lower() for x in plan["queue"])
+    if plan["mode"] == "same":
+        return "в усі ______: " + FILL_SOURCES[plan["same"]].split(" {")[0].split(" (")[0].lower()
+    return "як в опціях (галочки)"
+
+
+def fill_by_plan(text: str, history_texts, plan, split: bool = False) -> tuple[str, dict]:
+    """Заповнення «______» за планом (черга / одне для всіх). Користувачі й email-и в черзі беруться ПО ЧЕРЗІ
+    (другий «user» у черзі — наступний користувач), картки — усі одразу через «, ». У режимі «одне для всіх» кожен
+    ______ отримує ТЕ САМЕ значення. Чого бракує — лишається ______. Повертає (текст, {"missing": [джерела]})."""
+    plan = clean_fill_plan(plan)
+    texts = list(history_texts)
+    info = {"missing": []}
+    if not plan or plan["mode"] == "auto" or not has_user_placeholder(text):
+        return text, info
+    cache: dict = {}
+
+    def values(src: str) -> list[str]:
+        if src not in cache:
+            if src == "user":
+                cache[src] = [user_link(u) for u in user_ids_from_history(texts, limit=MAX_FILL_QUEUE, split=split)]
+            elif src == "email":
+                cache[src] = recent_emails(texts, limit=MAX_FILL_QUEUE)
+            elif src == "cards":
+                nums = card_numbers_from_history(texts)
+                cache[src] = [", ".join(nums)] if nums else []
+            else:
+                cache[src] = []
+        return cache[src]
+    used: dict = {}
+
+    def sub(m):
+        i = used.setdefault("#", 0)
+        used["#"] = i + 1
+        if plan["mode"] == "same":
+            src, nth = plan["same"], 0
+        else:
+            if i >= len(plan["queue"]):
+                return m.group(0)                   # для цього ______ у черзі нічого не задано
+            src = plan["queue"][i]
+            nth = used.get(src, 0)
+            if src != "cards":
+                used[src] = nth + 1
+            else:
+                nth = 0
+        if src == "skip":
+            return m.group(0)
+        vals = values(src)
+        if nth < len(vals):
+            return vals[nth]
+        if src not in info["missing"]:
+            info["missing"].append(src)
+        return m.group(0)
+    return _PLACEHOLDER.sub(sub, text), info
 
 
 def fill_placeholders(text: str, history_texts, split: bool = False) -> str:

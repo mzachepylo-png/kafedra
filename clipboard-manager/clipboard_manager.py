@@ -44,7 +44,7 @@ from types import SimpleNamespace
 
 import customtkinter as ctk
 
-from formats import (APPENDERS, AUTO_HISTORY_FORMATS, FORMATTERS, MERGE_ACTIONS, append_result, apply_format,
+from formats import (APPENDERS, MAX_FILL_QUEUE, AUTO_HISTORY_FORMATS, FORMATTERS, MERGE_ACTIONS, append_result, apply_format,
                      SHAPES, USER_TAG, apply_merge, clean_count, shape_for_color, take, apply_user_link, clean_ctor, clean_v2, compose_phrases, ctor_count, ctor_label, ctor_display,
                      fill_email, infer_tag, render_tag, resolve_tags, tag_ref, fill_placeholders, format_actions,
                      has_user_placeholder, join_values, last_email, last_user_id, numbers_from_history, recent_numbers,
@@ -53,7 +53,7 @@ from formats import (APPENDERS, AUTO_HISTORY_FORMATS, FORMATTERS, MERGE_ACTIONS,
                      user_ids_from_history,
                      user_link, user_links, v2_compose, clean_style, remap_style, style_html, cf_html,
                      style_runs_from_chars, ctor_to_clip, ctor_from_clip, ctor_merge, count_label, fill_from_history,
-                     CTOR_CLIP_MARK)
+                     CTOR_CLIP_MARK, FILL_SOURCES, clean_fill_plan, fill_by_plan, fill_plan_label)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
                    default_data_dir, history_path, open_startup_preset)
 from winsys import (work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
@@ -226,7 +226,9 @@ LEVEL_SAT = [0.0, 0.18, 0.40, 0.68, 1.0]
 COLOR_LEVELS = [sat_params(v) for v in LEVEL_SAT]
 COLOR_LEVEL_NAMES = ["Слабка", "Середня", "Сильна", "Дуже сильна", "Максимальна"]
 COLOR_LEVEL_SHORT = ["Слабка", "Середня", "Сильна", "Дуже", "Макс."]
-_SAT = [0.40, 0.40]               # насиченість: [записи (і фрази, формати), папки]
+_SAT = [0.40, 0.40, None, None, None]   # насиченість: записи, папки, фрази, формати, плитки конструктора (None — як у записів)
+SAT_KEYS = ("cards", "folders", "phrases", "formats", "ctor")
+SAT_NAMES = ("Записи", "Папки", "Швидкі фрази", "Форматування", "Плитки вибору конструкта")
 _COLOR_LEVEL = [2]                # найближчий іменований рівень (позначка в меню; -1 — власне значення)
 # Рамки карток і папок: товщина 1…6 px і яскравість 0…1 (0 — блідий відтінок кольору, 1 — соковитий колір)
 BORDER_WIDTHS = [1, 2, 3, 4]
@@ -244,19 +246,36 @@ def _sync_named_levels() -> None:
 
 
 def set_color_level(level: int) -> None:
-    """Іменований рівень насиченості — для записів і папок разом."""
+    """Іменований рівень насиченості — для записів і папок разом (фрази, формати, конструктор — «як у записів»)."""
     n = max(0, min(len(LEVEL_SAT) - 1, int(level)))
-    _SAT[0] = _SAT[1] = LEVEL_SAT[n]
+    set_saturation_all(LEVEL_SAT[n])
+
+
+def set_saturation_all(v: float) -> None:
+    """Одна насиченість (0…1) для всього: записи й папки, а фрази, формати й конструктор — «як у записів»."""
+    v = max(0.0, min(1.0, float(v)))
+    _SAT[0] = _SAT[1] = v
+    _SAT[2] = _SAT[3] = _SAT[4] = None
     _sync_named_levels()
 
 
-def set_saturation(cards: float | None = None, folders: float | None = None) -> None:
-    """Точна насиченість (0…1): окремо для записів і для папок."""
+def set_saturation(cards: float | None = None, folders: float | None = None, **more) -> None:
+    """Точна насиченість (0…1): записи, папки; ще phrases= / formats= / ctor= (від'ємне — «як у записів»)."""
     if cards is not None:
         _SAT[0] = max(0.0, min(1.0, float(cards)))
     if folders is not None:
         _SAT[1] = max(0.0, min(1.0, float(folders)))
+    for n, key in enumerate(SAT_KEYS[2:], 2):
+        if key in more and more[key] is not None:
+            v = float(more[key])
+            _SAT[n] = None if v < 0 else max(0.0, min(1.0, v))
     _sync_named_levels()
+
+
+def sat_of(which: int = 0) -> float:
+    """Чинна насиченість групи (0 записи, 1 папки, 2 фрази, 3 формати, 4 плитки конструктора)."""
+    v = _SAT[which]
+    return _SAT[0] if v is None else v
 
 
 def set_border_level(level: int) -> None:
@@ -280,9 +299,10 @@ def border_width(selected: bool = False) -> int:
     return max(2, w + 1) if selected else w
 
 
-def _level(which: int = 0):
-    """Параметри насиченості: which=0 — записи, 1 — папки."""
-    return sat_params(_SAT[which])
+def _level(which: int = 0, own: int | None = None):
+    """Параметри насиченості: which=0 — записи, 1 — папки, 2 — фрази, 3 — формати, 4 — конструктор;
+    own — власна насиченість папки / запису (0…100 %), важливіша за загальну."""
+    return sat_params(own / 100 if own is not None else sat_of(which))
 
 
 def _luminance(h: str) -> float:
@@ -317,7 +337,7 @@ def ink(fill, kind: str = "text") -> tuple[str, str]:
     return tuple(out)
 
 
-def border_color(color: str | None, custom: str | None = None, which: int = 0) -> tuple[str, str]:
+def border_color(color: str | None, custom: str | None = None, which: int = 0, own: int | None = None) -> tuple[str, str]:
     """Рамка картки/папки: власний колір рамки, або від кольору запису/папки. Яскравість рамки (0…1) змішує
     блідий відтінок кольору (як було) з соковитим кольором; на дуже насиченому фоні соковитий — темніший."""
     glow = _BORDER[1]
@@ -327,11 +347,11 @@ def border_color(color: str | None, custom: str | None = None, which: int = 0) -
         return blend(strong[0], CARD_BORDER[0], glow), blend(strong[1], CARD_BORDER[1], glow)
     if custom:
         full = (custom.lower(), custom.lower())
-    elif _SAT[which] >= 0.6:
+    elif (own / 100 if own is not None else sat_of(which)) >= 0.6:
         full = (blend("#000000", src, 0.30), blend("#ffffff", src, 0.35))
     else:
         full = (src.lower(), src.lower())
-    w = _level(which)[3]
+    w = _level(which, own)[3]
     pale = (blend(src, CARD_BORDER[0], w), blend(src, CARD_BORDER[1], min(1.0, w + 0.15)))
     if glow >= 0.999:
         return full
@@ -340,22 +360,24 @@ def border_color(color: str | None, custom: str | None = None, which: int = 0) -
     return blend(full[0], pale[0], glow), blend(full[1], pale[1], glow)
 
 
-def row_colors(color: str | None, border: str | None = None) -> tuple[tuple, tuple, tuple, tuple]:
+def row_colors(color: str | None, border: str | None = None, sat: int | None = None) -> tuple[tuple, tuple, tuple, tuple]:
     """(фон, фон при наведенні, фон вибраного, рамка) для рядка категорії в бічній колонці.
     З кольором — та сама рецептура, що й у карток записів, але зі своєю насиченістю папок (⚙ → «Кольори й
     рамки…»); вибраний рядок — із сильнішим відтінком. Без кольору (історія) — нейтральний."""
     if not color:
         return ("transparent", ROW_HOVER, ROW_SEL, PANEL_BORDER)
-    lv = _level(1)
-    return tint(color, *lv[0]), tint(color, *lv[1]), tint(color, *lv[2]), border_color(color, border, 1)
+    lv = _level(1, sat)
+    return tint(color, *lv[0]), tint(color, *lv[1]), tint(color, *lv[2]), border_color(color, border, 1, sat)
 
 
-def card_colors(color: str | None, border: str | None = None) -> tuple[tuple, tuple, tuple]:
-    """(фон, фон при наведенні, рамка) для картки з кольором; без кольору — нейтральні."""
+def card_colors(color: str | None, border: str | None = None, sat: int | None = None,
+                which: int = 0) -> tuple[tuple, tuple, tuple]:
+    """(фон, фон при наведенні, рамка) для картки з кольором; без кольору — нейтральні.
+    sat — власна насиченість запису (0…100 %); which — група (0 записи, 2 фрази, 3 формати, 4 конструктор)."""
     if not color:
         return CARD, CARD_HOVER, border_color(None, border)
-    lv = _level(0)
-    return tint(color, *lv[0]), tint(color, *lv[1]), border_color(color, border)
+    lv = _level(which, sat)
+    return tint(color, *lv[0]), tint(color, *lv[1]), border_color(color, border, which, sat)
 
 
 def preview(text: str, max_lines: int = 4, max_chars: int = 260) -> str:
@@ -833,6 +855,9 @@ class SnippetDialog(_Dialog):
         self.color_btn.pack(side="right", padx=6)
         self.bold_btn = mk("B", self.toggle_bold, 44, font=app.f.dlg_bold)
         self.bold_btn.pack(side="right")
+        # теги {{user}} / {{назва}} прямо в тексті запису — без конструктів (підставляються при вставці)
+        self.tag_btn = mk("{ } Тег", self.tag_popup, 80, font=app.f.body)
+        self.tag_btn.pack(side="right", padx=(0, 6))
         self.style_hint = ctk.CTkLabel(card, text="Виділіть фрагмент — жирний / колір лише для нього; без виділення — "
                                                   "для всього тексту. Ctrl+B — жирний.",
                                        anchor="w", text_color=MUTED, font=app.f.small)
@@ -897,6 +922,27 @@ class SnippetDialog(_Dialog):
         self.after(120, self._focus)
 
     # -- оформлення тексту ---------------------------------------------------------------------------------
+    def insert_tag(self, ref: str) -> None:
+        tb = self.text._textbox
+        if tb.tag_ranges("sel"):
+            tb.delete("sel.first", "sel.last")
+        tb.insert("insert", ref)
+        self.text.focus_set()
+
+    def tag_popup(self) -> None:
+        w = self.tag_btn
+        _tag_menu(self, self.app, self.insert_tag, self.new_tag).tk_popup(w.winfo_rootx(), w.winfo_rooty() +
+                                                                         w.winfo_height())
+
+    def new_tag(self) -> None:
+        tag = TagDialog(self.app, None).run()
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
+        if tag and tag.get("name"):
+            self.insert_tag(tag_ref(tag["name"]))
+
     def _sel(self) -> tuple[str, str] | None:
         r = self.text._textbox.tag_ranges("sel")
         return (str(r[0]), str(r[1])) if r else None
@@ -1642,7 +1688,7 @@ class CtorEditDialog(_Dialog):
     def _row(self, items: list[dict], node: dict, base: str, index: int = 0):
         app = self.app
         own = node.get("color")
-        fill, _hover, border = card_colors(own or CTOR_DEFAULT)
+        fill, _hover, border = card_colors(own or CTOR_DEFAULT, which=4)
         row = ctk.CTkFrame(self.list, corner_radius=14, fg_color=fill, border_width=border_width(bool(own)),
                            border_color=border, width=self.TILE, height=self.TILE + 40)   # + поле «У виборі»
         muted = ink(fill, "muted")
@@ -1876,7 +1922,8 @@ class CtorDialog(_Dialog):
     RADIUS = 24           # заокруглені плитки
 
     def _option(self, i: int, label: str, color: str | None) -> None:
-        lv = sat_params(max(_SAT[0], LEVEL_SAT[1]))     # плитки вибору — щонайменше «середньо» насичені
+        # плитки вибору: своя насиченість (⚙ → «Кольори й рамки»), інакше — як записи, але щонайменше «середньо»
+        lv = sat_params(_SAT[4] if _SAT[4] is not None else max(_SAT[0], LEVEL_SAT[1]))
         base = tint(color, *lv[0]) if color else BTN2
         hover = tint(color, *lv[2]) if color else BTN2_HOVER
         sc = self.app.scaling()
@@ -1890,6 +1937,7 @@ class CtorDialog(_Dialog):
         lbl.pack(fill="both", expand=True, padx=int(14 * sc), pady=int(14 * sc))   # жирний; по центру по висоті
         for w in (fr, lbl):
             w.bind("<Button-1>", lambda e, n=i: self._activate(n, hide=bool(e.state & ALT_MASK)))
+            w.bind("<Button-3>", lambda e, n=i: self._right_copy(n))     # правий клік — скопіювати й згорнути
             w.bind("<Enter>", lambda e, n=i: self._hover(n, True))
             w.bind("<Leave>", lambda e, n=i: self._hover(n, False))
         self.rows.append((fr, lbl, base, hover))
@@ -1944,6 +1992,15 @@ class CtorDialog(_Dialog):
         elif not enter_only:
             self.finish(node["text"], hide)
 
+    def _right_copy(self, i: int) -> None:
+        """Правий клік по плитці: скопіювати й згорнути програму. Плитка з продовженнями — текст ДО неї включно
+        (без вибору далі), «нічого» — те, що вже побудовано."""
+        opts = self.options()
+        if i == len(opts):
+            self.finish(self.current_text(), True)
+        elif 0 <= i < len(opts):
+            self.finish(opts[i]["text"], True)
+
     def back(self) -> None:
         if len(self.stack) > 1:
             self.stack.pop()
@@ -1967,40 +2024,47 @@ class CtorDialog(_Dialog):
         self.destroy()
 
 
+SAT_QUICK = list(range(0, 101, 10))         # швидкі рівні насиченості, %
+
+
 class ColorsDialog(_Dialog):
-    """⚙ → «Кольори й рамки — точно…»: повзунки насиченості записів і папок окремо, товщини та яскравості рамок.
-    Зміни видно одразу у вікні програми; «Скасувати» повертає як було."""
+    """⚙ → «Кольори й рамки — точно…»: насиченість окремо для записів, папок, швидких фраз, форматування й плиток
+    вибору конструкта (повзунки 0…100 %), швидкі рівні 0…100 % для всього разом, товщина та яскравість рамок.
+    Зміни видно одразу у вікні програми; «Скасувати» повертає як було. Власна насиченість окремої папки чи
+    запису — у їхньому меню «⋯» → «Насиченість…»."""
 
     def __init__(self, app: "App"):
-        super().__init__(app, "Кольори й рамки", 560, 560)
+        super().__init__(app, "Кольори й рамки", 600, 780)
         self.before = (tuple(_SAT), tuple(_BORDER))
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
         card.pack(fill="both", expand=True, padx=14, pady=14)
         ctk.CTkLabel(card, text="ШВИДКО: НАСИЧЕНІСТЬ УСЬОГО", anchor="w", text_color=MUTED, font=app.f.caps).pack(
             fill="x", padx=22, pady=(16, 4))
-        quick = ctk.CTkFrame(card, fg_color="transparent")
-        quick.pack(fill="x", padx=18)
-        for n, name in enumerate(COLOR_LEVEL_SHORT):
-            ctk.CTkButton(quick, text=name, height=34, width=80, corner_radius=10, fg_color=BTN2,
-                          hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body,
-                          command=lambda n=n: self.quick(n)).pack(side="left", padx=3, expand=True, fill="x")
+        for chunk in (SAT_QUICK[:6], SAT_QUICK[6:]):
+            quick = ctk.CTkFrame(card, fg_color="transparent")
+            quick.pack(fill="x", padx=18, pady=2)
+            for v in chunk:
+                ctk.CTkButton(quick, text=f"{v} %", height=32, width=70, corner_radius=10, fg_color=BTN2,
+                              hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body,
+                              command=lambda v=v: self.quick(v)).pack(side="left", padx=3, expand=True, fill="x")
         self.sliders = {}
         self.values = {}
         self._job = None
-        for key, label, lo, hi, steps, cur in (
-                ("cards", "Насиченість записів (і фраз)", 0, 100, 100, _SAT[0] * 100),
-                ("folders", "Насиченість папок", 0, 100, 100, _SAT[1] * 100),
-                ("width", "Товщина рамки, px", 1, 6, 5, _BORDER[0]),
-                ("glow", "Яскравість рамки", 0, 100, 100, _BORDER[1] * 100)):
+        rows = [(k, f"Насиченість: {n.lower()}" + ("" if k in ("cards", "folders") else "  (без змін — як у записів)"),
+                 0, 100, 100, sat_of(i) * 100) for i, (k, n) in enumerate(zip(SAT_KEYS, SAT_NAMES))]
+        rows += [("width", "Товщина рамки, px", 1, 6, 5, _BORDER[0]),
+                 ("glow", "Яскравість рамки", 0, 100, 100, _BORDER[1] * 100)]
+        self.touched: set = set()
+        for key, label, lo, hi, steps, cur in rows:
             row = ctk.CTkFrame(card, fg_color="transparent")
-            row.pack(fill="x", padx=22, pady=(14, 0))
+            row.pack(fill="x", padx=22, pady=(10, 0))
             ctk.CTkLabel(row, text=label, anchor="w", text_color=TEXT, font=app.f.dlg).pack(side="left")
             val = ctk.CTkLabel(row, text="", anchor="e", text_color=MUTED, font=app.f.dlg, width=60)
             val.pack(side="right")
-            sl = ctk.CTkSlider(card, from_=lo, to=hi, number_of_steps=steps, height=20, button_color=ACCENT,
+            sl = ctk.CTkSlider(card, from_=lo, to=hi, number_of_steps=steps, height=18, button_color=ACCENT,
                                button_hover_color=ACCENT_HOVER, progress_color=ACCENT,
                                command=lambda v, k=key: self.moved(k, v))
-            sl.pack(fill="x", padx=22, pady=(6, 0))
+            sl.pack(fill="x", padx=22, pady=(4, 0))
             sl.set(cur)
             self.sliders[key], self.values[key] = sl, val
             self._show(key, cur)
@@ -2019,6 +2083,7 @@ class ColorsDialog(_Dialog):
 
     def moved(self, key: str, v: float) -> None:
         self._show(key, v)
+        self.touched.add(key)
         if self._job is not None:
             self.after_cancel(self._job)
         self._job = self.after(120, self.apply)               # під час руху повзунка — не частіше ніж раз на 120 мс
@@ -2026,22 +2091,28 @@ class ColorsDialog(_Dialog):
     def apply(self) -> None:
         self._job = None
         g = {k: s.get() for k, s in self.sliders.items()}
-        set_saturation(g["cards"] / 100, g["folders"] / 100)
+        # фрази / формати / конструктор, яких не чіпали, лишаються «як у записів»
+        more = {k: (g[k] / 100 if (k in self.touched or _SAT[n] is not None) else -1)
+                for n, k in enumerate(SAT_KEYS[2:], 2)}
+        set_saturation(g["cards"] / 100, g["folders"] / 100, **more)
         set_border(round(g["width"]), g["glow"] / 100)
         self.app._save_colors()
         self.app._recolor()
 
-    def quick(self, n: int) -> None:
-        self.sliders["cards"].set(LEVEL_SAT[n] * 100)
-        self.sliders["folders"].set(LEVEL_SAT[n] * 100)
-        for k in ("cards", "folders"):
-            self._show(k, LEVEL_SAT[n] * 100)
-        self.apply()
+    def quick(self, v: int) -> None:
+        set_saturation_all(v / 100)
+        self.touched -= set(SAT_KEYS)
+        for k in SAT_KEYS:
+            self.sliders[k].set(v)
+            self._show(k, v)
+        set_border(round(self.sliders["width"].get()), self.sliders["glow"].get() / 100)
+        self.app._save_colors()
+        self.app._recolor()
 
     def ok(self) -> None:
         if self._job is not None:
             self.after_cancel(self._job)
-        self.apply()
+            self.apply()
         self.result = True
         self.destroy()
 
@@ -2049,11 +2120,211 @@ class ColorsDialog(_Dialog):
         if self._job is not None:
             self.after_cancel(self._job)
             self._job = None
-        (c, f), (w, gl) = self.before
-        set_saturation(c, f)
+        sat, (w, gl) = self.before
+        set_saturation(sat[0], sat[1], **{k: (-1 if sat[n] is None else sat[n])
+                                         for n, k in enumerate(SAT_KEYS[2:], 2)})
         set_border(w, gl)
         self.app._save_colors()
         self.app._recolor()
+        self.cancel()
+
+
+class FillPlanDialog(_Dialog):
+    """Підстановка замість «______»: як в опціях (галочки) / черга (1-й ______ — картки, 2-й — email…) /
+    одне для всіх (в кожен ______ — те саме). Для запису ще «як у загальних (⚙)». Результат: план | "inherit" | None."""
+
+    MODES = (("inherit", "Як у загальних налаштуваннях (⚙)"), ("auto", "Як в опціях запису (галочки email / картки)"),
+             ("queue", "Черга: кожен ______ — своє"), ("same", "Одне для всіх: в усі ______ — те саме"))
+
+    def __init__(self, app: "App", plan, sample: str = "", own: bool = False):
+        super().__init__(app, "Підстановка замість ______", 620, 700)
+        self.sample = sample if has_user_placeholder(sample or "") else "1) ______\n2) ______\n3) ______"
+        plan = clean_fill_plan(plan)
+        start = "inherit" if own and plan is None else (plan or {"mode": "auto"})["mode"]
+        self.names = {k: v for k, v in FILL_SOURCES.items()}
+        self.by_name = {v: k for k, v in self.names.items()}
+        card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
+        card.pack(fill="both", expand=True, padx=14, pady=14)
+        ctk.CTkLabel(card, text="Що вставляти замість ______", anchor="w", text_color=TEXT,
+                     font=app.f.dlg_bold).pack(fill="x", padx=22, pady=(16, 4))
+        self.mode = tk.StringVar(value=start)
+        for key, label in self.MODES:
+            if key == "inherit" and not own:
+                continue
+            ctk.CTkRadioButton(card, text=label, value=key, variable=self.mode, font=app.f.dlg, text_color=TEXT,
+                               fg_color=ACCENT, hover_color=ACCENT_HOVER, command=self.changed
+                               ).pack(fill="x", padx=26, pady=3)
+        self.slot = ctk.CTkFrame(card, fg_color="transparent")       # місце під чергу / «одне для всіх»
+        self.slot.pack(fill="x", padx=22, pady=(8, 0))
+        self.queue_box = ctk.CTkFrame(self.slot, fg_color="transparent")
+        self.queue_rows = ctk.CTkScrollableFrame(self.queue_box, fg_color="transparent", height=170)
+        self.queue_rows.pack(fill="x")
+        self.add_btn = ctk.CTkButton(self.queue_box, text="＋ Додати ще один ______", height=32, corner_radius=10,
+                                     fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body,
+                                     command=lambda: self.add_row("email"))
+        self.add_btn.pack(anchor="w", padx=4, pady=(6, 0))
+        self.same_box = ctk.CTkFrame(self.slot, fg_color="transparent")
+        ctk.CTkLabel(self.same_box, text="В усі ______:", text_color=TEXT, font=app.f.dlg).pack(side="left")
+        self.same_var = tk.StringVar(value=self.names[(plan or {}).get("same", "email")])
+        ctk.CTkOptionMenu(self.same_box, values=list(self.names.values()), variable=self.same_var, width=300,
+                          font=app.f.body, fg_color=BTN2, button_color=BTN2_HOVER, text_color=TEXT,
+                          command=lambda _v: self.changed()).pack(side="left", padx=10)
+        ctk.CTkLabel(card, text="Попередній перегляд (з поточної історії):", anchor="w", text_color=MUTED,
+                     font=app.f.body).pack(fill="x", padx=22, pady=(10, 2))
+        self.preview = ctk.CTkLabel(card, text="", anchor="nw", justify="left", text_color=TEXT, font=app.f.body,
+                                    wraplength=540, fg_color=BG, corner_radius=10)
+        self.preview.pack(fill="both", expand=True, padx=22)
+        bottom = ctk.CTkFrame(card, fg_color="transparent")
+        bottom.pack(fill="x", side="bottom", padx=18, pady=(10, 16))
+        ctk.CTkButton(bottom, text="Готово", width=112, height=40, corner_radius=12, fg_color=ACCENT,
+                      hover_color=ACCENT_HOVER, font=app.f.dlg_bold, command=self.ok).pack(side="right")
+        ctk.CTkButton(bottom, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
+                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel
+                      ).pack(side="right", padx=10)
+        self.rows: list[tuple] = []
+        for src in (plan or {}).get("queue") or ["cards", "email"]:
+            self.add_row(src)
+        self.changed()
+
+    def add_row(self, src: str) -> None:
+        if len(self.rows) >= MAX_FILL_QUEUE:
+            return
+        row = ctk.CTkFrame(self.queue_rows, fg_color="transparent")
+        row.pack(fill="x", pady=2)
+        lab = ctk.CTkLabel(row, text="", width=90, anchor="w", text_color=TEXT, font=self.app.f.dlg)
+        lab.pack(side="left")
+        var = tk.StringVar(value=self.names.get(src, self.names["email"]))
+        ctk.CTkOptionMenu(row, values=list(self.names.values()), variable=var, width=300, font=self.app.f.body,
+                          fg_color=BTN2, button_color=BTN2_HOVER, text_color=TEXT,
+                          command=lambda _v: self.changed()).pack(side="left", padx=6)
+        entry = (row, lab, var)
+        ctk.CTkButton(row, text="✕", width=34, height=30, corner_radius=9, fg_color=BTN2, hover_color=BTN2_HOVER,
+                      text_color=TEXT, font=self.app.f.body, command=lambda: self.remove_row(entry)
+                      ).pack(side="left")
+        self.rows.append(entry)
+        self.changed()
+
+    def remove_row(self, entry) -> None:
+        if len(self.rows) <= 1:
+            return
+        self.rows.remove(entry)
+        entry[0].destroy()
+        self.changed()
+
+    def plan(self):
+        mode = self.mode.get()
+        if mode == "inherit":
+            return "inherit"
+        if mode == "queue":
+            return clean_fill_plan({"mode": "queue", "queue": [self.by_name[v.get()] for _r, _l, v in self.rows]}) \
+                or {"mode": "auto"}
+        if mode == "same":
+            return {"mode": "same", "same": self.by_name[self.same_var.get()]}
+        return {"mode": "auto"}
+
+    def changed(self) -> None:
+        mode = self.mode.get()
+        for i, (_r, lab, _v) in enumerate(self.rows, 1):
+            lab.configure(text=f"{i}-й ______")
+        self.queue_box.pack_forget()
+        self.same_box.pack_forget()
+        if mode == "queue":
+            self.queue_box.pack(fill="x")
+        elif mode == "same":
+            self.same_box.pack(fill="x")
+        plan = self.plan()
+        eff = clean_fill_plan(self.app.settings["fill_plan"]) if plan == "inherit" else plan
+        try:
+            texts = self.app._history_texts()
+        except Exception:
+            texts = []
+        if eff and eff["mode"] != "auto":
+            out, info = fill_by_plan(self.sample, texts, eff, split=self.app.settings["split_numbers"])
+            if info["missing"]:
+                out += "\n\n⚠ В історії бракує: " + ", ".join(FILL_SOURCES[m].split(" {")[0] for m in info["missing"])
+        else:
+            out = "Як в опціях запису: користувач / email / картки — за галочками в «⋯» запису."
+        self.preview.configure(text=clip(out, 600))
+
+    def ok(self) -> None:
+        self.result = self.plan()
+        self.destroy()
+
+
+class SatDialog(_Dialog):
+    """Власна насиченість кольору ОДНІЄЇ папки чи запису: повзунок 0…100 % або «як у загальних налаштуваннях».
+    Видно одразу (apply(value|None)); «Скасувати» повертає як було. Результат: ("set", n) | ("reset", None) | None."""
+
+    def __init__(self, app: "App", title: str, current: int | None, general: float, apply):
+        super().__init__(app, title, 520, 330)
+        self.apply, self.before = apply, current
+        card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
+        card.pack(fill="both", expand=True, padx=14, pady=14)
+        self.own = tk.BooleanVar(value=current is not None)
+        ctk.CTkCheckBox(card, text="Власна насиченість (інакше — як у загальних налаштуваннях: "
+                                   f"{round(general * 100)} %)", variable=self.own, font=app.f.dlg, text_color=TEXT,
+                        checkbox_width=24, checkbox_height=24, corner_radius=7, border_width=2, fg_color=ACCENT,
+                        hover_color=ACCENT_HOVER, command=self.changed).pack(fill="x", padx=22, pady=(18, 8))
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(fill="x", padx=22)
+        ctk.CTkLabel(row, text="Насиченість", anchor="w", text_color=TEXT, font=app.f.dlg).pack(side="left")
+        self.val = ctk.CTkLabel(row, text="", anchor="e", text_color=MUTED, font=app.f.dlg, width=60)
+        self.val.pack(side="right")
+        self.slider = ctk.CTkSlider(card, from_=0, to=100, number_of_steps=100, height=20, button_color=ACCENT,
+                                    button_hover_color=ACCENT_HOVER, progress_color=ACCENT,
+                                    command=lambda v: (self.own.set(True), self.changed()))
+        self.slider.pack(fill="x", padx=22, pady=(6, 0))
+        self.slider.set(current if current is not None else round(general * 100))
+        quick = ctk.CTkFrame(card, fg_color="transparent")
+        quick.pack(fill="x", padx=18, pady=(10, 0))
+        for v in (0, 20, 40, 60, 80, 100):
+            ctk.CTkButton(quick, text=f"{v} %", height=30, width=60, corner_radius=9, fg_color=BTN2,
+                          hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body,
+                          command=lambda v=v: (self.slider.set(v), self.own.set(True), self.changed())
+                          ).pack(side="left", padx=3, expand=True, fill="x")
+        bottom = ctk.CTkFrame(card, fg_color="transparent")
+        bottom.pack(fill="x", side="bottom", padx=18, pady=(10, 16))
+        ctk.CTkButton(bottom, text="Готово", width=112, height=40, corner_radius=12, fg_color=ACCENT,
+                      hover_color=ACCENT_HOVER, font=app.f.dlg_bold, command=self.ok).pack(side="right")
+        ctk.CTkButton(bottom, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
+                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.revert
+                      ).pack(side="right", padx=10)
+        self.protocol("WM_DELETE_WINDOW", self.revert)
+        self.bind("<Escape>", lambda e: self.revert())
+        self._job = None
+        self._show()
+
+    def value(self) -> int | None:
+        return int(round(self.slider.get())) if self.own.get() else None
+
+    def _show(self) -> None:
+        v = self.value()
+        self.val.configure(text=f"{v} %" if v is not None else "загальна")
+
+    def changed(self) -> None:
+        self._show()
+        if self._job is not None:
+            self.after_cancel(self._job)
+        self._job = self.after(120, self._apply_now)
+
+    def _apply_now(self) -> None:
+        self._job = None
+        self.apply(self.value())
+
+    def ok(self) -> None:
+        if self._job is not None:
+            self.after_cancel(self._job)
+            self._job = None
+        v = self.value()
+        self.apply(v)
+        self.result = ("set", v) if v is not None else ("reset", None)
+        self.destroy()
+
+    def revert(self) -> None:
+        if self._job is not None:
+            self.after_cancel(self._job)
+            self._job = None
+        self.apply(self.before)
         self.cancel()
 
 
@@ -2192,6 +2463,10 @@ class ColorDialog(_Dialog):
             ctk.CTkButton(row, text=self.reset_label, width=110, height=40, corner_radius=12, fg_color=BTN2,
                           hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg,
                           command=self.reset).pack(side="left", padx=(8, 0))
+        self.random_btn = ctk.CTkButton(row, text="⚄", width=44, height=40, corner_radius=12, fg_color=BTN2,
+                                        hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.icon,
+                                        command=lambda: self.choose(random_color(self.current or None)))
+        self.random_btn.pack(side="left", padx=(8, 0))     # випадковий колір (насиченість — з налаштувань)
         ctk.CTkButton(row, text="Скасувати", width=100, height=40, corner_radius=12, fg_color="transparent",
                       hover_color=BTN2, text_color=MUTED, font=app.f.dlg,
                       command=self.cancel).pack(side="right")
@@ -2446,6 +2721,18 @@ def phrases_flags(chosen) -> dict:
             "email_word": all(f["email_word"] for f in fl)}
 
 
+def random_color(avoid: str | None = None) -> str:
+    """Випадковий яскравий колір (відтінок — будь-який; насиченість фону задають налаштування, не він)."""
+    import colorsys
+    import random
+    for _ in range(12):
+        r, g, b = colorsys.hsv_to_rgb(random.random(), random.uniform(0.55, 0.8), random.uniform(0.72, 0.9))
+        c = "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
+        if not avoid or sum(abs(x - y) for x, y in zip(_rgb(c), _rgb(avoid))) > 90:
+            return c
+    return c
+
+
 def card_style(it: dict) -> dict | None:
     """Оформлення тексту запису (лише записи пресета, не історія буфера)."""
     return clean_style(it.get("style"), it.get("text", "")) if "category" in it else None
@@ -2545,7 +2832,8 @@ class Card:
         self.text, self.ts, self.color, self.bcolor = it["text"], it["ts"], it.get("color"), it.get("border")
         self.v2 = "ctor" if it.get("ctor") else bool(it.get("v2"))
         self.ulink = card_user_link(it)
-        self.fill, self.hover, self.border = card_colors(self.color, self.bcolor)
+        self.sat = it.get("sat") if "category" in it else None       # власна насиченість запису
+        self.fill, self.hover, self.border = card_colors(self.color, self.bcolor, self.sat)
         self.bw = border_width()
         self.cur = self.fill
         self.clip = None                               # плитка: рамка, в якій довгий текст прокручується колесом
@@ -2815,7 +3103,8 @@ class Card:
             self._sync_badge()
             self._sync_icon()                                  # фігура залежить від кольору
         self.bcolor = bcolor
-        colors = card_colors(color, bcolor)
+        self.sat = it.get("sat") if "category" in it else None
+        colors = card_colors(color, bcolor, self.sat)
         if colors != (self.fill, self.hover, self.border) or self.bw != border_width():   # колір, насиченість, рамка
             self.fill, self.hover, self.border = colors
             self.bw = border_width()
@@ -2939,14 +3228,13 @@ class SideRow:
             self.num = tk.Label(self.row, font=pf.meta, cursor="hand2", anchor="w")
             self.num.grid(row=2, column=0, columnspan=3, sticky="w", padx=(12, 6), pady=(0, 8))
             self.plain = [self.label, self.num, self.more, self.dot, self.dot_box]
-            parts = [self.row, self.label, self.num]
+            parts = [self.row, self.label, self.num, self.dot, self.dot_box]
             app._bind_all(parts, "<ButtonPress-1>", lambda e: app._reorder_press("cat", key, e))   # клік — вибір,
             app._bind_all(parts, "<B1-Motion>", lambda e: app._reorder_motion(e))               # перетягування —
             app._bind_all(parts, "<ButtonRelease-1>", lambda e: app._reorder_release(e))        # перестановка
-            app._bind_all(parts + [self.dot, self.dot_box, self.more], "<Button-3>",
+            app._bind_all(parts + [self.more], "<Button-3>",
                           lambda e: app.show_category_menu(e.x_root, e.y_root, key))
-            self.dot_box.bind("<Button-1>", lambda e: (app.on_category_color(key), "break")[1])
-            app._hoverable(self.row, parts + [self.dot, self.dot_box, self.more], self._enter, self._leave)
+            app._hoverable(self.row, parts + [self.more], self._enter, self._leave)
             self.apply_inset()
             return
         self.row = ctk.CTkFrame(parent, corner_radius=12, fg_color="transparent", border_width=0,
@@ -2973,16 +3261,17 @@ class SideRow:
             self.more.grid(row=0, column=4, padx=(0, 6))
         self.plain = [w for w in (self.label, self.num, self.more) if w is not None]
         self.plain.append(self.dot)
-        parts = [self.row, self.bar, self.label, self.num]
+        parts = [self.row, self.bar, self.label, self.num] + ([self.dot] if real else [])
         if real:                                       # клік — вибір, перетягування — перестановка
             app._bind_all(parts, "<ButtonPress-1>", lambda e: app._reorder_press("cat", key, e))
             app._bind_all(parts, "<B1-Motion>", lambda e: app._reorder_motion(e))
             app._bind_all(parts, "<ButtonRelease-1>", lambda e: app._reorder_release(e))
-            app._bind_all(parts + [self.dot, self.more], "<Button-3>",
+            app._bind_all(parts + [self.more], "<Button-3>",
                           lambda e: app.show_category_menu(e.x_root, e.y_root, key))
         else:
             app._bind_all(parts + [self.dot], "<Button-1>", lambda e: app.select_category(key))
-        app._hoverable(self.row, parts + [self.dot] + ([self.more] if self.more else []), self._enter, self._leave)
+        app._hoverable(self.row, parts + ([] if real else [self.dot]) + ([self.more] if self.more else []),
+                       self._enter, self._leave)
         self.apply_inset()
 
     def apply_inset(self) -> None:
@@ -3092,17 +3381,18 @@ class SideRow:
         else:
             self.row.configure(border_width=0)
 
-    def update(self, name: str, color: str, count: int, selected: bool, shape: str = "", border: str | None = None) -> None:
+    def update(self, name: str, color: str, count: int, selected: bool, shape: str = "", border: str | None = None,
+               sat: int | None = None) -> None:
         a = self.app
         self.apply_inset()                     # товщину рамок могли змінити (⚙ → «Рамки»)
-        sig = (name, color, count, selected, a._name_chars, shape, border)
+        sig = (name, color, count, selected, a._name_chars, shape, border, sat)
         if sig == self.sig:
             return
         old = self.sig
         self.sig = sig
-        if old is None or old[1] != color or old[6] != border:
+        if old is None or old[1] != color or old[6] != border or old[7] != sat:
             self.color, self.bcolor = color, border
-            self.fill, self.hover, self.sel_fill, self.border = row_colors(color if self.real else None, border)
+            self.fill, self.hover, self.sel_fill, self.border = row_colors(color if self.real else None, border, sat)
             a._row_fills[self.key] = (self.fill, self.sel_fill)
         if self.real and (old is None or old[5] != shape):
             self.dot.configure(text=shape or "●")
@@ -3192,7 +3482,7 @@ class FormatRow:
             app._bind_all(parts, "<B1-Motion>", lambda e: app._reorder_motion(e))
             app._bind_all(parts, "<ButtonRelease-1>", lambda e: app._reorder_release(e))
             app._bind_all(parts + [self.swatch, self.more], "<Button-3>",
-                          lambda e: app.show_format_menu(e.x_root, e.y_root, fid))
+                          lambda e: app.format_right_click(e, fid))
             app._hoverable(self.row, parts + [self.swatch, self.more], self._enter, self._leave)
 
     def _enter(self) -> None:
@@ -3212,14 +3502,14 @@ class FormatRow:
         self.colorize()
 
     def update(self, fmt: dict, selected: bool) -> None:
-        sig = (fmt["name"], fmt["color"], fmt.get("type"), selected)
+        sig = (fmt["name"], fmt["color"], fmt.get("type"), selected, sat_of(3), _BORDER[0], _BORDER[1])
         if sig == self.sig:
             return
         self.sig = sig
         self.known = fmt.get("type") in FORMATTERS
         color = fmt["color"]
         self.color = color if self.known else None
-        self.fill, self.hover, self.border = card_colors(color) if self.known else (CARD, CARD, CARD_BORDER)
+        self.fill, self.hover, self.border = card_colors(color, which=3) if self.known else (CARD, CARD, CARD_BORDER)
         info = FORMAT_INFO.get(fmt.get("type"), ("Невідомий тип (з новішої версії програми)", ""))
         self.name.configure(text=clip(fmt["name"], 22))
         self.sub.configure(text=clip(info[0], 38))
@@ -3331,7 +3621,8 @@ class App:
         self.preset = preset
         self.history = history
         self.settings = settings
-        set_saturation(settings["sat_cards"] / 100, settings["sat_folders"] / 100)
+        set_saturation(settings["sat_cards"] / 100, settings["sat_folders"] / 100,
+                       **{k: settings["sat_" + k] / 100 for k in SAT_KEYS[2:]})
         set_border(settings["border_w"], settings["border_glow"] / 100)
         self.events = events
         self.view: str = HISTORY            # HISTORY або id категорії
@@ -3592,6 +3883,13 @@ class App:
         self._recolor()
         self.set_status(f"Насиченість кольорів: {COLOR_LEVEL_NAMES[_COLOR_LEVEL[0]].lower()}", 3000)
 
+    def set_saturation_pct(self, v: int) -> None:
+        """⚙ → «Насиченість кольорів» → 0…100 %: одна насиченість для записів, папок, фраз, форматування."""
+        set_saturation_all(v / 100)
+        self._save_colors()
+        self._recolor()
+        self.set_status(f"Насиченість кольорів: {v} %", 3000)
+
     def set_border_level(self, level: int) -> None:
         """⚙ → «Рамки»: товщина й соковитість рамок карток і папок."""
         set_border_level(level)
@@ -3614,6 +3912,8 @@ class App:
     def _save_colors(self) -> None:
         self.settings["sat_cards"] = round(_SAT[0] * 100)
         self.settings["sat_folders"] = round(_SAT[1] * 100)
+        for n, k in enumerate(SAT_KEYS[2:], 2):
+            self.settings["sat_" + k] = -1 if _SAT[n] is None else round(_SAT[n] * 100)
         self.settings["border_w"] = int(_BORDER[0])
         self.settings["border_glow"] = round(_BORDER[1] * 100)
 
@@ -3626,6 +3926,7 @@ class App:
         self.render()
         self.flush_render()
         self._render_phrases()
+        self._render_formats()
 
     def on_folder_shapes(self) -> None:
         FolderShapesDialog(self).run()
@@ -3841,6 +4142,10 @@ class App:
         root.bind("<Alt-KeyPress>", self._on_alt_key)
         root.bind("<KeyPress-space>", self._on_space)
         root.bind_all("<ButtonPress-1>", self._nav_focus, add="+")
+        root.bind_all("<ButtonPress-1>", self._auto_close_format, add="+")
+        # Ctrl+V / C / X / A / Z / Y у полях введення — за КОДОМ клавіші: з українською (будь-якою нелатинською)
+        # розкладкою Tk отримує «Cyrillic_em» замість «v» і стандартна вставка не спрацьовувала
+        root.bind_all("<Control-KeyPress>", self._on_ctrl_edit_key, add="+")
         root.bind("<Escape>", self._on_escape)
         root.bind("<Delete>", self._on_delete_key)
         root.bind("<Control-n>", lambda e: self.on_add())
@@ -3852,6 +4157,7 @@ class App:
         self.v_clear_exit = tk.BooleanVar(value=self.settings["clear_on_exit"])
         self.v_folder_first = tk.BooleanVar(value=self.settings["folder_first"])
         self.v_split_numbers = tk.BooleanVar(value=self.settings["split_numbers"])
+        self.v_auto_close = tk.BooleanVar(value=self.settings["auto_close_format"])
         self.v_right_copy = tk.BooleanVar(value=self.settings["right_click_copy"])
         self.v_pick_font = tk.StringVar(value=f"{self._pick_font_size():g}")
         self.v_hotkey = tk.StringVar(value=self.settings["hotkey"])
@@ -3895,6 +4201,15 @@ class App:
                                           font=self.f.icon,
                                           command=lambda: self.set_cat_view("list" if self.cat_tiles else "tiles"))
         self.cat_view_btn.pack(side="right", padx=(0, 6))
+        # головний екран (вибір папки): очистити історію буфера, не заходячи в неї; згорнути праву колонку
+        self.home_clear_btn = ctk.CTkButton(head, text="Очистити історію", width=150, height=32, corner_radius=10,
+                                            fg_color="transparent", hover_color=DANGER_SOFT, text_color=DANGER,
+                                            border_width=2, border_color=DANGER, font=self.f.bold,
+                                            command=self.on_clear)
+        self.v_hide_home = tk.BooleanVar(value=bool(self.settings["hide_right_home"]))
+        self.hide_home_cb = self._hide_check(head, self.v_hide_home,
+                                             lambda: self.set_home_hide_right(self.v_hide_home.get()))
+        self._home_head = head
 
         self.history_slot = ctk.CTkFrame(left, fg_color="transparent")
         self.history_slot.pack(fill="x", padx=2)
@@ -3945,6 +4260,11 @@ class App:
         except tk.TclError:
             pass
 
+    def _hide_check(self, parent, var, command) -> ctk.CTkCheckBox:
+        return ctk.CTkCheckBox(parent, text="Сховати форматування й фрази", variable=var, command=command,
+                               font=self.f.body, text_color=MUTED, checkbox_width=20, checkbox_height=20,
+                               corner_radius=6, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER)
+
     def _build_middle(self, cols) -> None:
         mid = self._panel(cols)
         mid.grid(row=0, column=2, sticky="nsew", padx=(0, 7))
@@ -3957,6 +4277,11 @@ class App:
                                           text_color=TEXT, font=self.f.bold,
                                           command=lambda: self.set_rec_view("list" if self.rec_tiles else "tiles"))
         self.rec_view_btn.pack(side="right")
+        # згорнути вправо форматування й фрази в ЦІЙ папці (записи — на всю ширину, по центру)
+        self.v_hide_folder = tk.BooleanVar(value=False)
+        self.hide_folder_cb = self._hide_check(head, self.v_hide_folder,
+                                               lambda: self.set_folder_hide_right(self.view, self.v_hide_folder.get()))
+        self.hide_folder_cb.pack(side="right", padx=(0, 12))
         # режим «спочатку папка»: повернення до вибору папки (те саме — Esc)
         self.back_btn = ctk.CTkButton(head, text="←  Назад", width=112, height=36, corner_radius=10, fg_color=BTN2,
                                       hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.bold,
@@ -4075,11 +4400,11 @@ class App:
     def _render_phrases(self) -> None:
         """Малює рядки фраз за preset.phrases (лише коли список змінився); стан галочок збережених фраз лишається."""
         phrases = self.preset.phrases
-        sig = tuple((p["id"], p["text"], p.get("color"), bool(p.get("user_link"))) for p in phrases) + (_SAT[0],)
+        sig = tuple((p["id"], p["text"], p.get("color"), bool(p.get("user_link"))) for p in phrases) + (sat_of(2),)
         if sig == self._phrase_sig:
             return
         self._phrase_sig = sig
-        style = {p["id"]: (p.get("color"), bool(p.get("part")), bool(p.get("user_link")), _SAT[0])
+        style = {p["id"]: (p.get("color"), bool(p.get("part")), bool(p.get("user_link")), sat_of(2))
                  for p in phrases}
         for pid in [k for k in self._phrase_rows if style.get(k) != self._phrase_rows[k]["style"]]:
             gone = self._phrase_rows.pop(pid)          # видалена фраза або змінився колір / «@ користувач» — рядок наново
@@ -4110,7 +4435,7 @@ class App:
 
     def _make_phrase_row(self, p: dict, wrap: int) -> dict:
         # власний колір фрази — як у карток; без нього пара «Active subscriptions / Internal charges» жовтувата
-        bgc = card_colors(p["color"])[0] if p.get("color") else (PAIR if p.get("part") else CARD)
+        bgc = card_colors(p["color"], which=2)[0] if p.get("color") else (PAIR if p.get("part") else CARD)
         frame = tk.Frame(self.phrase_list, bg=self.col(bgc), cursor="fleur")
         self._themed.append((frame, bgc, None))
         var = tk.BooleanVar(value=False)
@@ -4138,10 +4463,11 @@ class App:
             w.bind("<ButtonPress-1>", lambda e, pid=p["id"]: self._phrase_press(pid, e))
             w.bind("<B1-Motion>", self._phrase_motion)
             w.bind("<ButtonRelease-1>", self._phrase_release)
-        for w in [label, frame, more] + ([user] if user else []):
-            w.bind("<Button-3>", lambda e, pid=p["id"]: self.show_phrase_menu(e.x_root, e.y_root, pid))
+        for w in [label, frame] + ([user] if user else []):
+            w.bind("<Button-3>", lambda e, pid=p["id"]: self.phrase_right_click(e, pid))
+        more.bind("<Button-3>", lambda e, pid=p["id"]: self.show_phrase_menu(e.x_root, e.y_root, pid))
         return {"frame": frame, "var": var, "cb": cb, "label": label, "more": more, "user": user, "phrase": p,
-                "style": (p.get("color"), bool(p.get("part")), bool(p.get("user_link")), _SAT[0])}
+                "style": (p.get("color"), bool(p.get("part")), bool(p.get("user_link")), sat_of(2))}
 
     def show_phrase_menu(self, x: int, y: int, pid: str) -> None:
         self._popup(self._build_phrase_menu(pid), x, y)
@@ -4154,12 +4480,17 @@ class App:
         m.add_command("Редагувати…", lambda: self.on_edit_phrase(pid), icon="✎")
         m.add_command("Колір фрази…", lambda: self.on_phrase_color(pid), icon="●")
         on = bool(ph.get("user_link"))
-        m.add_command(("✓ " if on else "") + "Додавати користувача з історії (in {LINK:USER:…:E})",
-                      lambda: self.on_phrase_user_link(pid, not on), icon="@")
+        fill = self._new_menu()
+        fill.add_command(("✓ " if on else "") + "Додавати користувача з історії (in {LINK:USER:…:E})",
+                         lambda: self.on_phrase_user_link(pid, not on), icon="@")
         if on:
-            m.add_cascade("Скільки користувачів брати", self._count_menu(
+            fill.add_cascade("Скільки користувачів брати", self._count_menu(
                 ph.get("user_count", 0), lambda n: self._set_phrase_count(pid, n)), icon="#")
-        self._fill_flag_items(m, fill_flags(ph), lambda key, val: self.on_phrase_flag(pid, key, val))
+        self._fill_flag_items(fill, fill_flags(ph), lambda key, val: self.on_phrase_flag(pid, key, val))
+        fill.add_separator()
+        fill.add_command("Черга / одне для всіх ______…  (" + fill_plan_label(self.settings["fill_plan"]) + ", ⚙)",
+                         self.on_global_plan, icon="⇢")
+        m.add_cascade("Підстановка замість ______", fill, icon="@")
         m.add_separator()
         m.add_command("Видалити фразу", lambda: self.on_remove_phrase(pid), danger=True, icon="✕")
         return m
@@ -4338,9 +4669,9 @@ class App:
             self._render_phrases()
             self.set_status("Фразу видалено", 3000)
 
-    def _phrase_text(self) -> str:
+    def _phrase_text(self, chosen: list[dict] | None = None) -> str:
         """Обрані швидкі фрази → текст; «Email ___» отримує останній email з історії, «___» — користувачів."""
-        chosen = self._refund_selected()
+        chosen = self._refund_selected() if chosen is None else chosen
         out = compose_phrases(chosen)
         if not out:
             return out
@@ -4351,10 +4682,54 @@ class App:
             out = self._fill_snippet(out[:-1] if dot else out, True, count=cnt, flags=phrases_flags(chosen))
             return out + "." if dot else out
         fl, texts = phrases_flags(chosen), self._history_texts()
-        out = fill_from_history(out, texts, email_word=fl["email_word"], email_any=fl["email_any"], cards=fl["cards"])[0]
-        if has_user_placeholder(out):          # решта «___» — користувачі по черзі (як і раніше)
+        plan = self._plan_for(None)
+        out = fill_from_history(out, texts, email_word=fl["email_word"], email_any=fl["email_any"], cards=fl["cards"],
+                                split=self.settings["split_numbers"], plan=plan)[0]
+        if has_user_placeholder(out) and not plan:   # решта «___» — користувачі по черзі (як і раніше)
             out = apply_user_link(out, user_ids_from_history(texts, split=self.settings["split_numbers"]))
         return out
+
+    def phrase_right_click(self, e, pid: str) -> None:
+        """Правий клік по фразі: скопіювати саме її (з підстановками з історії) і згорнути програму; Shift + правий
+        клік або вимкнене в ⚙ — меню фрази (як «⋯»)."""
+        if not self.settings["right_click_copy"] or (getattr(e, "state", 0) & 0x0001):
+            self.show_phrase_menu(e.x_root, e.y_root, pid)
+            return
+        ph = next((p for p in self.preset.phrases if p["id"] == pid), None)
+        out = self._phrase_text([ph]) if ph else ""
+        if not out:
+            return
+        self.copy_to_clipboard(out)
+        self._finish_pick("✓ Скопійовано: " + clip(out.replace("\n", " "), 60), hide=True)
+
+    def format_result_for(self, fid: str) -> str:
+        """Результат формату для правого кліку: відкритий формат із текстом у полі — цей текст; інакше — останнє
+        значення з історії буфера (для «Added cards» — усі останні 4-цифрові записи)."""
+        fmt = self.preset.format(fid)
+        if not fmt or fmt.get("type") not in FORMATTERS:
+            return ""
+        if fid == self.sel_format and self._fmt_built and self._typed().strip():
+            return self._format_result()
+        texts = self._history_texts()
+        if fmt["type"] in SINGLE_RESULT_FORMATS:
+            inp = ", ".join(recent_four_digit_entries(texts))
+        else:
+            inp = ", ".join(recent_numbers(texts, 1))
+        return apply_format(fmt["type"], inp) if inp.strip() else ""
+
+    def format_right_click(self, e, fid: str) -> None:
+        """Правий клік по формату: скопіювати його результат і згорнути програму; Shift + правий клік або
+        вимкнене в ⚙ — меню формату (як «⋯»)."""
+        if not self.settings["right_click_copy"] or (getattr(e, "state", 0) & 0x0001):
+            self.show_format_menu(e.x_root, e.y_root, fid)
+            return
+        out = self.format_result_for(fid)
+        if not out:
+            fmt = self.preset.format(fid)
+            self.set_status(f"В історії буфера немає значення для «{fmt['name'] if fmt else '?'}»", 5000)
+            return
+        self.copy_to_clipboard(out)
+        self._finish_pick("✓ Скопійовано: " + clip(out.replace("\n", " "), 60), hide=True)
 
     def submit_refund(self) -> None:
         out = self._phrase_text()
@@ -4704,7 +5079,7 @@ class App:
                 self._row_keys[obj.row] = c["id"]
                 created = True
             obj.update(c["name"], c["color"], self.preset.count(c["id"]), c["id"] == self.view, c.get("shape") or "",
-                       c.get("border"))
+                       c.get("border"), c.get("sat"))
         if created or self._row_order != wanted:
             self._row_order = wanted
             self._cat_sig = None
@@ -4900,17 +5275,10 @@ class App:
         self.rec_view_btn.configure(text="☰ Список" if self.rec_tiles else "▦ Плитки")
 
     def _shape_button(self, parent, cat_id: str, big: bool = False) -> tk.Label:
-        """Чорна фігура папки (замість кружечка): клік — колір папки, правий клік — меню (там і «Фігура…»)."""
-        lbl = tk.Label(parent, text="●", font=self.pf.shape_big if big else self.pf.shape, cursor="hand2",
-                       fg=self.col(TEXT), bg=self.col(PANEL), padx=2, pady=0)
-
-        def click(e):
-            self.on_category_color(cat_id)
-            return "break"
-        lbl.bind("<Button-1>", click)
-        lbl.bind("<Enter>", lambda e: self.set_status("Клік по фігурі — колір папки · правий клік → «Фігура…»", 2500),
-                 add="+")
-        return lbl
+        """Чорна фігура папки (замість кружечка). Клік — як по самій папці (вибір / відкриття), колір і фігура —
+        у меню «⋯» / правий клік (раніше лівий клік біля фігури випадково відкривав «Колір категорії»)."""
+        return tk.Label(parent, text="●", font=self.pf.shape_big if big else self.pf.shape, cursor="hand2",
+                        fg=self.col(TEXT), bg=self.col(PANEL), padx=2, pady=0)
 
     def _swatch(self, parent, color: str, on_click=None) -> ctk.CTkFrame:
         """Кружечок кольору. З on_click — це видима кнопка «змінити колір» (рамка при наведенні, рука)."""
@@ -6042,6 +6410,59 @@ class App:
         table = self._NAV_VK if os.name == "nt" else self._NAV_X11
         return table.get(getattr(e, "keycode", None))
 
+    _EDIT_VK = {86: "<<Paste>>", 67: "<<Copy>>", 88: "<<Cut>>", 65: "<<SelectAll>>", 90: "<<Undo>>", 89: "<<Redo>>"}
+    _EDIT_X11 = {55: "<<Paste>>", 54: "<<Copy>>", 53: "<<Cut>>", 38: "<<SelectAll>>", 52: "<<Undo>>", 29: "<<Redo>>"}
+
+    @classmethod
+    def edit_event_for(cls, keysym: str, keycode: int, windows: bool | None = None) -> str | None:
+        """Віртуальна подія редагування для Ctrl+клавіша з НЕлатинською розкладкою (None — латиниця чи інша клавіша:
+        тоді працюють звичайні прив'язки Tk)."""
+        ks = str(keysym or "")
+        if len(ks) == 1 and ks.isascii():
+            return None
+        if ks in ("Control_L", "Control_R", "Shift_L", "Shift_R", "Alt_L", "Alt_R", "Return", "Tab", "BackSpace",
+                  "Delete", "Escape", "Left", "Right", "Up", "Down", "Home", "End", "Insert", "space"):
+            return None
+        table = cls._EDIT_VK if (os.name == "nt" if windows is None else windows) else cls._EDIT_X11
+        return table.get(keycode)
+
+    def _on_ctrl_edit_key(self, e):
+        w = getattr(e, "widget", None)
+        if not isinstance(w, (tk.Entry, tk.Text)):
+            return None
+        ev = self.edit_event_for(getattr(e, "keysym", ""), getattr(e, "keycode", None))
+        if ev is None:
+            return None
+        try:
+            if ev == "<<SelectAll>>" and isinstance(w, tk.Text):
+                w.tag_add("sel", "1.0", "end-1c")
+            elif ev == "<<SelectAll>>":
+                w.select_range(0, "end")
+                w.icursor("end")
+            else:
+                w.event_generate(ev)
+        except tk.TclError:
+            return None
+        return "break"
+
+    def _auto_close_format(self, e=None) -> None:
+        """Клік будь-де поза форматуванням (права колонка) — закрити відкрите форматування; швидкі фрази
+        розгортаються назад (⚙ → «Клік поза форматуванням — закрити його»)."""
+        if not self.settings["auto_close_format"] or not self.sel_format or self.append_armed or self._modal:
+            return
+        w = getattr(e, "widget", None)
+        try:
+            if w is None or w.winfo_toplevel() is not self.root:
+                return
+            path = str(w)
+        except (tk.TclError, KeyError, AttributeError):
+            return
+        right = str(self.right)
+        if path == right or path.startswith(right + "."):
+            return
+        fid = self.sel_format
+        self.root.after_idle(lambda: self.sel_format == fid and self.select_format(fid))
+
     def _nav_focus(self, e=None) -> None:
         """Клік не в поле введення забирає фокус із поля (формат, фрази) — інакше Space і Alt+W/A/S/D
         «застрягали» в полі введення формату після його вибору."""
@@ -6097,11 +6518,20 @@ class App:
             self.left.grid_forget()
             self.splitter.grid_remove()
             self.mid.grid(row=0, column=0, columnspan=3, sticky="nsew", padx=(0, 7))
+        self._sync_right_hidden()
         show_back = self.folder_first and self.page == "records"
         if show_back and not self.back_btn.winfo_manager():
             self.back_btn.pack(side="left")
         elif not show_back and self.back_btn.winfo_manager():
             self.back_btn.pack_forget()
+        picking = self._picking()
+        if bool(self.home_clear_btn.winfo_manager()) != picking:
+            for w in (self.home_clear_btn, self.hide_home_cb):
+                if w.winfo_manager():
+                    w.pack_forget()
+            if picking:
+                self.home_clear_btn.pack(side="right", padx=(0, 10))
+                self.hide_home_cb.pack(side="right", padx=(0, 14))
         if self.folder_first and self.cat_view_btn.winfo_manager():
             self.cat_view_btn.pack_forget()            # у режимі папок вони завжди плитками
         elif not self.folder_first and not self.cat_view_btn.winfo_manager():
@@ -6430,7 +6860,7 @@ class App:
                 lens.row.configure(bg_color=NAV_MARK, corner_radius=8)
                 self._lens_geo = None
             s = obj.sig
-            lens.update(s[0], s[1], s[2], s[3], s[5], s[6])
+            lens.update(s[0], s[1], s[2], s[3], s[5], s[6], s[7])
             if not getattr(lens, "marked", False):
                 lens.mark(True)
             sc = self.scaling()
@@ -7112,7 +7542,8 @@ class App:
                 self.set_status("У буфері немає номерів для: " + ", ".join(tag_ref(m) for m in missing), 6000)
         fl = fill_flags(flags)
         out, info = fill_from_history(text, texts, users=link_on, count=count, split=self.settings["split_numbers"],
-                                      email_word=fl["email_word"], email_any=fl["email_any"], cards=fl["cards"])
+                                      email_word=fl["email_word"], email_any=fl["email_any"], cards=fl["cards"],
+                                      plan=self._plan_for(flags))
         if warn:
             msgs = []
             if info["emails"]:
@@ -7127,6 +7558,137 @@ class App:
             if msgs:
                 self.set_status(self._fill_warn, 6000)
         return out
+
+    def _plan_for(self, item: dict | None) -> dict | None:
+        """Черга / одне для всіх ______: власний план запису, інакше загальний (⚙); None — як в опціях (галочки)."""
+        plan = clean_fill_plan((item or {}).get("fill_plan")) or clean_fill_plan(self.settings["fill_plan"])
+        return plan if plan and plan["mode"] != "auto" else None
+
+    def on_snippet_plan(self, item_id: str) -> None:
+        """«⋯» → «Підстановка замість ______» → «Черга / одне для всіх…» для цього запису."""
+        found = self.preset.find_snippet(item_id)
+        if not found:
+            return
+        res = FillPlanDialog(self, found[1].get("fill_plan"), sample=found[1]["text"], own=True).run()
+        if res is None:
+            return
+        plan = None if res == "inherit" else res
+        if self.preset.set_snippet_plan(item_id, plan):
+            self.render()
+            self.set_status("Підстановка замість ______: " + (fill_plan_label(plan) if plan else
+                            "як у загальних налаштуваннях (⚙)"), 5000)
+
+    def on_global_plan(self) -> None:
+        """⚙ → «Підстановка замість ______…»: черга / одне для всіх — для всіх записів і фраз без власного плану."""
+        res = FillPlanDialog(self, self.settings["fill_plan"]).run()
+        if res is None or res == "inherit":
+            return
+        self.set_global_plan(res)
+
+    def on_category_random_color(self, cat_id: str) -> None:
+        cat = self.preset.category(cat_id)
+        if cat and self.preset.set_category_color(cat_id, random_color(cat["color"])):
+            self.settings.note_color(self.preset.category(cat_id)["color"])
+            self.render()
+            self.set_status("⚄ Папка отримала випадковий колір (насиченість — як була)", 3000)
+
+    def on_snippet_random_color(self, item_id: str) -> None:
+        found = self.preset.find_snippet(item_id)
+        if found and self.preset.set_snippet_color(item_id, random_color(found[1].get("color") or found[0]["color"])):
+            self.render()
+            self.set_status("⚄ Запис отримав випадковий колір (насиченість — як була)", 3000)
+
+    def on_category_sat(self, cat_id: str) -> None:
+        cat = self.preset.category(cat_id)
+        if not cat:
+            return
+
+        def apply(v):
+            self.preset.set_category_sat(cat_id, v)
+            obj = self._row_objs.get(cat_id)
+            if obj is not None:
+                obj.sig = None
+            self.render()
+        SatDialog(self, f"Насиченість папки «{clip(cat['name'], 20)}»", cat.get("sat"), sat_of(1), apply).run()
+
+    def on_snippet_sat(self, item_id: str) -> None:
+        found = self.preset.find_snippet(item_id)
+        if not found:
+            return
+
+        def apply(v):
+            self.preset.set_snippet_sat(item_id, v)
+            self.render()
+            self.flush_render()
+        SatDialog(self, "Насиченість запису", found[1].get("sat"), sat_of(0), apply).run()
+
+    def set_folder_hide_right(self, cat_id: str, on: bool) -> None:
+        """Галочка «Ховати форматування й фрази»: у цій папці права колонка згорнута — записи на всю ширину."""
+        if cat_id == HISTORY:
+            self.settings["hide_right_history"] = bool(on)
+        elif not self.preset.set_category_hide_right(cat_id, on):
+            return
+        self._apply_page()
+        self._sync_hide_checks()
+        self.root.after_idle(self._relayout_now)
+        self.set_status("У цій папці форматування й фрази згорнуті вправо" if on else
+                        "У цій папці форматування й фрази знову праворуч", 4000)
+
+    def set_home_hide_right(self, on: bool) -> None:
+        self.settings["hide_right_home"] = bool(on)
+        self._apply_page()
+        self._sync_hide_checks()
+        self.root.after_idle(self._relayout_now)
+        self.set_status("Головний екран: форматування й фрази згорнуті вправо" if on else
+                        "Головний екран: форматування й фрази праворуч", 4000)
+
+    def _sync_right_hidden(self) -> bool:
+        """Права колонка (форматування + фрази) згорнута для цієї папки / головного екрана — прибираємо її, а
+        записи (чи плитки папок) займають усю ширину й стають по центру. Повертає, чи щось змінилось."""
+        hide = self._right_hidden()
+        shown = bool(self.right.winfo_manager())
+        changed = hide == shown
+        if hide and shown:
+            if self.nav_zone == "right":
+                self._nav_leave_right()
+            self.right.grid_forget()
+        elif not hide and not shown:
+            self.right.grid(row=0, column=3, sticky="nsew")
+        extra = 1 if hide else 0
+        pad = (0, 0) if hide else (0, 7)
+        try:
+            if not self.folder_first:
+                self.mid.grid_configure(columnspan=1 + extra, padx=pad)
+            elif self.page == "folders":
+                self.left.grid_configure(columnspan=3 + extra, padx=pad)
+            else:
+                self.mid.grid_configure(columnspan=3 + extra, padx=pad)
+        except tk.TclError:
+            pass
+        self._sync_hide_checks()
+        return changed
+
+    def _right_hidden(self) -> bool:
+        """Чи згорнута зараз права колонка (форматування + швидкі фрази)."""
+        if self.folder_first and self.page == "folders":
+            return bool(self.settings["hide_right_home"])
+        if self.view == HISTORY:
+            return bool(self.settings["hide_right_history"])
+        cat = self.preset.category(self.view)
+        return bool(cat and cat.get("hide_right"))
+
+    def _sync_hide_checks(self) -> None:
+        """Галочки «Сховати форматування й фрази» (головний екран і шапка записів) — за поточним станом."""
+        for var, val in ((getattr(self, "v_hide_home", None), self.settings["hide_right_home"]),
+                         (getattr(self, "v_hide_folder", None), self._folder_hidden_flag())):
+            if var is not None and bool(var.get()) != bool(val):
+                var.set(bool(val))
+
+    def _folder_hidden_flag(self) -> bool:
+        if self.view == HISTORY:
+            return bool(self.settings["hide_right_history"])
+        cat = self.preset.category(self.view)
+        return bool(cat and cat.get("hide_right"))
 
     def _last_user(self) -> str | None:
         """Останній користувач з історії буфера: {LINK:USER:1236:E}, «User #1236» або просто число."""
@@ -7323,6 +7885,8 @@ class App:
         self.render(scroll_top=True)
         if self.folder_first and self.page != "records":
             self._set_page("records")
+        elif self._sync_right_hidden():
+            self.root.after_idle(self._relayout_now)
 
     def on_new_category(self, for_item: str | None = None, select: bool = True) -> dict | None:
         name = TextDialog(self, "Нова категорія", "Назва категорії:").run()
@@ -7446,7 +8010,13 @@ class App:
     def show_category_menu(self, x: int, y: int, cat_id: str) -> None:
         m = self._new_menu()
         m.add_command("Перейменувати…", lambda: self.on_rename_category(cat_id), icon="✎")
+        cat = self.preset.category(cat_id) or {}
         m.add_command("Колір…", lambda: self.on_category_color(cat_id), icon="●")
+        m.add_command("Випадковий колір", lambda: self.on_category_random_color(cat_id), icon="⚄")
+        m.add_command("Насиченість…" + (f"  ({cat['sat']} %)" if cat.get("sat") is not None else ""),
+                      lambda: self.on_category_sat(cat_id), icon="◐")
+        m.add_command("Ховати форматування й фрази в цій папці", lambda: self.set_folder_hide_right(
+            cat_id, not cat.get("hide_right")), icon="⇥", checked=bool(cat.get("hide_right")))
         m.add_command("Фігура…", lambda: self.on_category_shape(cat_id),
                       icon=(self.preset.category(cat_id) or {}).get("shape") or "★")
         m.add_command("Колір рамки…", lambda: self.on_category_border(cat_id), icon="▢")
@@ -7482,16 +8052,24 @@ class App:
             if has_ctor:
                 m.add_command("Прибрати конструктор", lambda: self.on_remove_ctor(item_id), icon="○")
             item = next((i for i in self.shown if i["id"] == item_id), {})
+            snip = (self.preset.find_snippet(item_id) or (None, {}))[1]
             on = card_user_link(item)
-            m.add_command(("✓ " if on else "") + "Додавати користувача з історії (in {LINK:USER:…:E})",
-                          lambda: self.on_toggle_user_link(item_id, not on), icon="@")
+            fill = self._new_menu()                     # усе «додавати … замість ______» — в одному підменю
+            fill.add_command(("✓ " if on else "") + "Додавати користувача з історії (in {LINK:USER:…:E})",
+                             lambda: self.on_toggle_user_link(item_id, not on), icon="@")
             if on:
-                cnt = (self.preset.find_snippet(item_id) or (None, {}))[1].get("user_count", 0)
-                m.add_cascade("Скільки користувачів брати", self._count_menu(
-                    cnt, lambda n: self._set_snippet_count(item_id, n)), icon="#")
-            self._fill_flag_items(m, fill_flags((self.preset.find_snippet(item_id) or (None, {}))[1]),
-                                  lambda key, val: self.on_snippet_flag(item_id, key, val))
+                fill.add_cascade("Скільки користувачів брати", self._count_menu(
+                    snip.get("user_count", 0), lambda n: self._set_snippet_count(item_id, n)), icon="#")
+            self._fill_flag_items(fill, fill_flags(snip), lambda key, val: self.on_snippet_flag(item_id, key, val))
+            fill.add_separator()
+            fill.add_command("Черга / одне для всіх ______…  (" + (
+                fill_plan_label(snip["fill_plan"]) if snip.get("fill_plan") else "як у ⚙: " +
+                fill_plan_label(self.settings["fill_plan"])) + ")", lambda: self.on_snippet_plan(item_id), icon="⇢")
+            m.add_cascade("Підстановка замість ______", fill, icon="@")
             m.add_command("Колір запису…", lambda: self.on_snippet_color(item_id), icon="●")
+            m.add_command("Випадковий колір", lambda: self.on_snippet_random_color(item_id), icon="⚄")
+            m.add_command("Насиченість…" + (f"  ({snip['sat']} %)" if snip.get("sat") is not None else ""),
+                          lambda: self.on_snippet_sat(item_id), icon="◐")
             m.add_command("Колір рамки…", lambda: self.on_snippet_border(item_id), icon="▢")
         sub = self._new_menu()
         cur = None if hist else (self.preset.find_snippet(item_id) or ({"id": None},))[0]["id"]
@@ -7647,9 +8225,10 @@ class App:
         m.add_check("Ховати вікно після вибору запису", self.v_autohide, self._on_autohide)
         m.add_check("Відкривати на весь екран", self.v_fullscreen, self._on_fullscreen)
         m.add_check("Очищати історію при закритті (✕) і виході", self.v_clear_exit, self._on_clear_exit)
-        m.add_check("Кілька чисел в одному записі буфера — окремі користувачі", self.v_split_numbers,
-                    lambda: self.set_split_numbers(self.v_split_numbers.get()))
-        m.add_check("Правий клік по запису — скопіювати й згорнути (меню — «⋯» або Shift + правий клік)",
+        m.add_cascade("Підстановка замість ______", self._build_fill_menu(self._new_menu()), icon="@")
+        m.add_check("Клік поза форматуванням — закрити його (фрази розгортаються назад)", self.v_auto_close,
+                    lambda: self.set_auto_close_format(self.v_auto_close.get()))
+        m.add_check("Правий клік по запису, формату, фразі — скопіювати й згорнути (меню — «⋯» або Shift + правий клік)",
                     self.v_right_copy, lambda: self.set_right_click_copy(self.v_right_copy.get()))
         m.add_check("Режим «спочатку папка» (вибір папки → записи)", self.v_folder_first,
                     lambda: self.set_folder_first(self.v_folder_first.get()))
@@ -7659,10 +8238,13 @@ class App:
                             lambda v=v: self.set_pick_font(v))
         m.add_cascade("Розмір назв папок (режим папок)", sizes, icon="A")
         lv = self._new_menu()
-        for n, name in enumerate(COLOR_LEVEL_NAMES):
-            lv.add_command(name + ("  (типова)" if n == 2 else ""), lambda n=n: self.set_color_level(n),
-                           checked=n == _COLOR_LEVEL[0])
-        m.add_cascade("Насиченість кольорів (записи й папки)", lv, icon="◐")
+        same = all(v is None for v in _SAT[2:]) and abs(_SAT[0] - _SAT[1]) < 0.005
+        for v in SAT_QUICK:
+            lv.add_command(f"{v} %" + ("  (типова)" if v == 40 else ""), lambda v=v: self.set_saturation_pct(v),
+                           checked=same and abs(_SAT[0] * 100 - v) < 0.5)
+        lv.add_separator()
+        lv.add_command("Окремо для записів, папок, фраз, форматування…", self.on_colors_dialog)
+        m.add_cascade("Насиченість кольорів (усе разом)", lv, icon="◐")
         bl = self._new_menu()
         for n, name in enumerate(BORDER_LEVEL_NAMES):
             bl.add_command(name + ("  (типова)" if n == 1 else ""), lambda n=n: self.set_border_level(n),
@@ -7685,6 +8267,38 @@ class App:
         self._popup(m, self.gear.winfo_rootx() - int(180 * self.scaling()),
                     self.gear.winfo_rooty() + self.gear.winfo_height() + 4)
 
+    def _build_fill_menu(self, m):
+        """⚙ → «Підстановка замість ______»: усе про те, що вставляється замість ______ (для записів і фраз без
+        власного плану; власний — «⋯» запису → «Підстановка замість ______»)."""
+        plan = clean_fill_plan(self.settings["fill_plan"]) or {"mode": "auto"}
+        m.add_command("Як в опціях запису (галочки email / картки / користувач)",
+                      lambda: self.set_global_plan({"mode": "auto"}), checked=plan["mode"] == "auto")
+        for src, name in FILL_SOURCES.items():
+            if src == "skip":
+                continue
+            m.add_command(f"В усі ______ — {name.split(' {')[0].lower()}",
+                          lambda src=src: self.set_global_plan({"mode": "same", "same": src}),
+                          checked=plan["mode"] == "same" and plan.get("same") == src)
+        m.add_command("Черга: 1-й ______ — …, 2-й — …" + ("  ✓ " + fill_plan_label(plan) if plan["mode"] == "queue"
+                                                         else "…"), self.on_global_plan,
+                      checked=plan["mode"] == "queue")
+        m.add_command("Налаштувати чергу / одне для всіх…", self.on_global_plan, icon="≡")
+        m.add_separator()
+        m.add_check("Кілька чисел в одному записі буфера — окремі користувачі", self.v_split_numbers,
+                    lambda: self.set_split_numbers(self.v_split_numbers.get()))
+        return m
+
+    def set_global_plan(self, plan) -> None:
+        plan = clean_fill_plan(plan) or {"mode": "auto"}
+        self.settings["fill_plan"] = plan
+        self.set_status("Підстановка замість ______ (усі записи й фрази): " + fill_plan_label(plan), 5000)
+
+    def set_auto_close_format(self, on: bool) -> None:
+        self.v_auto_close.set(bool(on))
+        self.settings["auto_close_format"] = bool(on)
+        self.set_status("Клік поза форматуванням закриває його" if on else
+                        "Форматування закривається лише кнопкою / повторним кліком", 4000)
+
     def _on_pause(self) -> None:
         self.settings["paused"] = self.v_paused.get()
         self.set_status("Запис буфера призупинено" if self.v_paused.get() else "Запис буфера відновлено")
@@ -7697,7 +8311,7 @@ class App:
         on = bool(on)
         self.v_right_copy.set(on)
         self.settings["right_click_copy"] = on
-        self.set_status("Правий клік по запису — скопіювати й згорнути (меню — «⋯» або Shift + правий клік)" if on else
+        self.set_status("Правий клік по запису, формату, фразі — скопіювати й згорнути (меню — «⋯» або Shift + правий клік)" if on else
                         "Правий клік по запису — меню запису", 5000)
 
     def card_right_click(self, e, iid: str) -> None:

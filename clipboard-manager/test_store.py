@@ -1195,3 +1195,80 @@ class Round31Tests(unittest.TestCase):
                          "коротший текст — оформлення обрізається")
         self.assertTrue(q.update_snippet(sn["id"], "Ca", cat["id"], style=None))
         self.assertNotIn("style", q.find_snippet(sn["id"])[1])
+
+
+class Round34Tests(unittest.TestCase):
+    """Черга / одне для всіх ______, email «text@domen.text», насиченість окремої папки й запису, згортання
+    правої колонки, вставка з нелатинською розкладкою."""
+
+    HIST = ["1234", "5678", "x@y.z", "a.b-c@mail.example.org", "4444"]      # найновіший — першим
+
+    def test_email_any_text_at_domain_dot_text(self):
+        from formats import recent_emails
+        self.assertEqual(recent_emails(["пишіть на ivan.petrenko+1@ukr.net!", "ні@дот", "a@b.c"]),
+                         ["ivan.petrenko+1@ukr.net", "a@b.c"])
+        self.assertEqual(recent_emails(["<user@домен.укр>", "user@host", "@x.y", "q@.y"]), ["user@домен.укр"])
+
+    def test_fill_plan_queue_and_same(self):
+        from formats import clean_fill_plan, fill_by_plan, fill_from_history, fill_plan_label
+        hist = self.HIST
+        self.assertIsNone(clean_fill_plan({"mode": "queue", "queue": ["nope"]}))
+        self.assertEqual(clean_fill_plan({"mode": "queue", "queue": ["cards", "x", "email"]}),
+                         {"mode": "queue", "queue": ["cards", "email"]})
+        self.assertEqual(clean_fill_plan({"mode": "auto"}), {"mode": "auto"})
+        plan = {"mode": "queue", "queue": ["cards", "email", "email"]}
+        out, info = fill_by_plan("A ______ B ______ C ______ D ______", hist, plan)
+        self.assertTrue(out.startswith("A 1234, 5678 B "), out)
+        self.assertNotIn("______", out.split(" D ")[0], out)
+        self.assertIn("x@y.z", out)
+        self.assertIn("a.b-c@mail.example.org", out)
+        self.assertTrue(out.endswith("D ______"), "поза чергою — лишається ______")
+        self.assertEqual(info["missing"], [])
+        same, _ = fill_by_plan("1 ______ 2 ______", hist, {"mode": "same", "same": "email"})
+        self.assertEqual(same, "1 x@y.z 2 x@y.z")
+        miss, info = fill_by_plan("1 ______", ["hello"], {"mode": "same", "same": "email"})
+        self.assertEqual((miss, info["missing"]), ("1 ______", ["email"]))
+        self.assertIn("черга", fill_plan_label(plan))
+        out2, _ = fill_from_history("Hi ______", hist, plan={"mode": "same", "same": "email"})
+        self.assertEqual(out2, "Hi x@y.z")
+
+    def test_store_plan_sat_hide_right(self):
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(), "r34.preset.json")
+        p = Preset(path)
+        cat = p.add_category("A")
+        sn = p.add_snippet(cat["id"], "1 ______ 2 ______")
+        self.assertTrue(p.set_snippet_plan(sn["id"], {"mode": "same", "same": "cards"}))
+        self.assertTrue(p.set_snippet_sat(sn["id"], 75))
+        self.assertTrue(p.set_category_sat(cat["id"], 10))
+        self.assertTrue(p.set_category_hide_right(cat["id"], True))
+        q = Preset.open(path)
+        s2 = q.find_snippet(sn["id"])[1]
+        self.assertEqual((s2["fill_plan"], s2["sat"]), ({"mode": "same", "same": "cards"}, 75))
+        c2 = q.category(cat["id"])
+        self.assertEqual((c2["sat"], c2["hide_right"]), (10, True))
+        self.assertTrue(q.set_snippet_plan(sn["id"], None))
+        self.assertTrue(q.set_snippet_sat(sn["id"], None))
+        self.assertTrue(q.set_category_hide_right(cat["id"], False))
+        r = Preset.open(path)
+        self.assertNotIn("fill_plan", r.find_snippet(sn["id"])[1])
+        self.assertNotIn("sat", r.find_snippet(sn["id"])[1])
+        self.assertFalse(r.category(cat["id"]).get("hide_right"))
+
+    def test_settings_defaults(self):
+        from store import DEFAULT_SETTINGS as DEFAULTS
+        for key, val in (("fill_plan", {"mode": "auto"}), ("hide_right_home", False), ("auto_close_format", True),
+                         ("sat_phrases", -1)):
+            self.assertEqual(DEFAULTS[key], val)
+
+    def test_edit_keys_any_layout(self):
+        import clipboard_manager as cm
+        f = cm.App.edit_event_for
+        self.assertEqual(f("Cyrillic_em", 86, windows=True), "<<Paste>>")     # Ctrl+V з українською розкладкою
+        self.assertEqual(f("Cyrillic_es", 67, windows=True), "<<Copy>>")
+        self.assertEqual(f("Cyrillic_che", 88, windows=True), "<<Cut>>")
+        self.assertEqual(f("Cyrillic_ef", 65, windows=True), "<<SelectAll>>")
+        self.assertEqual(f("Cyrillic_ya", 90, windows=True), "<<Undo>>")
+        self.assertEqual(f("Cyrillic_em", 55, windows=False), "<<Paste>>")    # X11
+        self.assertIsNone(f("v", 86, windows=True), "латиниця — стандартні прив'язки Tk")
+        self.assertIsNone(f("Return", 13, windows=True))

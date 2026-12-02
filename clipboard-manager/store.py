@@ -18,14 +18,19 @@ import uuid
 
 import random
 
-from formats import (MAX_TAG_EXAMPLE, SHAPES, USER_TAG, clean_count, clean_ctor, clean_style, clean_tags, clean_v2,
-                     infer_tag, tag_name_ok)
+from formats import (MAX_TAG_EXAMPLE, SHAPES, USER_TAG, clean_count, clean_ctor, clean_fill_plan, clean_style,
+                     clean_tags, clean_v2, infer_tag, tag_name_ok)
 
 # Прапорці підстановки з історії для записів і фраз (немає ключа — значення за замовчуванням):
 #   email_any  — будь-яка «___» → email з історії (типово ні);
 #   email_word — «Email ___» → останній email (типово ТАК, тому зберігається лише False);
 #   cards      — «___» → картки (4-цифрові значення) з останніх записів (типово ні).
 FILL_FLAGS = {"email_any": False, "email_word": True, "cards": False}
+
+
+def clean_sat(v) -> int | None:
+    """Власна насиченість кольору папки / запису: 0…100 % (None — як у загальних налаштуваннях)."""
+    return v if type(v) is int and 0 <= v <= 100 else None
 
 
 def _copy_flags(src: dict, dst: dict) -> None:
@@ -190,6 +195,10 @@ class Preset:
                     if clean_count(s.get("user_count")):
                         snip["user_count"] = clean_count(s.get("user_count"))   # скільки користувачів дописувати
                     _copy_flags(s, snip)                     # email / картки з історії замість «___»
+                    if clean_fill_plan(s.get("fill_plan")):
+                        snip["fill_plan"] = clean_fill_plan(s["fill_plan"])   # черга / одне для всіх ______
+                    if clean_sat(s.get("sat")) is not None:
+                        snip["sat"] = s["sat"]                # власна насиченість кольору запису
                     style = clean_style(s.get("style"), s["text"])
                     if style:
                         snip["style"] = style                # жирний / колір: увесь текст і окремі фрагменти
@@ -204,6 +213,10 @@ class Preset:
                    "snippets": snippets}
             if _color_ok(c.get("border")):
                 cat["border"] = c["border"]               # колір рамки папки (і її записів без власної рамки)
+            if clean_sat(c.get("sat")) is not None:
+                cat["sat"] = c["sat"]                     # власна насиченість кольору папки
+            if c.get("hide_right") is True:
+                cat["hide_right"] = True                  # у цій папці форматування й фрази згорнуті вправо
             cats.append(cat)
         self.categories = cats
         shaped = self._assign_shapes()
@@ -306,6 +319,52 @@ class Preset:
                     s["user_link"] = True
                     changed = True
         return changed
+
+    def set_snippet_plan(self, snippet_id: str, plan) -> bool:
+        """Черга / одне для всіх ______ для запису (None — як у загальних налаштуваннях)."""
+        found = self.find_snippet(snippet_id)
+        if not found:
+            return False
+        plan = clean_fill_plan(plan)
+        if plan:
+            found[1]["fill_plan"] = plan
+        else:
+            found[1].pop("fill_plan", None)
+        self.save()
+        return True
+
+    def set_snippet_sat(self, snippet_id: str, sat) -> bool:
+        found = self.find_snippet(snippet_id)
+        if not found:
+            return False
+        if clean_sat(sat) is None:
+            found[1].pop("sat", None)
+        else:
+            found[1]["sat"] = sat
+        self.save()
+        return True
+
+    def set_category_sat(self, cat_id: str, sat) -> bool:
+        cat = self.category(cat_id)
+        if not cat:
+            return False
+        if clean_sat(sat) is None:
+            cat.pop("sat", None)
+        else:
+            cat["sat"] = sat
+        self.save()
+        return True
+
+    def set_category_hide_right(self, cat_id: str, on: bool) -> bool:
+        cat = self.category(cat_id)
+        if not cat:
+            return False
+        if on:
+            cat["hide_right"] = True
+        else:
+            cat.pop("hide_right", None)
+        self.save()
+        return True
 
     def set_snippet_flag(self, snippet_id: str, key: str, on: bool) -> bool:
         """Прапорець підстановки з історії (FILL_FLAGS) для запису."""
@@ -925,6 +984,13 @@ DEFAULT_SETTINGS = {
     "border_w": 2,          # товщина рамок записів і папок, 1…6 px
     "border_glow": 100,     # яскравість рамок: 0 — блідий відтінок, 100 — соковитий колір
     "split_numbers": True,  # «1245, 235636 135» в одному записі буфера — три окремі користувачі (і для заглушок «___»)
+    "fill_plan": {"mode": "auto"},   # підстановка замість ______ за замовчуванням: auto (галочки) / черга / одне для всіх
+    "hide_right_home": False,   # головний екран (вибір папки): форматування й фрази згорнуті вправо
+    "hide_right_history": False,  # те саме для «Історії буфера»
+    "auto_close_format": True,  # клік поза форматуванням закриває його (і повертає швидкі фрази)
+    "sat_phrases": -1,      # насиченість фраз, форматів і плиток конструктора, 0…100 % (-1 — як у записів)
+    "sat_formats": -1,
+    "sat_ctor": -1,
     "right_click_copy": True,   # правий клік по запису — скопіювати й згорнути (як Alt+Space); меню — «⋯» / Shift+ПКМ
 }
 MAX_SAVED_COLORS = 24
