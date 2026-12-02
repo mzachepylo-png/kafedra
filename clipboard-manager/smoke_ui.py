@@ -860,6 +860,7 @@ app.fmt_input.insert("1.0", "555")
 app.submit_format()
 assert root.clipboard_get() == "{LINK:USER:555:E}" and root.state() == "normal" and app.fmt_input.get("1.0", "end-1c") == "", \
     (root.clipboard_get(), root.state(), app.fmt_input.get("1.0", "end-1c"))
+assert app.sel_format is None, "раунд 35: після копіювання форматування закривається"
 # невідомий тип формату з новішої версії: показується неактивним, нічого не ламає
 n_fmt = len(app._visible_formats())      # «Added cards» у цій папці прихований
 app.preset.formats.append({"id": "x1", "name": "Майбутній", "type": "from-newer-version", "color": "#112233"})
@@ -869,6 +870,8 @@ assert len(app.formats_slot.winfo_children()) == n_fmt + 1
 app.preset.formats[:] = [f for f in app.preset.formats if f["id"] != "x1"]
 app.preset.save()
 app.render()
+app.select_format("builtin-user")
+assert app.sel_format == "builtin-user"
 app.select_format("builtin-user")
 assert app.sel_format is None, "повторний клік згортає область введення"
 app.select_format("builtin-user")
@@ -2392,7 +2395,8 @@ card_ref = next(c for c in app._card_objs.values() if c.text == t_ref)
 real_click(card_ref.body)
 assert root.clipboard_get() == "Suspicious cards 1245, 1254, 2365 were added. Blacklisted, unsolicited charges refunded", root.clipboard_get()
 assert card_ref.text == t_ref and not app.append_armed, "запис не змінився"
-assert app.sel_format == "builtin-suspicious-cards"
+assert app.sel_format is None, "раунд 35: після копіювання (Append) форматування закривається"
+app.select_format("builtin-suspicious-cards")
 app.fmt_input.insert("1.0", "77")
 app._update_format_preview()
 app.arm_append()
@@ -3213,7 +3217,8 @@ assert app.armed_src == "format_all" and tup(app._fmt_append2.cget("fg_color")) 
 real_click(app._card_objs[sc_3m["id"]].body)
 assert root.clipboard_get() == ("Suspicious cards 123, 542, 1234, 2365, 4562 were added. Blacklisted, unsolicited charges "
                                 "refunded for the last 3 months."), root.clipboard_get()
-assert app.sel_format == "builtin-suspicious-cards"
+assert app.sel_format is None, "раунд 35: після копіювання (Append) форматування закривається"
+app.select_format("builtin-suspicious-cards")
 app.fmt_input.insert("1.0", "1234, 2365 4562")                # введене має пріоритет
 app._update_format_preview()
 assert app._fmt_copy2.cget("state") == "disabled" and "Неактивне" in app.fmt_preview2.get("1.0", "end-1c"), \
@@ -3237,7 +3242,8 @@ assert not app._fmt_preview2.winfo_manager() and not app._fmt_lbl2.winfo_manager
     not app._fmt_actions2.winfo_manager(), "у «Added cards» — одне вікно результату"
 app.submit_format()
 assert root.clipboard_get() == "Cards 1111, 2222, 3333 were added during suspicious login."
-assert app.sel_format == "builtin-added-cards"
+assert app.sel_format is None, "раунд 35: після копіювання форматування закривається"
+app.select_format("builtin-added-cards")
 app.history.add("5555")
 app._update_format_preview()
 assert app.fmt_preview.get("1.0", "end-1c") == "Cards 5555, 1111, 2222, 3333 were added during suspicious login."
@@ -4376,7 +4382,7 @@ def edit_script():
     t0_ = d.list.winfo_children()[0]
     assert abs(t0_.winfo_width() - t0_.winfo_height()) <= 0.15 * t0_.winfo_height(), "конструкти — квадратні плитки"
     assert int(d.list.winfo_children()[1].grid_info()["column"]) == 1, "плитки — в ряд, а не стовпчиком"
-    d.add()
+    d.add("ctor")
     new = d.current()[-1]
     assert new["text"] == ROOT42 + " ", new
     box = [w for w in d.list.winfo_children()][-1].winfo_children()
@@ -4449,7 +4455,7 @@ app.history.add("просто текст")
 
 def warn_script():
     d = open_dlg(cm.CtorDialog)
-    d.stack.append((ROOT42 + " {{user}}", []))
+    d.stack.append((ROOT42 + " {{user}}", [], ROOT42, None))
     d.render_level()
     assert "{{user}}" in d.warn.cget("text"), d.warn.cget("text")
     d.cancel()
@@ -5377,13 +5383,15 @@ assert gm51.labels()[0].startswith("Як в опціях запису") and any(
 app.set_global_plan({"mode": "auto"})
 fd51 = cm.FillPlanDialog(app, {"mode": "queue", "queue": ["cards", "email"]}, sample="A ______ B ______", own=True)
 pump(80)
-assert fd51.plan() == {"mode": "queue", "queue": ["cards", "email"]} and len(fd51.rows) == 2
+assert {k: v for k, v in fd51.plan().items() if k != "split"} == {"mode": "queue", "queue": ["cards", "email"]} \
+    and len(fd51.rows) == 2
 fd51.add_row("user")
 assert fd51.plan()["queue"] == ["cards", "email", "user"]
 assert "5678, 1234" in fd51.preview.cget("text"), fd51.preview.cget("text")
 fd51.mode.set("same")
 fd51.changed()
-assert fd51.plan() == {"mode": "same", "same": "email"} and fd51.same_box.winfo_manager()
+assert {k: v for k, v in fd51.plan().items() if k != "split"} == {"mode": "same", "same": "email"} \
+    and fd51.same_box.winfo_manager()
 fd51.mode.set("inherit")
 assert fd51.plan() == "inherit"
 fd51.cancel()
@@ -5543,6 +5551,153 @@ app.set_folder_first(False)
 pump(80)
 print("51 any-layout Ctrl+V, tags in records, fill queue/same, right-click copy in ctor/formats/phrases, saturation per "
       "folder/record, clear history on home, auto-close formatting, hide right column, random colour, shape click OK")
+
+# ---- 52. раунд 35: копіювання з форматування закриває його; згорнули під час вибору конструкта → до папок; папки
+#          конструктів (шлях дописується, вибір знову, текст можна редагувати); система ______ з N-м значенням і
+#          розбиттям записів буфера на числа --------------------------------------------------------------------
+settings["autohide"], app.hotkey_ok = False, True
+app.set_folder_first(False)
+app.set_rec_view("list")
+cat52 = app.preset.add_category("Раунд 35")
+app.select_category(cat52["id"])
+# (a) Copy з форматування — форматування закривається, фрази знову розгорнуті
+hist50("user 777")
+app.select_format("builtin-user")
+pump(80)
+assert app.sel_format == "builtin-user"
+app.submit_format()
+pump(150)
+assert root.clipboard_get() == "{LINK:USER:777:E}" and app.sel_format is None, (root.clipboard_get(), app.sel_format)
+assert not getattr(app, "_phr_auto", False), "фрази не лишились згорнутими"
+
+# (b) папки конструктів у виборі
+ctor52 = {"options": [{"text": "Card blocked. Reason fraud"},
+                      {"folder": True, "text": "Extra", "children": [
+                          {"text": "Note A", "children": [{"text": "Note A more"}]}, {"text": "Note B"}]}]}
+fin52 = lambda t: (t, "")  # noqa: E731
+d52 = cm.CtorDialog(app, "Card blocked.", ctor52, fin52)
+pump(80)
+assert [lbl.cget("text") for _f, lbl, _b, _h in d52.rows][:2] == ["Reason fraud", "Extra"]
+d52._activate(1)                                   # папка
+pump(30)
+assert d52.stack[-1][3] == "Extra" and "Папка «Extra»" in d52.level.cget("text")
+assert [lbl.cget("text") for _f, lbl, _b, _h in d52.rows][:2] == ["Note A", "Note B"]
+d52._activate(1)                                   # Note B — дописано, вибір знову з першого кроку
+pump(30)
+assert d52.pieces == 1 and len(d52.stack) == 1 and d52.editable()
+assert d52.preview.get("1.0", "end-1c") == "Card blocked. Note B"
+assert str(d52.preview.cget("state")) == "normal", "дописаний текст можна редагувати"
+assert d52._typing(SimpleNamespace(widget=d52.preview._textbox)), "друк у тексті не обирає плитки"
+d52.preview.delete("1.0", "end")
+d52.preview.insert("1.0", "Card blocked. Note B!")
+d52._activate(1)                                   # та сама папка ще раз
+d52._activate(0)                                   # Note A ▸
+assert d52.current_text() == "Card blocked. Note B! Note A"
+d52._activate(0)                                   # Note A more
+pump(30)
+assert d52.acc == "Card blocked. Note B! Note A more" and d52.pieces == 2
+d52._activate(0)                                   # звичайний конструкт — дописує й завершує
+assert d52.result == {"text": "Card blocked. Note B! Note A more Reason fraud", "hide": False}, d52.result
+d53 = cm.CtorDialog(app, "Card blocked.", ctor52, fin52)
+pump(50)
+d53._activate(1)
+d53._right_copy(0)                                 # правий клік у папці — скопіювати й згорнути
+assert d53.result == {"text": "Card blocked. Note A", "hide": True}, d53.result
+d54 = cm.CtorDialog(app, "Card blocked.", ctor52, fin52)
+pump(50)
+d54._activate(1)
+d54._activate(1)
+d54._activate(len(d54.options()))                  # None — скопіювати побудоване
+assert d54.result["text"] == "Card blocked. Note B"
+# редактор: «＋ Додати конструкт» → «Папка»
+ed52 = cm.CtorEditDialog(app, "Card blocked.", None)
+pump(50)
+ed52.add("folder")
+fold = ed52.root_opts[-1]
+assert fold["folder"] and fold["text"] == "Нова папка"
+ed52.open_node(fold)
+assert ed52.parent_text() == "" and "Папка «Нова папка»" in ed52.parent_lbl.cget("text")
+ed52.add()
+assert ed52.current()[-1]["text"] == ""
+ed52.current()[-1]["text"] = "Шматок"
+ed52.accept()
+assert ed52.result["options"][0]["folder"] and ed52.result["options"][0]["children"][0]["text"] == "Шматок", ed52.result
+
+# (c) згорнули під час вибору конструкта → при розгортанні назад до папок
+app.set_folder_first(True)
+app.select_category(cat52["id"])
+pump(80)
+assert app.page == "records"
+d55 = cm.CtorDialog(app, "Card blocked.", ctor52, fin52)
+app._ctor_dlg = d55
+app._abort_ctor_pick()
+pump(50)
+assert app._back_on_show and not d55.winfo_exists()
+app._on_root_map_back(SimpleNamespace(widget=root))
+pump(80)
+assert app.page == "folders" and not app._back_on_show
+app.select_category(cat52["id"])
+d56 = cm.CtorDialog(app, "Card blocked.", ctor52, fin52)
+app._ctor_dlg, app._modal = d56, 1
+app.toggle_window()                                # гаряча клавіша під час вибору: вибір закрито
+app._modal = 0
+pump(50)
+assert not d56.winfo_exists()
+app._ctor_dlg = None
+app._back_on_show = False
+if app._hidden:
+    app.show_window()
+    pump(200)
+assert app.page == "folders"
+app.set_folder_first(False)
+app.select_category(cat52["id"])
+pump(50)
+
+# (d) система ______: приклади з запиту — «12345, 35463» найновіший, «32623» перед ним
+hist50("32623", "12345, 35463")
+u3 = app.preset.add_snippet(cat52["id"], "User is in ______, ______, ______.")
+u2 = app.preset.add_snippet(cat52["id"], "User is in ______, ______.")
+for u in (u3, u2):
+    app.preset.set_snippet_user_link(u["id"], False)
+    app.preset.set_snippet_plan(u["id"], {"mode": "seq", "seq": "num", "split": True})
+app.render()
+app.flush_render()
+app.copy_item(u3["id"])
+assert root.clipboard_get() == "User is in 12345, 35463, 32623.", root.clipboard_get()
+app.copy_item(u2["id"])
+assert root.clipboard_get() == "User is in 12345, 35463.", root.clipboard_get()
+# у меню тегів унизу — система ______
+sd52 = cm.SnippetDialog(app, "Редагування", "Hi ", cat52["id"])
+pump(50)
+tm52 = cm._tag_menu(sd52, app, sd52.insert_tag, sd52.new_tag, sd52.blank_system)
+tl52 = [tm52.entrycget(i, "label") for i in range(tm52.index("end") + 1) if tm52.type(i) != "separator"]
+assert tl52[-2].startswith("Вставити ______") and tl52[-1].startswith("Система ______"), tl52
+tm52.invoke(tm52.index("end") - 1)
+assert sd52.text.get("1.0", "end-1c") == "Hi ______"
+real_fp_run = cm.FillPlanDialog.run
+cm.FillPlanDialog.run = lambda self: {"mode": "queue", "queue": ["clip#2", "num"], "split": False}
+sd52.blank_system()
+cm.FillPlanDialog.run = real_fp_run
+assert sd52.plan_changed and sd52.fill_plan["queue"] == ["clip#2", "num"]
+assert "Система ______" in sd52.style_hint.cget("text")
+sd52.cancel()
+# вікно системи ______: номер значення, «по черзі», розбиття
+fd52 = cm.FillPlanDialog(app, {"mode": "queue", "queue": ["email#2", "num"], "split": True},
+                         sample="User is in ______, ______.", own=True)
+pump(80)
+assert fd52.plan() == {"mode": "queue", "queue": ["email#2", "num"], "split": True}, fd52.plan()
+assert fd52.rows[0][3].get() == "2-те" and fd52.rows[1][3].get() == "по черзі"
+fd52.mode.set("seq")
+fd52.seq_var.set(cm.FILL_SOURCES["num"])
+fd52.changed()
+assert fd52.plan() == {"mode": "seq", "seq": "num", "split": True}
+assert "12345, 35463." in fd52.preview.cget("text"), fd52.preview.cget("text")
+fd52.split.set(False)
+fd52.changed()
+assert fd52.plan()["split"] is False
+fd52.cancel()
+print("52 format copy closes formatting, back to folders after hide during ctor pick, ctor folders, ______ system "
+      "(N-th value, numbers, clipboard entries split into numbers) OK")
 
 # ---- 25. справжнє розгортання під віконним менеджером (лише якщо є openbox) -------------------------------------------------------------
 import shutil  # noqa: E402

@@ -1272,3 +1272,75 @@ class Round34Tests(unittest.TestCase):
         self.assertEqual(f("Cyrillic_em", 55, windows=False), "<<Paste>>")    # X11
         self.assertIsNone(f("v", 86, windows=True), "латиниця — стандартні прив'язки Tk")
         self.assertIsNone(f("Return", 13, windows=True))
+
+
+class Round35Tests(unittest.TestCase):
+    """Система ______: N-те значення, цифрові значення й записи буфера з розбиттям на числа; папки конструктів."""
+
+    HIST = ["12345, 35463", "32623", "Hello"]           # найновіший — першим
+
+    def test_examples_from_request(self):
+        from formats import fill_by_plan
+        seq = {"mode": "seq", "seq": "num", "split": True}
+        self.assertEqual(fill_by_plan("User is in ______, ______, ______.", self.HIST, seq)[0],
+                         "User is in 12345, 35463, 32623.")
+        self.assertEqual(fill_by_plan("User is in ______, ______.", self.HIST, seq)[0], "User is in 12345, 35463.")
+        clip = {"mode": "queue", "queue": ["clip"], "split": True}
+        self.assertEqual(fill_by_plan("User is in ______, ______.", self.HIST, clip)[0], "User is in 12345, 35463.",
+                         "один запис буфера з двома числами — у два ______ поспіль")
+        whole = {"mode": "seq", "seq": "num", "split": False}
+        self.assertEqual(fill_by_plan("User is in ______, ______.", self.HIST, whole)[0],
+                         "User is in 12345, 35463, 32623.", "без розбиття — запис цілком")
+
+    def test_indexed_items(self):
+        from formats import clean_fill_item, clean_fill_plan, fill_by_plan, fill_plan_label, split_fill_item
+        self.assertEqual(clean_fill_item("email#3"), "email#3")
+        self.assertEqual(clean_fill_item("cards#3"), "cards", "картки (усі) — без номера")
+        self.assertIsNone(clean_fill_item("bogus"))
+        self.assertEqual(split_fill_item("num#10"), ("num", 10))
+        hist = ["x@y.z", "1234", "a@b.c", "5678 9999"]
+        plan = {"mode": "queue", "queue": ["email#2", "card", "card", "clip#2", "email"]}
+        out, info = fill_by_plan("1 ______ 2 ______ 3 ______ 4 ______ 5 ______", hist, plan)
+        self.assertEqual(out, "1 a@b.c 2 1234 3 5678 4 1234 5 x@y.z")
+        self.assertEqual(info["missing"], [])
+        same = fill_by_plan("______ / ______", hist, {"mode": "same", "same": "num#2", "split": True})[0]
+        self.assertEqual(same, "5678 / 5678")
+        miss, info = fill_by_plan("______", hist, {"mode": "queue", "queue": ["email#9"]})
+        self.assertEqual((miss, info["missing"]), ("______", ["email"]))
+        self.assertIn("пошта №2", fill_plan_label(plan))
+        self.assertEqual(clean_fill_plan({"mode": "seq", "seq": "skip"}), None)
+        self.assertEqual(clean_fill_plan({"mode": "seq", "seq": "num#3", "split": True}),
+                         {"mode": "seq", "seq": "num", "split": True})
+
+    def test_ctor_folders(self):
+        from formats import clean_ctor, ctor_compose, ctor_from_clip, ctor_to_clip
+        raw = {"options": [{"text": "Base. A"},
+                           {"folder": True, "text": "Extra", "children": [{"text": "Note", "folder": True}]}]}
+        c = clean_ctor(raw)
+        self.assertTrue(c["options"][1]["folder"])
+        self.assertNotIn("folder", c["options"][1]["children"][0], "папка — лише на першому кроці")
+        moved = ctor_from_clip(ctor_to_clip(c, "Base."), "Other.")
+        self.assertEqual([n["text"] for n in moved["options"]], ["Other. A", "Extra"])
+        self.assertEqual(moved["options"][1]["children"][0]["text"], "Note", "вміст папки не змінюється")
+        self.assertEqual(ctor_compose("Base. Note", "Base. A", "Base."), "Base. Note A")
+        self.assertEqual(ctor_compose("Base.", "Note", ""), "Base. Note")
+
+    def test_store_keeps_new_plan(self):
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(), "r35.preset.json")
+        p = Preset(path)
+        cat = p.add_category("A")
+        sn = p.add_snippet(cat["id"], "User is in ______, ______.")
+        self.assertTrue(p.set_snippet_plan(sn["id"], {"mode": "seq", "seq": "clip", "split": True}))
+        p.update_snippet(sn["id"], "User is in ______, ______!", cat["id"])
+        self.assertEqual(Preset.open(path).find_snippet(sn["id"])[1]["fill_plan"],
+                         {"mode": "seq", "seq": "clip", "split": True})
+
+
+class Round35ComposeTests(unittest.TestCase):
+    def test_changed_stem_replaces(self):
+        from formats import ctor_compose
+        self.assertEqual(ctor_compose("Refund was done.", "Refund was NOT done because of fraud.", "Refund was done."),
+                         "Refund was NOT done because of fraud.")
+        self.assertEqual(ctor_compose("Refund was done. Note.", "Refund NOT done.", "Refund was done."),
+                         "Refund NOT done. Note.")

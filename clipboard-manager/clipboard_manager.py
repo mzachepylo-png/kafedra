@@ -44,7 +44,7 @@ from types import SimpleNamespace
 
 import customtkinter as ctk
 
-from formats import (APPENDERS, MAX_FILL_QUEUE, AUTO_HISTORY_FORMATS, FORMATTERS, MERGE_ACTIONS, append_result, apply_format,
+from formats import (APPENDERS, MAX_FILL_QUEUE, ctor_compose, clean_fill_item, split_fill_item, AUTO_HISTORY_FORMATS, FORMATTERS, MERGE_ACTIONS, append_result, apply_format,
                      SHAPES, USER_TAG, apply_merge, clean_count, shape_for_color, take, apply_user_link, clean_ctor, clean_v2, compose_phrases, ctor_count, ctor_label, ctor_display,
                      fill_email, infer_tag, render_tag, resolve_tags, tag_ref, fill_placeholders, format_actions,
                      has_user_placeholder, join_values, last_email, last_user_id, numbers_from_history, recent_numbers,
@@ -782,7 +782,35 @@ class _Dialog(ctk.CTkToplevel):
         self.result = None
         self.destroy()
 
+    def _cancel_jobs(self) -> None:
+        """Таймери (after) цього вікна та його віджетів (у т. ч. внутрішні таймери customtkinter) скасовуємо при
+        закритті. Інакше таймер спрацьовував уже після закриття, коли Tk віддав ім'я його обробника новому
+        віджету (той самий id у пам'яті), — і «натискав» випадковий пункт у списку щойно відкритого вікна."""
+        names: set = set()
+        stack = [self]
+        while stack:
+            w = stack.pop()
+            names.update(getattr(w, "_tclCommands", None) or ())
+            try:
+                stack.extend(w.winfo_children())
+            except tk.TclError:
+                pass
+        if not names:
+            return
+        try:
+            jobs = self.tk.splitlist(self.tk.call("after", "info"))
+        except tk.TclError:
+            return
+        for job in jobs:
+            try:
+                script = self.tk.splitlist(self.tk.call("after", "info", job))[0]
+                if str(script).split(" ", 1)[0] in names:
+                    self.tk.call("after", "cancel", job)
+            except (tk.TclError, IndexError):
+                pass
+
     def destroy(self) -> None:
+        self._cancel_jobs()
         try:                  # фокус — назад головному вікну ДО знищення: Tk падав (segfault) на focus_force після
             f = self.focus_get()          # закриття діалогу, що тримав фокус (вікна вибору тепер беруть фокус для клавіш)
             if f is not None and str(f).startswith(str(self)):
@@ -835,8 +863,10 @@ class SnippetDialog(_Dialog):
     папка, аппенди v.2 / конструктор. Результат: (текст, id папки, v2, ctor, style) або None."""
 
     def __init__(self, app: "App", title: str, text: str = "", category: str | None = None, v2: dict | None = None,
-                 ctor: dict | None = None, style: dict | None = None):
+                 ctor: dict | None = None, style: dict | None = None, fill_plan: dict | None = None):
         super().__init__(app, title, 680, 660)
+        self.fill_plan = clean_fill_plan(fill_plan)     # система ______ цього запису (None — як у загальних ⚙)
+        self.plan_changed = False
         self.v2 = copy.deepcopy(v2) if v2 else None
         self.ctor = copy.deepcopy(ctor) if ctor else None
         self.names = {c["name"]: c["id"] for c in app.preset.categories}
@@ -931,8 +961,22 @@ class SnippetDialog(_Dialog):
 
     def tag_popup(self) -> None:
         w = self.tag_btn
-        _tag_menu(self, self.app, self.insert_tag, self.new_tag).tk_popup(w.winfo_rootx(), w.winfo_rooty() +
-                                                                         w.winfo_height())
+        _tag_menu(self, self.app, self.insert_tag, self.new_tag, self.blank_system).tk_popup(
+            w.winfo_rootx(), w.winfo_rooty() + w.winfo_height())
+
+    def blank_system(self) -> None:
+        """Система ______ замість тегів: що підставляє кожен ______ цього запису."""
+        res = FillPlanDialog(self.app, self.fill_plan, sample=self.text.get("1.0", "end-1c"), own=True).run()
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
+        if res is None:
+            return
+        self.fill_plan = None if res == "inherit" else res
+        self.plan_changed = True
+        self.style_hint.configure(text="Система ______: " + (fill_plan_label(self.fill_plan) if self.fill_plan else
+                                                              "як у загальних налаштуваннях (⚙)"))
 
     def new_tag(self) -> None:
         tag = TagDialog(self.app, None).run()
@@ -1052,11 +1096,14 @@ class SnippetDialog(_Dialog):
                                 text=f"Конструкти… ({n})" if on and n else "Конструкти…")
 
     def edit_ctor(self) -> None:
-        res = CtorEditDialog(self.app, self.text.get("1.0", "end-1c"), self.ctor).run()
+        dlg = CtorEditDialog(self.app, self.text.get("1.0", "end-1c"), self.ctor, fill_plan=self.fill_plan)
+        res = dlg.run()
         try:
             self.grab_set()
         except tk.TclError:
             pass
+        if dlg.plan_changed:
+            self.fill_plan, self.plan_changed = dlg.fill_plan, True
         if res is not None:
             self.ctor = res or None
         self._sync_v2("none")
@@ -1420,8 +1467,9 @@ class V2Dialog(_Dialog):
         self.destroy()
 
 
-def _tag_menu(dlg, app: "App", insert, on_new) -> tk.Menu:
-    """Меню вставки тегу: {{user}} (користувачі з буфера), власні теги пресета, «Новий тег…»."""
+def _tag_menu(dlg, app: "App", insert, on_new, on_blanks=None) -> tk.Menu:
+    """Меню вставки тегу: {{user}} (користувачі з буфера), власні теги пресета, «Новий тег…»; унизу — система
+    «______» замість тегів (за замовчуванням — теги): вставити ______ і обрати, що підставляє кожен ______."""
     m = tk.Menu(dlg, tearoff=0, font=app.f.dlg)
 
     def counts(name: str, default: int) -> tk.Menu:
@@ -1447,6 +1495,11 @@ def _tag_menu(dlg, app: "App", insert, on_new) -> tk.Menu:
                       menu=counts(t["name"], t.get("count", 0)))
     m.add_separator()
     m.add_command(label="＋ Новий тег…", command=on_new)
+    if on_blanks is not None:
+        m.add_separator()
+        m.add_command(label="Вставити ______  (система ______ замість тегів)", command=lambda: insert("______"))
+        m.add_command(label="Система ______: що підставляє кожен ______ (акаунт, картка, пошта, число, запис "
+                            "буфера…)", command=on_blanks)
     return m
 
 
@@ -1543,8 +1596,10 @@ class CtorEditDialog(_Dialog):
     «{ } Тег» вставляє тег ({{user}} — користувачі з буфера, або власний). Результат: {"options": [...]} ({} — без
     конструкторів) або None (скасовано)."""
 
-    def __init__(self, app: "App", root_text: str, ctor: dict | None):
+    def __init__(self, app: "App", root_text: str, ctor: dict | None, fill_plan: dict | None = None):
         super().__init__(app, "Конструктор копіпасти", 1040, 760)
+        self.fill_plan = clean_fill_plan(fill_plan)
+        self.plan_changed = False
         self.root_text = (root_text or "").strip()
         self.root_opts: list[dict] = copy.deepcopy((ctor or {}).get("options", []))
         self.path: list[dict] = []
@@ -1564,8 +1619,10 @@ class CtorEditDialog(_Dialog):
         self.list.pack(fill="both", expand=True, padx=10, pady=4)
         bottom = ctk.CTkFrame(card, fg_color="transparent")
         bottom.pack(fill="x", padx=18, pady=(6, 16))
-        ctk.CTkButton(bottom, text="＋ Додати конструкт", width=190, height=40, corner_radius=12, fg_color=BTN2,
-                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg_bold, command=self.add).pack(side="left")
+        self.add_btn = ctk.CTkButton(bottom, text="＋ Додати конструкт", width=190, height=40, corner_radius=12,
+                                     fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg_bold,
+                                     command=self.add)
+        self.add_btn.pack(side="left")
         ctk.CTkButton(bottom, text="Теги…", width=96, height=40, corner_radius=12, fg_color=BTN2,
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.manage_tags
                       ).pack(side="left", padx=10)
@@ -1587,7 +1644,12 @@ class CtorEditDialog(_Dialog):
         self.rebuild()
 
     def parent_text(self) -> str:
+        if self.path and self.path[-1].get("folder"):
+            return ""                                # у папці — окремі шматки, без стовбура запису
         return (self.path[-1]["text"] if self.path else self.root_text).strip()
+
+    def in_folder(self) -> bool:
+        return any(n.get("folder") for n in self.path)
 
     def copy_variants(self) -> None:
         """Варіанти поточного рівня (разом із вкладеними продовженнями) → буфер обміну."""
@@ -1618,7 +1680,20 @@ class CtorEditDialog(_Dialog):
     def current(self) -> list[dict]:
         return self.path[-1].setdefault("children", []) if self.path else self.root_opts
 
-    def add(self) -> None:
+    def add(self, kind: str | None = None) -> None:
+        """«＋ Додати конструкт»: на першому кроці — вибір «Конструкт» чи «Папка» (папка — окремий артефакт:
+        її продовження дописуються до копіпасти, після чого вибір відкривається знову)."""
+        if kind is None and not self.path:
+            m = tk.Menu(self, tearoff=0, font=self.app.f.dlg)
+            m.add_command(label="Конструкт — продовження тексту", command=lambda: self.add("ctor"))
+            m.add_command(label="Папка — шлях з неї дописується, потім вибір знову", command=lambda: self.add("folder"))
+            w = self.add_btn
+            m.tk_popup(w.winfo_rootx(), w.winfo_rooty() - int(80 * self.app.scaling()))
+            return
+        if kind == "folder" and not self.path:
+            self.current().append({"id": uuid.uuid4().hex, "folder": True, "text": "Нова папка"})
+            self.rebuild(focus_last=True)
+            return
         base = self.parent_text()
         self.current().append({"id": uuid.uuid4().hex, "text": base + " " if base else ""})
         self.rebuild(focus_last=True)
@@ -1646,6 +1721,17 @@ class CtorEditDialog(_Dialog):
         if tag and insert is not None and tag.get("name"):
             insert(tag_ref(tag["name"]))
 
+    def blank_system(self) -> None:
+        """Система ______ замість тегів для цього запису (діє і на конструкти)."""
+        res = FillPlanDialog(self.app, self.fill_plan, sample=self.root_text, own=True).run()
+        self._regrab()
+        if res is None:
+            return
+        self.fill_plan = None if res == "inherit" else res
+        self.plan_changed = True
+        self.note.configure(text="Система ______: " + (fill_plan_label(self.fill_plan) if self.fill_plan else
+                                                        "як у загальних налаштуваннях (⚙)"), text_color=COPIED)
+
     def manage_tags(self) -> None:
         m = tk.Menu(self, tearoff=0, font=self.app.f.dlg)
         for t in self.app.preset.tags:
@@ -1662,11 +1748,18 @@ class CtorEditDialog(_Dialog):
             self.back_btn.pack(side="left", padx=(0, 10), before=self.crumb)
         else:
             self.back_btn.pack_forget()
-        parents = [self.root_text] + [n["text"] for n in self.path]
-        names = ["Стовбур"] + [clip(ctor_display(parents[i], n), 22) for i, n in enumerate(self.path)]
+        parents = [self.root_text] + ["" if n.get("folder") else n["text"] for n in self.path]
+        names = ["Стовбур"] + [("Папка «" + clip(n["text"], 18) + "»") if n.get("folder") else
+                               clip(ctor_display(parents[i], n), 22) for i, n in enumerate(self.path)]
         self.crumb.configure(text="  ›  ".join(names) + (f"   — крок {len(self.path) + 1}"))
         base = self.parent_text()
-        self.parent_lbl.configure(text=("Попередній текст: «" + clip(base, 300) + "»\n" if base else "") +
+        if self.path and self.path[-1].get("folder"):
+            self.parent_lbl.configure(text="Папка «" + clip(self.path[-1]["text"], 60) + "»: кожен конструкт тут — "
+                                      "окремий шматок (з власними продовженнями). Обраний шлях ДОПИСУЄТЬСЯ до "
+                                      "копіпасти через пробіл, і вибір відкривається знову — можна взяти іншу "
+                                      "папку чи конструкт або цю саму ще раз.")
+        else:
+            self.parent_lbl.configure(text=("Попередній текст: «" + clip(base, 300) + "»\n" if base else "") +
                                   "Кожен конструкт пишіть ПОВНІСТЮ (новий уже починається з попереднього тексту); "
                                   "у виборі буде видно лише нову частину — або те, що впишете в поле «У виборі» "
                                   "під текстом. «None» додається автоматично.")
@@ -1708,7 +1801,9 @@ class CtorEditDialog(_Dialog):
         lab = ctk.CTkEntry(row, height=32, corner_radius=9, border_width=1, border_color=PANEL_BORDER,
                            fg_color=INPUT, text_color=TEXT, font=app.f.body,
                            placeholder_text="У виборі: як показувати (порожньо — авто)")
-        lab.grid(row=2, column=0, columnspan=4, sticky="ew", padx=10, pady=(0, 6))
+        is_folder = bool(node.get("folder"))
+        if not is_folder:
+            lab.grid(row=2, column=0, columnspan=4, sticky="ew", padx=10, pady=(0, 6))
         if node.get("label"):
             lab.insert(0, node["label"])
 
@@ -1720,7 +1815,10 @@ class CtorEditDialog(_Dialog):
             else:
                 n.pop("label", None)
             t = n["text"].strip()
-            if not t:
+            if n.get("folder"):
+                h.configure(text=("Папка «" + clip(t, 60) + "» — у виборі плитка з цією назвою") if t else
+                            "Папка без назви не збережеться", text_color=muted)
+            elif not t:
                 h.configure(text="Порожній конструкт не збережеться", text_color=muted)
             elif own:
                 h.configure(text="У виборі (свій підпис): «" + clip(own, 80) + "»", text_color=muted)
@@ -1749,14 +1847,16 @@ class CtorEditDialog(_Dialog):
                       fg_color=own or BTN2, hover_color=blend(own, "#000000", 0.2) if own else BTN2_HOVER,
                       font=app.f.icon, command=lambda n=node: self.pick_color(n)
                       ).grid(row=3, column=0, sticky="w", padx=(10, 4), pady=(0, 6))
-        ctk.CTkButton(row, text=f"Продовження ▸ ({n_ch})", height=34, corner_radius=9, fg_color=ACCENT,
+        ctk.CTkButton(row, text=(f"Відкрити папку ▸ ({n_ch})" if is_folder else f"Продовження ▸ ({n_ch})"), height=34, corner_radius=9, fg_color=ACCENT,
                       hover_color=ACCENT_HOVER, font=app.f.body, command=lambda n=node: self.open_node(n)
                       ).grid(row=3, column=1, columnspan=3, sticky="ew", padx=(0, 10), pady=(0, 6))
         tag_btn = ctk.CTkButton(row, text="{ } Тег", width=80, height=34, corner_radius=9, fg_color=BTN2,
                                 hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body)
-        tag_btn.configure(command=lambda i=insert, w=tag_btn: _tag_menu(self, app, i, lambda: self.new_tag(i)).tk_popup(
-            w.winfo_rootx(), w.winfo_rooty() + w.winfo_height()))
-        tag_btn.grid(row=4, column=0, sticky="w", padx=(10, 2), pady=(0, 10))
+        tag_btn.configure(command=lambda i=insert, w=tag_btn: _tag_menu(
+            self, app, i, lambda: self.new_tag(i), self.blank_system).tk_popup(w.winfo_rootx(),
+                                                                                w.winfo_rooty() + w.winfo_height()))
+        if not is_folder:
+            tag_btn.grid(row=4, column=0, sticky="w", padx=(10, 2), pady=(0, 10))
         for col, (text, delta) in enumerate((("◀", -1), ("▶", 1)), start=1):     # порядок плиток: лівіше / правіше
             ctk.CTkButton(row, text=text, width=34, height=34, corner_radius=9, fg_color=BTN2, hover_color=BTN2_HOVER,
                           text_color=TEXT, font=app.f.body, command=lambda d=delta, n=node: self._move(n, d)
@@ -1809,7 +1909,11 @@ class CtorDialog(_Dialog):
         self.finalize = finalize               # текст → (готовий текст з тегами/користувачами, попередження або "")
         self.on_edit = on_edit
         self.root_text = root_text
-        self.stack: list[tuple[str, list[dict]]] = [(root_text, ctor["options"])]
+        # рівні вибору: (текст конструкту, його продовження, стовбур, назва папки або None). Побудоване — self.acc:
+        # стовбур запису + шматки, дописані з папок конструктів (після кожного шляху з папки вибір відкривається знову)
+        self.acc = root_text
+        self.pieces = 0
+        self.stack: list[tuple] = [(root_text, ctor["options"], root_text, None)]
         self.hl = 0
         self.rows: list[tuple[tk.Frame, tk.Label, tuple, tuple]] = []
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
@@ -1838,12 +1942,14 @@ class CtorDialog(_Dialog):
         ctk.CTkButton(bottom, text="Скасувати", width=104, height=42, corner_radius=12, fg_color=BTN2,
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel).pack(side="right")
         self.bind("<Escape>", lambda e: self.step_back())
-        self.bind("<BackSpace>", lambda e: self.back())
-        self.bind("<Left>", lambda e: self._hl(-1))                 # плитки: стрілки ходять по сітці
-        self.bind("<Right>", lambda e: self._hl(1))
-        self.bind("<Up>", lambda e: self._hl(-self.COLS))
-        self.bind("<Down>", lambda e: self._hl(self.COLS))
-        self.bind("<Return>", lambda e: self._activate(self.hl, hide=bool(e.state & ALT_MASK)))
+        # у редагованому тексті угорі (після папки) клавіші друкують, а не ходять по плитках
+        self.bind("<BackSpace>", lambda e: None if self._typing(e) else self.back())
+        self.bind("<Left>", lambda e: None if self._typing(e) else self._hl(-1))     # плитки: стрілки по сітці
+        self.bind("<Right>", lambda e: None if self._typing(e) else self._hl(1))
+        self.bind("<Up>", lambda e: None if self._typing(e) else self._hl(-self.COLS))
+        self.bind("<Down>", lambda e: None if self._typing(e) else self._hl(self.COLS))
+        self.bind("<Return>", lambda e: None if self._typing(e) and not e.state & ALT_MASK else
+                  self._activate(self.hl, hide=bool(e.state & ALT_MASK)))
         self.bind("<KP_Enter>", lambda e: self._activate(self.hl, hide=bool(e.state & ALT_MASK)))
         self.bind("<Key>", self._digit)
         # як у головному вікні: Alt+W/S/D — по плитках, Alt+A — крок назад (з першого кроку — закрити вікно),
@@ -1869,7 +1975,12 @@ class CtorDialog(_Dialog):
             return None
         return "break"
 
+    def _typing(self, e) -> bool:
+        return getattr(e, "widget", None) is self.preview._textbox
+
     def _space(self, e):
+        if self._typing(e) and not e.state & ALT_MASK:
+            return None
         if e.state & ALT_MASK:
             self.alt_space()
         else:
@@ -1887,10 +1998,36 @@ class CtorDialog(_Dialog):
             self.cancel()
 
     def current_text(self) -> str:
-        return self.stack[-1][0]
+        self._sync_acc()
+        text, _opts, stem, _folder = self.stack[-1]
+        return ctor_compose(self.acc, text, stem)
 
     def options(self) -> list[dict]:
         return self.stack[-1][1]
+
+    def editable(self) -> bool:
+        """Після шляху з папки (на першому кроці) побудований текст угорі можна редагувати."""
+        return self.pieces > 0 and len(self.stack) == 1
+
+    def _sync_acc(self) -> None:
+        if self.editable() and str(self.preview.cget("state")) == "normal":
+            self.acc = self.preview.get("1.0", "end-1c")
+
+    def _in_folder(self) -> bool:
+        return any(f is not None for _t, _o, _s, f in self.stack)
+
+    def _leaf(self, node: dict) -> str:
+        """Готовий текст, якщо обрати конструкт ``node`` на поточному рівні."""
+        self._sync_acc()
+        return ctor_compose(self.acc, node.get("text", ""), self.stack[-1][2])
+
+    def _piece_done(self, text: str) -> None:
+        """Шлях у папці пройдено: шматок дописано, вибір знову з першого кроку (там і та сама папка ще раз)."""
+        self.acc = text
+        self.pieces += 1
+        root = self.stack[0]
+        self.stack = [root]
+        self.render_level()
 
     def render_level(self) -> None:
         for w in self.list.winfo_children():
@@ -1898,20 +2035,36 @@ class CtorDialog(_Dialog):
         self.rows = []
         depth = len(self.stack) - 1
         self.back_btn.configure(state="normal" if depth else "disabled")
-        self.level.configure(text="Оберіть продовження:" if not depth else f"Крок {depth + 1} — оберіть продовження:")
+        folder = self.stack[-1][3]
+        if folder is not None:
+            self.level.configure(text=f"Папка «{clip(folder, 40)}» — оберіть, що дописати (після цього вибір "
+                                      f"відкриється знову):")
+        elif self.editable():
+            self.level.configure(text="Дописано. Текст угорі можна редагувати; оберіть ще конструкт чи папку — "
+                                      "або None, щоб скопіювати:")
+        else:
+            self.level.configure(text="Оберіть продовження:" if not depth else
+                                 f"Крок {depth + 1} — оберіть продовження:")
         base = self.current_text()
+        stem_text = self.stack[-1][0]
         for c in range(self.COLS):
             self.list.grid_columnconfigure(c, weight=1, uniform="tile")
         for i, node in enumerate(self.options()):              # лише текст продовження — без номерів і значків
             more = bool(node.get("children"))
             color = node.get("color")
-            self._option(i, ctor_display(base, node), color or (CTOR_DEFAULT if more else CTOR_LEAF))
+            label = (node.get("label") or node.get("text", "")).strip() if node.get("folder") else \
+                ctor_display(stem_text, node)
+            self._option(i, label, color or (CTOR_DEFAULT if more or node.get("folder") else CTOR_LEAF))
         self._option(len(self.options()), "None — залишити як є і скопіювати", None)
         self.hl = 0
         self._paint()
-        text, warn = self.finalize(base)
         self.preview.configure(state="normal")
         self.preview.delete("1.0", "end")
+        if self.editable():                         # сирий текст (______ і теги заповняться під час копіювання)
+            self.preview.insert("1.0", base)
+            self.warn.configure(text="")
+            return
+        text, warn = self.finalize(base)
         self.preview.insert("1.0", text)
         self.preview.configure(state="disabled")
         self.warn.configure(text=warn or "")
@@ -1972,6 +2125,8 @@ class CtorDialog(_Dialog):
         return "break"
 
     def _digit(self, e) -> None:
+        if self._typing(e):
+            return
         if e.char and e.char.isdigit():
             n = int(e.char)
             self._activate(len(self.options()) if n == 0 else n - 1)
@@ -1986,20 +2141,32 @@ class CtorDialog(_Dialog):
         if not 0 <= i < len(opts):
             return
         node = opts[i]
+        if node.get("folder"):                     # папка: її продовження — шматки, що дописуються
+            if node.get("children"):
+                self._sync_acc()
+                self.stack.append(("", node["children"], "", node.get("label") or node["text"]))
+                self.render_level()
+            return
+        stem = self.stack[-1][2]
         if node.get("children"):
-            self.stack.append((node["text"], node["children"]))
+            self._sync_acc()
+            self.stack.append((node["text"], node["children"], stem, self.stack[-1][3]))
             self.render_level()
-        elif not enter_only:
-            self.finish(node["text"], hide)
+        elif enter_only:
+            return
+        elif self._in_folder():
+            self._piece_done(self._leaf(node))
+        else:
+            self.finish(self._leaf(node), hide)
 
     def _right_copy(self, i: int) -> None:
         """Правий клік по плитці: скопіювати й згорнути програму. Плитка з продовженнями — текст ДО неї включно
         (без вибору далі), «нічого» — те, що вже побудовано."""
         opts = self.options()
-        if i == len(opts):
+        if i == len(opts) or (0 <= i < len(opts) and opts[i].get("folder")):
             self.finish(self.current_text(), True)
         elif 0 <= i < len(opts):
-            self.finish(opts[i]["text"], True)
+            self.finish(self._leaf(opts[i]), True)
 
     def back(self) -> None:
         if len(self.stack) > 1:
@@ -2016,7 +2183,7 @@ class CtorDialog(_Dialog):
             if new is not None:
                 self.cancel()
             return
-        self.stack = [(self.root_text, new["options"])]
+        self.stack = [(self.root_text, new["options"], self.root_text, None)]
         self.render_level()
 
     def finish(self, text: str, hide: bool = False) -> None:
@@ -2130,18 +2297,23 @@ class ColorsDialog(_Dialog):
 
 
 class FillPlanDialog(_Dialog):
-    """Підстановка замість «______»: як в опціях (галочки) / черга (1-й ______ — картки, 2-й — email…) /
-    одне для всіх (в кожен ______ — те саме). Для запису ще «як у загальних (⚙)». Результат: план | "inherit" | None."""
+    """Система «______» (замість тегів): що підставляє КОЖЕН ______ — акаунт користувача, картку, пошту, цифрове
+    значення чи запис буфера обміну, наступне по черзі або саме N-те (1 — останнє). Режими: як в опціях (галочки) /
+    черга (1-й ______ — картки, 2-й — email…) / одне для всіх / усі ______ по черзі з одного джерела. Галочка
+    «розбивати на числа»: запис буфера «12345, 35463» — це два значення для двох ______ поспіль.
+    Для запису ще «як у загальних (⚙)». Результат: план | "inherit" | None."""
 
     MODES = (("inherit", "Як у загальних налаштуваннях (⚙)"), ("auto", "Як в опціях запису (галочки email / картки)"),
-             ("queue", "Черга: кожен ______ — своє"), ("same", "Одне для всіх: в усі ______ — те саме"))
+             ("queue", "Черга: кожен ______ — своє"), ("same", "Одне для всіх: в усі ______ — те саме"),
+             ("seq", "Усі ______ по черзі з одного джерела"))
+    NTH = ["по черзі"] + ["останнє (1-ше)"] + [f"{n}-те" for n in (2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 50)]
 
     def __init__(self, app: "App", plan, sample: str = "", own: bool = False):
-        super().__init__(app, "Підстановка замість ______", 620, 700)
+        super().__init__(app, "Підстановка замість ______", 700, 780)
         self.sample = sample if has_user_placeholder(sample or "") else "1) ______\n2) ______\n3) ______"
         plan = clean_fill_plan(plan)
         start = "inherit" if own and plan is None else (plan or {"mode": "auto"})["mode"]
-        self.names = {k: v for k, v in FILL_SOURCES.items()}
+        self.names = dict(FILL_SOURCES)
         self.by_name = {v: k for k, v in self.names.items()}
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
         card.pack(fill="both", expand=True, padx=14, pady=14)
@@ -2154,25 +2326,36 @@ class FillPlanDialog(_Dialog):
             ctk.CTkRadioButton(card, text=label, value=key, variable=self.mode, font=app.f.dlg, text_color=TEXT,
                                fg_color=ACCENT, hover_color=ACCENT_HOVER, command=self.changed
                                ).pack(fill="x", padx=26, pady=3)
-        self.slot = ctk.CTkFrame(card, fg_color="transparent")       # місце під чергу / «одне для всіх»
+        split0 = (plan or {}).get("split", bool(app.settings["split_numbers"]))
+        self.split = tk.BooleanVar(value=split0)
+        self.split_cb = ctk.CTkCheckBox(card, text="Розбивати записи буфера на числа («12345, 35463» → 12345 і 35463 "
+                                                   "у два ______)", variable=self.split, command=self.changed,
+                                        font=app.f.body, text_color=TEXT, checkbox_width=22, checkbox_height=22,
+                                        corner_radius=6, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER)
+        self.split_cb.pack(fill="x", padx=26, pady=(8, 0))
+        self.slot = ctk.CTkFrame(card, fg_color="transparent")       # місце під чергу / «одне для всіх» / «по черзі»
         self.slot.pack(fill="x", padx=22, pady=(8, 0))
         self.queue_box = ctk.CTkFrame(self.slot, fg_color="transparent")
-        self.queue_rows = ctk.CTkScrollableFrame(self.queue_box, fg_color="transparent", height=170)
+        self.queue_rows = ctk.CTkScrollableFrame(self.queue_box, fg_color="transparent", height=180)
         self.queue_rows.pack(fill="x")
         self.add_btn = ctk.CTkButton(self.queue_box, text="＋ Додати ще один ______", height=32, corner_radius=10,
                                      fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body,
-                                     command=lambda: self.add_row("email"))
+                                     command=lambda: self.add_row("num"))
         self.add_btn.pack(anchor="w", padx=4, pady=(6, 0))
         self.same_box = ctk.CTkFrame(self.slot, fg_color="transparent")
         ctk.CTkLabel(self.same_box, text="В усі ______:", text_color=TEXT, font=app.f.dlg).pack(side="left")
-        self.same_var = tk.StringVar(value=self.names[(plan or {}).get("same", "email")])
-        ctk.CTkOptionMenu(self.same_box, values=list(self.names.values()), variable=self.same_var, width=300,
-                          font=app.f.body, fg_color=BTN2, button_color=BTN2_HOVER, text_color=TEXT,
-                          command=lambda _v: self.changed()).pack(side="left", padx=10)
+        s_src, s_n = split_fill_item((plan or {}).get("same", "email"))
+        self.same_var, self.same_nth = self._pickers(self.same_box, s_src, s_n)
+        self.seq_box = ctk.CTkFrame(self.slot, fg_color="transparent")
+        ctk.CTkLabel(self.seq_box, text="Усі ______ по черзі:", text_color=TEXT, font=app.f.dlg).pack(side="left")
+        self.seq_var = tk.StringVar(value=self.names.get((plan or {}).get("seq", "num"), self.names["num"]))
+        ctk.CTkOptionMenu(self.seq_box, values=[v for k, v in self.names.items() if k != "skip"],
+                          variable=self.seq_var, width=300, font=app.f.body, fg_color=BTN2, button_color=BTN2_HOVER,
+                          text_color=TEXT, command=lambda _v: self.changed()).pack(side="left", padx=10)
         ctk.CTkLabel(card, text="Попередній перегляд (з поточної історії):", anchor="w", text_color=MUTED,
                      font=app.f.body).pack(fill="x", padx=22, pady=(10, 2))
         self.preview = ctk.CTkLabel(card, text="", anchor="nw", justify="left", text_color=TEXT, font=app.f.body,
-                                    wraplength=540, fg_color=BG, corner_radius=10)
+                                    wraplength=620, fg_color=BG, corner_radius=10)
         self.preview.pack(fill="both", expand=True, padx=22)
         bottom = ctk.CTkFrame(card, fg_color="transparent")
         bottom.pack(fill="x", side="bottom", padx=18, pady=(10, 16))
@@ -2182,22 +2365,52 @@ class FillPlanDialog(_Dialog):
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel
                       ).pack(side="right", padx=10)
         self.rows: list[tuple] = []
-        for src in (plan or {}).get("queue") or ["cards", "email"]:
-            self.add_row(src)
+        for item in (plan or {}).get("queue") or ["card", "email"]:
+            self.add_row(item)
         self.changed()
 
-    def add_row(self, src: str) -> None:
-        if len(self.rows) >= MAX_FILL_QUEUE:
-            return
-        row = ctk.CTkFrame(self.queue_rows, fg_color="transparent")
-        row.pack(fill="x", pady=2)
-        lab = ctk.CTkLabel(row, text="", width=90, anchor="w", text_color=TEXT, font=self.app.f.dlg)
-        lab.pack(side="left")
+    def _pickers(self, parent, src: str, nth: int):
+        """Два списки: джерело і яке саме значення (по черзі / останнє / N-те)."""
         var = tk.StringVar(value=self.names.get(src, self.names["email"]))
-        ctk.CTkOptionMenu(row, values=list(self.names.values()), variable=var, width=300, font=self.app.f.body,
+        ctk.CTkOptionMenu(parent, values=list(self.names.values()), variable=var, width=260, font=self.app.f.body,
                           fg_color=BTN2, button_color=BTN2_HOVER, text_color=TEXT,
                           command=lambda _v: self.changed()).pack(side="left", padx=6)
-        entry = (row, lab, var)
+        nvar = tk.StringVar(value=self._nth_label(nth))
+        ctk.CTkOptionMenu(parent, values=self.NTH, variable=nvar, width=150, font=self.app.f.body,
+                          fg_color=BTN2, button_color=BTN2_HOVER, text_color=TEXT,
+                          command=lambda _v: self.changed()).pack(side="left", padx=(0, 6))
+        return var, nvar
+
+    def _nth_label(self, n: int) -> str:
+        if n <= 0:
+            return self.NTH[0]
+        if n == 1:
+            return self.NTH[1]
+        lab = f"{n}-те"
+        return lab if lab in self.NTH else self.NTH[0]
+
+    @staticmethod
+    def _nth_value(label: str) -> int:
+        if label.startswith("останнє"):
+            return 1
+        head = label.split("-")[0]
+        return int(head) if head.isdigit() else 0
+
+    def _item(self, var, nvar) -> str:
+        src = self.by_name[var.get()]
+        n = self._nth_value(nvar.get())
+        return clean_fill_item(f"{src}#{n}" if n else src) or src
+
+    def add_row(self, item: str) -> None:
+        if len(self.rows) >= MAX_FILL_QUEUE:
+            return
+        src, n = split_fill_item(clean_fill_item(item) or "email")
+        row = ctk.CTkFrame(self.queue_rows, fg_color="transparent")
+        row.pack(fill="x", pady=2)
+        lab = ctk.CTkLabel(row, text="", width=80, anchor="w", text_color=TEXT, font=self.app.f.dlg)
+        lab.pack(side="left")
+        var, nvar = self._pickers(row, src, n)
+        entry = (row, lab, var, nvar)
         ctk.CTkButton(row, text="✕", width=34, height=30, corner_radius=9, fg_color=BTN2, hover_color=BTN2_HOVER,
                       text_color=TEXT, font=self.app.f.body, command=lambda: self.remove_row(entry)
                       ).pack(side="left")
@@ -2215,23 +2428,27 @@ class FillPlanDialog(_Dialog):
         mode = self.mode.get()
         if mode == "inherit":
             return "inherit"
+        if mode == "auto":
+            return {"mode": "auto"}
         if mode == "queue":
-            return clean_fill_plan({"mode": "queue", "queue": [self.by_name[v.get()] for _r, _l, v in self.rows]}) \
-                or {"mode": "auto"}
-        if mode == "same":
-            return {"mode": "same", "same": self.by_name[self.same_var.get()]}
-        return {"mode": "auto"}
+            raw = {"mode": "queue", "queue": [self._item(v, nv) for _r, _l, v, nv in self.rows]}
+        elif mode == "same":
+            raw = {"mode": "same", "same": self._item(self.same_var, self.same_nth)}
+        else:
+            raw = {"mode": "seq", "seq": self.by_name[self.seq_var.get()]}
+        raw["split"] = bool(self.split.get())
+        return clean_fill_plan(raw) or {"mode": "auto"}
 
     def changed(self) -> None:
         mode = self.mode.get()
-        for i, (_r, lab, _v) in enumerate(self.rows, 1):
+        for i, (_r, lab, _v, _n) in enumerate(self.rows, 1):
             lab.configure(text=f"{i}-й ______")
-        self.queue_box.pack_forget()
-        self.same_box.pack_forget()
-        if mode == "queue":
-            self.queue_box.pack(fill="x")
-        elif mode == "same":
-            self.same_box.pack(fill="x")
+        for box in (self.queue_box, self.same_box, self.seq_box):
+            box.pack_forget()
+        box = {"queue": self.queue_box, "same": self.same_box, "seq": self.seq_box}.get(mode)
+        if box is not None:
+            box.pack(fill="x")
+        self.split_cb.configure(state="normal" if mode in ("queue", "same", "seq") else "disabled")
         plan = self.plan()
         eff = clean_fill_plan(self.app.settings["fill_plan"]) if plan == "inherit" else plan
         try:
@@ -2244,7 +2461,7 @@ class FillPlanDialog(_Dialog):
                 out += "\n\n⚠ В історії бракує: " + ", ".join(FILL_SOURCES[m].split(" {")[0] for m in info["missing"])
         else:
             out = "Як в опціях запису: користувач / email / картки — за галочками в «⋯» запису."
-        self.preview.configure(text=clip(out, 600))
+        self.preview.configure(text=clip(out, 700))
 
     def ok(self) -> None:
         self.result = self.plan()
@@ -3630,6 +3847,8 @@ class App:
         self.shown: list[dict] = []
         self.limit = PAGE
         self._modal = 0
+        self._ctor_dlg = None                  # відкрите вікно вибору конструкта
+        self._back_on_show = False             # згорнули під час вибору конструкта → при показі назад до папок
         self._hidden = False                # вікно сховане (withdraw): малюємо у фоні, показ лишається миттєвим
         self._dirty = False                 # дані змінились, поки вікно було сховане
         self._dirty_top = False
@@ -3743,6 +3962,9 @@ class App:
         root.bindtags(("CMRoot",) + root.bindtags())
         root.bind_class("CMRoot", "<Configure>", self._on_root_configure)
         root.bind_class("CMRoot", "<Map>", self._on_first_map)
+        # програму згорнули, поки відкритий вибір конструкта, — при наступному розгортанні назад до папок
+        root.bind_class("CMRoot", "<Unmap>", self._on_root_unmap, add="+")
+        root.bind_class("CMRoot", "<Map>", self._on_root_map_back, add="+")
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         _mark("ui_built")
         root.update_idletasks()             # розкладка під ХОВАНИМ вікном: висоти полотен відомі до першого малювання
@@ -5551,12 +5773,20 @@ class App:
         self._finish_pick("✓ Скопійовано: " + clip(out, 60), self._after_format_pick)
 
     def _after_format_pick(self, src: str = "format") -> None:
-        """Після копіювання чистимо лише те джерело, з якого копіювали (поле формату або швидкі фрази)."""
+        """Після копіювання чистимо лише те джерело, з якого копіювали (поле формату або швидкі фрази). Скопійовано
+        з форматування — воно закривається, а швидкі фрази розгортаються назад."""
         self._set_armed(False)
         if src == "refund":
             self._clear_refunds()
-        else:
-            self._clear_format_input()
+            return
+        self._clear_format_input()
+        if self.sel_format is not None:
+            self._collapse_format()
+            try:
+                self.right.update_idletasks()
+            except tk.TclError:
+                pass
+            self._fit_format_box()
 
     # -- режим Append: допис результату форматування до вибраного запису -----------------------------
     def arm_append(self, which: int = 1) -> None:
@@ -7442,8 +7672,15 @@ class App:
             out = self._fill_snippet(out, link_on, warn=False, tags=False, count=item.get("user_count", 0), flags=item)
             warn = ("У буфері немає номерів для: " + ", ".join(tag_ref(m) for m in missing)) if missing else ""
             return out, warn
-        res = CtorDialog(self, item["text"], item["ctor"], finalize,
-                         on_edit=lambda: self._edit_ctor_inline(item["id"])).run()
+        dlg = self._ctor_dlg = CtorDialog(self, item["text"], item["ctor"], finalize,
+                                          on_edit=lambda: self._edit_ctor_inline(item["id"]))
+        try:
+            res = dlg.run()
+        finally:
+            self._ctor_dlg = None
+        if res is None and self._back_on_show and self.folder_first and not self._hidden:
+            self._back_on_show = False
+            self.back_to_folders()
         if not res or not res["text"].strip():
             return
         self.copy_to_clipboard(res["text"], self._styled_html(item, res["text"]))
@@ -7459,7 +7696,10 @@ class App:
         found = self.preset.find_snippet(item_id)
         if not found:
             return None
-        res = CtorEditDialog(self, found[1]["text"], found[1].get("ctor")).run()
+        dlg = CtorEditDialog(self, found[1]["text"], found[1].get("ctor"), fill_plan=found[1].get("fill_plan"))
+        res = dlg.run()
+        if dlg.plan_changed:
+            self.preset.set_snippet_plan(item_id, dlg.fill_plan)
         if res is None:
             return None
         self.preset.update_snippet(item_id, found[1]["text"], found[0]["id"], ctor=res or None)
@@ -7472,7 +7712,10 @@ class App:
         if not found:
             return
         cat, snip = found
-        res = CtorEditDialog(self, snip["text"], snip.get("ctor")).run()
+        dlg = CtorEditDialog(self, snip["text"], snip.get("ctor"), fill_plan=snip.get("fill_plan"))
+        res = dlg.run()
+        if dlg.plan_changed and self.preset.set_snippet_plan(item_id, dlg.fill_plan):
+            self.render()
         if res is None:
             return
         v2 = None if res else "keep"
@@ -7805,12 +8048,15 @@ class App:
             return
         cat = self.view if self.preset.category(self.view) else (
             self._last_cat if self.preset.category(self._last_cat) else self.preset.categories[0]["id"])
-        result = SnippetDialog(self, "Новий запис", "", cat).run()
+        dlg = SnippetDialog(self, "Новий запис", "", cat)
+        result = dlg.run()
         if not result:
             return
         text, cat_id, *rest = result
         snip = self.preset.add_snippet(cat_id, text, rest[0] if rest else None, rest[1] if len(rest) > 1 else None,
                                        rest[2] if len(rest) > 2 else None)
+        if snip and getattr(dlg, "plan_changed", False):
+            self.preset.set_snippet_plan(snip["id"], dlg.fill_plan)
         if snip:
             self.view, self._last_cat, self.sel_id = cat_id, cat_id, snip["id"]
             if self._query():
@@ -7825,8 +8071,11 @@ class App:
         found = self.preset.find_snippet(item_id)
         if not found:
             return
-        result = SnippetDialog(self, "Редагування", found[1]["text"], found[0]["id"], found[1].get("v2"),
-                               found[1].get("ctor"), found[1].get("style")).run()
+        dlg = SnippetDialog(self, "Редагування", found[1]["text"], found[0]["id"], found[1].get("v2"),
+                            found[1].get("ctor"), found[1].get("style"), fill_plan=found[1].get("fill_plan"))
+        result = dlg.run()
+        if result and getattr(dlg, "plan_changed", False):
+            self.preset.set_snippet_plan(item_id, dlg.fill_plan)
         if result and self.preset.update_snippet(item_id, result[0], result[1], result[2] if len(result) > 2 else "keep",
                                                  result[3] if len(result) > 3 else "keep",
                                                  result[4] if len(result) > 4 else "keep"):
@@ -8279,6 +8528,10 @@ class App:
             m.add_command(f"В усі ______ — {name.split(' {')[0].lower()}",
                           lambda src=src: self.set_global_plan({"mode": "same", "same": src}),
                           checked=plan["mode"] == "same" and plan.get("same") == src)
+        for src in ("num", "clip"):
+            m.add_command(f"Усі ______ по черзі — {FILL_SOURCES[src].lower()} (останні значення)",
+                          lambda src=src: self.set_global_plan({"mode": "seq", "seq": src}),
+                          checked=plan["mode"] == "seq" and plan.get("seq") == src)
         m.add_command("Черга: 1-й ______ — …, 2-й — …" + ("  ✓ " + fill_plan_label(plan) if plan["mode"] == "queue"
                                                          else "…"), self.on_global_plan,
                       checked=plan["mode"] == "queue")
@@ -8496,6 +8749,7 @@ class App:
         """Показ — це розгортання (якщо ввімкнено) + deiconify: усе вже підготовлено при хованні
         (див. _reset_when_hidden), тож жодної перебудови карток тут немає."""
         self._hidden = False
+        self._back_on_show = False
         self.close_popups()
         if self.nav_zone == "right":
             self._nav_leave_right()
@@ -8637,7 +8891,44 @@ class App:
             self.sel_id, self.limit = None, PAGE
             self._defer(True)
 
+    def _ctor_open(self) -> bool:
+        try:
+            return self._ctor_dlg is not None and bool(self._ctor_dlg.winfo_exists())
+        except tk.TclError:
+            return False
+
+    def _abort_ctor_pick(self) -> None:
+        """Програму згорнули під час вибору конструкта: вибір скасовується, а наступне розгортання веде до папок."""
+        if self._ctor_open():
+            self._back_on_show = True
+            try:
+                self._ctor_dlg.cancel()
+            except tk.TclError:
+                pass
+
+    def _on_root_unmap(self, e=None) -> None:
+        if getattr(e, "widget", self.root) is not self.root or not self._ctor_open():
+            return
+        try:
+            iconic = self.root.state() in ("iconic", "withdrawn")
+        except tk.TclError:
+            return
+        if iconic:
+            self.root.after_idle(self._abort_ctor_pick)
+
+    def _on_root_map_back(self, e=None) -> None:
+        if getattr(e, "widget", self.root) is not self.root or not self._back_on_show:
+            return
+        self._back_on_show = False
+        if self.folder_first and self.page != "folders":
+            self.root.after_idle(self.back_to_folders)
+
     def toggle_window(self) -> None:
+        if self._modal and self._ctor_open() and self._modal == 1:
+            # гаряча клавіша під час вибору конструкта: вибір закривається, далі — звичайне показ/ховання
+            self._abort_ctor_pick()
+            self.root.after_idle(self.toggle_window)
+            return
         if self._modal:
             return
         now = time.monotonic()

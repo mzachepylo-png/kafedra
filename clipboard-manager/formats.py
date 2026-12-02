@@ -501,81 +501,179 @@ def fill_from_history(text: str, history_texts, *, users: bool = False, count: i
 #         {"mode": "queue", "queue": ["cards", "email", "user"]} — 1-й ______ картки, 2-й email, 3-й користувач…;
 #         {"mode": "same", "same": "email"} — у КОЖЕН ______ одне й те саме значення.
 # --------------------------------------------------------------------------- #
-FILL_SOURCES = {"user": "Користувач {LINK:USER:…:E}", "email": "Email", "cards": "Картки (4 цифри)",
+FILL_SOURCES = {"user": "Акаунт користувача {LINK:USER:…:E}", "email": "Пошта (email)", "card": "Картка (одна, 4 цифри)",
+                "cards": "Картки (усі останні, 4 цифри)", "num": "Цифрове значення", "clip": "Запис буфера обміну",
                 "skip": "Нічого — лишити ______"}
-FILL_MODES = ("auto", "queue", "same")
+FILL_INDEXED = ("user", "email", "card", "num", "clip")     # джерела, де можна обрати «N-те значення»
+FILL_MODES = ("auto", "queue", "same", "seq")
 MAX_FILL_QUEUE = 12
+MAX_FILL_NTH = 50
+_FILL_ITEM = re.compile(r"^(%s)(?:#([0-9]{1,2}))?$" % "|".join(FILL_SOURCES))
+
+
+def clean_fill_item(raw) -> str | None:
+    """Елемент черги: «джерело» (наступне значення по черзі) або «джерело#N» (саме N-те значення, 1 — останнє)."""
+    m = _FILL_ITEM.match(raw) if isinstance(raw, str) else None
+    if not m:
+        return None
+    src, n = m.group(1), m.group(2)
+    if n is None or src not in FILL_INDEXED:
+        return src
+    n = int(n)
+    return f"{src}#{n}" if 1 <= n <= MAX_FILL_NTH else src
+
+
+def split_fill_item(item: str) -> tuple[str, int]:
+    """«email#3» → ("email", 3); «email» → ("email", 0) — 0 означає «наступне по черзі»."""
+    src, _, n = item.partition("#")
+    return src, int(n) if n else 0
+
+
+def fill_item_label(item: str) -> str:
+    src, n = split_fill_item(item)
+    name = FILL_SOURCES[src].split(" {")[0].split(" (")[0].lower()
+    return f"{name} №{n}" if n else name
 
 
 def clean_fill_plan(raw) -> dict | None:
-    """Нормалізований план або None (немає / невалідний)."""
+    """Нормалізований план або None (немає / невалідний). Режими: auto (галочки запису), queue (кожен ______ — своє
+    джерело), same (в усі ______ — те саме), seq (усі ______ по черзі з одного джерела). "split" — розбивати записи
+    буфера на числа («12345, 35463» → 12345 і 35463); немає — як у загальних налаштуваннях."""
     if not isinstance(raw, dict) or raw.get("mode") not in FILL_MODES:
         return None
+    out: dict
     if raw["mode"] == "queue":
-        q = [x for x in raw.get("queue") if x in FILL_SOURCES][:MAX_FILL_QUEUE] \
+        q = [x for x in (clean_fill_item(i) for i in raw.get("queue")) if x][:MAX_FILL_QUEUE] \
             if isinstance(raw.get("queue"), list) else []
-        return {"mode": "queue", "queue": q} if q else None
-    if raw["mode"] == "same":
-        return {"mode": "same", "same": raw["same"]} if raw.get("same") in FILL_SOURCES else None
-    return {"mode": "auto"}
+        if not q:
+            return None
+        out = {"mode": "queue", "queue": q}
+    elif raw["mode"] == "same":
+        item = clean_fill_item(raw.get("same"))
+        if not item:
+            return None
+        out = {"mode": "same", "same": item}
+    elif raw["mode"] == "seq":
+        item = clean_fill_item(raw.get("seq"))
+        if not item or item == "skip":
+            return None
+        out = {"mode": "seq", "seq": split_fill_item(item)[0]}
+    else:
+        return {"mode": "auto"}
+    if isinstance(raw.get("split"), bool):
+        out["split"] = raw["split"]
+    return out
 
 
 def fill_plan_label(plan) -> str:
     plan = clean_fill_plan(plan) or {"mode": "auto"}
+    tail = {True: ", з розбиттям на числа", False: ", без розбиття"}.get(plan.get("split"), "")
     if plan["mode"] == "queue":
-        return "черга: " + " → ".join(FILL_SOURCES[x].split(" {")[0].split(" (")[0].lower() for x in plan["queue"])
+        return "черга: " + " → ".join(fill_item_label(x) for x in plan["queue"]) + tail
     if plan["mode"] == "same":
-        return "в усі ______: " + FILL_SOURCES[plan["same"]].split(" {")[0].split(" (")[0].lower()
+        return "в усі ______: " + fill_item_label(plan["same"]) + tail
+    if plan["mode"] == "seq":
+        return "усі ______ по черзі: " + fill_item_label(plan["seq"]) + tail
     return "як в опціях (галочки)"
 
 
+def _fill_units(src: str, texts: list, split: bool) -> list[list[str]]:
+    """Значення джерела від найновішого. Кожна «одиниця» — список значень: зазвичай одне; запис буфера з кількома
+    числами при розбитті дає кілька — вони йдуть у кілька ______ поспіль («12345, 35463» → ______, ______)."""
+    if src == "user":
+        return [[user_link(u)] for u in user_ids_from_history(texts, limit=MAX_FILL_NTH, split=split)]
+    if src == "email":
+        return [[e] for e in recent_emails(texts, limit=MAX_FILL_NTH)]
+    if src == "cards":
+        nums = card_numbers_from_history(texts)
+        return [[", ".join(nums)]] if nums else []
+    if src == "card":
+        out = []
+        for t in texts:
+            nums = numbers_of_entry(t)
+            out += [[n] for n in (nums or []) if len(n) == 4]
+        return out[:MAX_FILL_NTH]
+    if src in ("num", "clip"):
+        out = []
+        for t in texts:
+            nums = numbers_of_entry(t)
+            if nums is None:
+                if src == "clip" and (t or "").strip():
+                    out.append([t.strip()])
+                continue
+            if split:
+                out += [[n] for n in nums] if src == "num" else [list(nums)]
+            else:
+                out.append([(t or "").strip()])
+            if len(out) >= MAX_FILL_NTH:
+                break
+        return out
+    return []
+
+
 def fill_by_plan(text: str, history_texts, plan, split: bool = False) -> tuple[str, dict]:
-    """Заповнення «______» за планом (черга / одне для всіх). Користувачі й email-и в черзі беруться ПО ЧЕРЗІ
-    (другий «user» у черзі — наступний користувач), картки — усі одразу через «, ». У режимі «одне для всіх» кожен
-    ______ отримує ТЕ САМЕ значення. Чого бракує — лишається ______. Повертає (текст, {"missing": [джерела]})."""
+    """Заповнення «______» за планом. Черга: кожен елемент черги дає значення для наступного ______ (запис буфера з
+    кількома числами при розбитті — для кількох ______ поспіль); «джерело» без номера — наступне значення цього
+    джерела по черзі, «джерело#N» — саме N-те (1 — останнє). Картки (усі) — одним значенням через «, ». «Одне для
+    всіх» — кожен ______ отримує те саме; «по черзі» — усі ______ беруть наступні значення одного джерела.
+    Чого бракує — лишається ______. Повертає (текст, {"missing": [джерела]})."""
     plan = clean_fill_plan(plan)
     texts = list(history_texts)
     info = {"missing": []}
     if not plan or plan["mode"] == "auto" or not has_user_placeholder(text):
         return text, info
+    split = plan.get("split", split)
     cache: dict = {}
+    pos: dict = {}
 
-    def values(src: str) -> list[str]:
+    def units(src: str) -> list:
         if src not in cache:
-            if src == "user":
-                cache[src] = [user_link(u) for u in user_ids_from_history(texts, limit=MAX_FILL_QUEUE, split=split)]
-            elif src == "email":
-                cache[src] = recent_emails(texts, limit=MAX_FILL_QUEUE)
-            elif src == "cards":
-                nums = card_numbers_from_history(texts)
-                cache[src] = [", ".join(nums)] if nums else []
-            else:
-                cache[src] = []
+            cache[src] = _fill_units(src, texts, split)
         return cache[src]
-    used: dict = {}
 
-    def sub(m):
-        i = used.setdefault("#", 0)
-        used["#"] = i + 1
-        if plan["mode"] == "same":
-            src, nth = plan["same"], 0
-        else:
-            if i >= len(plan["queue"]):
-                return m.group(0)                   # для цього ______ у черзі нічого не задано
-            src = plan["queue"][i]
-            nth = used.get(src, 0)
-            if src != "cards":
-                used[src] = nth + 1
-            else:
-                nth = 0
-        if src == "skip":
-            return m.group(0)
-        vals = values(src)
-        if nth < len(vals):
-            return vals[nth]
+    def miss(src: str) -> None:
         if src not in info["missing"]:
             info["missing"].append(src)
-        return m.group(0)
+
+    def take_item(item: str) -> list | None:
+        """Значення одного елемента черги (список) або None — бракує."""
+        src, n = split_fill_item(item)
+        if src == "skip":
+            return [None]
+        us = units(src)
+        if n:
+            k = n - 1
+        else:
+            k = pos.get(src, 0)
+            if src != "cards":
+                pos[src] = k + 1
+        if k < len(us):
+            return us[k]
+        miss(src)
+        return None
+    blanks = len(_PLACEHOLDER.findall(text))
+    vals: list = []
+    if plan["mode"] == "same":
+        got = take_item(plan["same"])
+        one = None if got is None or got == [None] else ", ".join(got)
+        vals = [one] * blanks
+    elif plan["mode"] == "seq":
+        while len(vals) < blanks:
+            got = take_item(plan["seq"])
+            if got is None:
+                break
+            vals += got
+    else:
+        for item in plan["queue"]:
+            if len(vals) >= blanks:
+                break
+            got = take_item(item)
+            vals += got if got is not None else [None]
+    it = iter(vals)
+
+    def sub(m):
+        v = next(it, None)
+        return v if v is not None else m.group(0)
     return _PLACEHOLDER.sub(sub, text), info
 
 
@@ -760,6 +858,10 @@ def clean_ctor(raw) -> dict | None:
                 node["color"] = n["color"].lower()            # власний колір конструкту
             if isinstance(n.get("label"), str) and n["label"].strip():
                 node["label"] = n["label"].strip()[:CTOR_MAX_TEXT]   # як показувати у виборі (замість авто)
+            if n.get("folder") is True and depth == 0:
+                # папка конструктів: text — назва; її продовження — окремі шматки, що ДОПИСУЮТЬСЯ до копіпасти,
+                # після чого вибір відкривається знову (можна обрати іншу папку чи конструкт або ту саму ще раз)
+                node["folder"] = True
             kids = clean_list(n.get("children"), depth + 1)
             if kids:
                 node["children"] = kids
@@ -855,6 +957,9 @@ def ctor_from_clip(text: str, new_base: str | None = None) -> dict | None:
             if not isinstance(n, dict) or not isinstance(n.get("text"), str):
                 continue
             n = {k: v for k, v in n.items() if k != "id"}
+            if n.get("folder"):                   # папка: назва й вміст не залежать від стовбура
+                out.append(n)
+                continue
             t = n["text"].strip()
             if old != new and old and t.startswith(old):
                 rest = t[len(old):]
@@ -867,6 +972,31 @@ def ctor_from_clip(text: str, new_base: str | None = None) -> dict | None:
             out.append(n)
         return out
     return clean_ctor({"options": conv(raw.get("options"))})
+
+
+def ctor_join(acc: str, piece: str) -> str:
+    """Дописати шматок із папки конструктів до вже побудованого тексту — через пробіл."""
+    a, p = (acc or "").rstrip(), (piece or "").strip()
+    if not p:
+        return a
+    return (a + " " + p) if a else p
+
+
+def ctor_compose(acc: str, text: str, stem: str) -> str:
+    """Готовий текст: побудоване (acc) + нова частина конструкту ``text`` відносно його стовбура ``stem``.
+    Звичайний конструкт починається зі стовбура запису — дописується лише продовження; шматок із папки (стовбур
+    порожній) — дописується цілком через пробіл."""
+    t, st = (text or "").strip(), (stem or "").strip()
+    if st and t.casefold().startswith(st.casefold()):
+        rest = t[len(st):]
+        if not rest.strip():
+            return (acc or "").strip()
+        return ((acc or "").rstrip() + (rest if rest[:1].isspace() else " " + rest)).strip() if acc.strip() else t
+    if not st:
+        return ctor_join(acc, t)
+    # у конструкті змінено попередню частину — він замінює стовбур (дописане з папок лишається після нього)
+    a = (acc or "").strip()
+    return ctor_join(t, a[len(st):]) if a.casefold().startswith(st.casefold()) else t
 
 
 def ctor_merge(base, extra) -> dict | None:
