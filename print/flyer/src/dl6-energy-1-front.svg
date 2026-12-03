@@ -153,7 +153,7 @@
 <circle cx="109.0" cy="109.0" r="62.0" fill="#ffffff" opacity="0.95"/>
 <use href="#dept-logo" x="50" y="50" width="118" height="118"/>
 <circle cx="249.0" cy="109.0" r="62.0" fill="#ffffff" opacity="0.95"/>
-<use href="#faculty-logo-disc" x="190" y="50" width="118" height="118"/>
+<use href="#faculty-logo2-disc" x="190" y="50" width="118" height="118"/>
 <text x="50" y="218" font-family="'Inter'" font-size="35" font-weight="600" fill="#ffffff">Національний університет біоресурсів</text>
 <text x="50" y="260" font-family="'Inter'" font-size="35" font-weight="600" fill="#ffffff">і природокористування України</text>
 <text x="50" y="314" font-family="'Inter'" font-size="35" font-weight="600" fill="#ffffff">Факультет захисту рослин, біотехнологій</text>

@@ -578,7 +578,7 @@ P(f'<circle cx="{M + LOGO/2}" cy="{HY + LOGO/2}" r="{LOGO/2 + 3}" fill="#ffffff"
 P(f'<use href="#dept-logo" x="{M}" y="{HY}" width="{LOGO}" height="{LOGO}"/>')
 FLX = M + LOGO + 22
 P(f'<circle cx="{FLX + LOGO/2}" cy="{HY + LOGO/2}" r="{LOGO/2 + 3}" fill="#ffffff" opacity="0.95"/>')
-P(f'<use href="#faculty-logo-disc" x="{FLX}" y="{HY}" width="{LOGO}" height="{LOGO}"/>')
+P(f'<use href="#faculty-logo2-disc" x="{FLX}" y="{HY}" width="{LOGO}" height="{LOGO}"/>')
 HT = HY + LOGO + 50
 for k, ln in enumerate(["Національний університет біоресурсів", "і природокористування України",
                         "Факультет захисту рослин, біотехнологій", "та екології"]):
