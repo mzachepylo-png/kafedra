@@ -485,7 +485,11 @@ class LibraryTests(_TmpData):
         self.assertEqual(len(art5["sources"]), 6)
         self.assertEqual(art5["parent_section"], art["parent_section"], "п'ята порція — у ту саму папку статті")
         self.assertEqual(len(rep["biopesticides-article-2026-12-part5"]["added"]), 6)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0], 27 + 115 + 50 + 2 + 50 + 6)
+        art6 = self.lib.load_seed("biopesticides_article_sources_6.json")
+        self.assertEqual(len(art6["sources"]), 5)
+        self.assertEqual(art6["parent_section"], art["parent_section"], "шоста порція — у ту саму папку статті")
+        self.assertEqual(len(rep["biopesticides-article-2026-12-part6"]["added"]), 5)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0], 27 + 115 + 50 + 2 + 50 + 6 + 5)
         sid5 = self.lib.find_source(self.conn, "10.36742/2410-0919-2026-1-17")
         self.assertIsNotNone(sid5)
         paths = {s["path"]: s["count"] for s in sections.list_sections(self.conn, all_levels=True)}
