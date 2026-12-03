@@ -1,0 +1,4140 @@
+{
+ "version": 1,
+ "id": "biopesticides-article-2026-12-chapter1",
+ "parent_section": "Стаття, розділ 1: джерела за порядком",
+ "sections": [
+  "п. 1.1 Ринок, драйвери попиту, релевантність",
+  "п. 1.2 Біологічні агенти та механізми",
+  "п. 1.3 Обмеження, які долає препаративна форма",
+  "п. 1.4 Вимоги до якості",
+  "п. 1.5 Мета статті"
+ ],
+ "description": "78 джерел розділу 1 «Значення і масштаби застосування біопестицидів», у порядку першої появи в тексті (номер — у полі «для дисертації»). PDF прикріплюються з архіву Розділ_1_джерела_PDF.zip.",
+ "sources": [
+  {
+   "source": {
+    "type": "article",
+    "title": "Ресурсний потенціал непридатних пестицидів",
+    "authors": [
+     {
+      "family": "Іщенко",
+      "given_initials": "В. А."
+     },
+     {
+      "family": "Петрук",
+      "given_initials": "Р. В."
+     },
+     {
+      "family": "Тітов",
+      "given_initials": "Т. С."
+     }
+    ],
+    "container_title": "Вісник Вінницького політехнічного інституту",
+    "year": 2025,
+    "issue": "1",
+    "pages": "35–42",
+    "doi": "10.31649/1997-9266-2025-178-1-35-42",
+    "keywords": "непридатні пестициди; утилізація; Україна",
+    "tags": [
+     "Україна",
+     "хімічні пестициди"
+    ],
+    "study_object": "Непридатні хімічні пестициди в Україні.",
+    "methods": "Аналіз статистики використання пестицидів і способів утилізації.",
+    "main_results": "Обсяг пестицидів в Україні ≈105 тис. т/рік (гербіциди 60, фунгіциди 17, інсектициди 10); найбільша частка — ацетохлор; 4–5 тис. т потрапляє у відходи.",
+    "for_dissertation": "№ 1 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: масштаби використання хімічних пестицидів в Україні (контраст із біопрепаратами).",
+    "description": "Обсяги й ресурсний потенціал непридатних пестицидів в Україні.",
+    "language": "uk",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Ishchenko_2025_Resursnyi potentsial nepryidatnykh pestytsydiv.pdf",
+     "sha256": "e8bfaba645fdfb513095f51564db50d65346c7d27ab20f32c945cfcab90cd454"
+    }
+   ],
+   "file_name": "Ishchenko_2025_Resursnyi potentsial nepryidatnykh pestytsydiv.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biopesticides as a promising alternative to synthetic pesticides: A case for microbial pesticides, phytopesticides, and nanobiopesticides",
+    "authors": [
+     {
+      "family": "Ayilara",
+      "given_initials": "M. S."
+     },
+     {
+      "family": "Adeleke",
+      "given_initials": "B. S."
+     },
+     {
+      "family": "Akinola",
+      "given_initials": "S. A."
+     },
+     {
+      "family": "Fayose",
+      "given_initials": "C. A."
+     },
+     {
+      "family": "Adeyemi",
+      "given_initials": "U. T."
+     },
+     {
+      "family": "Gbadegesin",
+      "given_initials": "L. A."
+     },
+     {
+      "family": "Omole",
+      "given_initials": "R. K."
+     },
+     {
+      "family": "Johnson",
+      "given_initials": "R. M."
+     },
+     {
+      "family": "Uthman",
+      "given_initials": "Q. O."
+     },
+     {
+      "family": "Babalola",
+      "given_initials": "O. O."
+     }
+    ],
+    "container_title": "Frontiers in Microbiology",
+    "year": 2023,
+    "volume": "14",
+    "pages": "Art. 1040901",
+    "doi": "10.3389/fmicb.2023.1040901",
+    "tags": [
+     "огляд",
+     "нанобіопестициди",
+     "значення"
+    ],
+    "study_object": "Мікробні, рослинні та нанобіопестициди.",
+    "methods": "Огляд.",
+    "main_results": "Обґрунтовано біопестициди як альтернативу синтетичним; описано типи, механізми, переваги, обмеження та наноформи.",
+    "for_dissertation": "№ 2 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: значення й масштаби, обмеження (коротка дія, нестабільність).",
+    "description": "Огляд мікробних, рослинних і нанобіопестицидів як альтернативи синтетичним пестицидам.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Ayilara_2023_Biopesticides microbial phyto nano.pdf",
+     "sha256": "6b43a15dfb345a4e0b5e9b6cc73e3f90489d6d246d0b00f418123335eab6de98"
+    }
+   ],
+   "file_name": "Ayilara_2023_Biopesticides microbial phyto nano.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Microbial biopesticides: A one health perspective on benefits and risks",
+    "authors": [
+     {
+      "family": "Cai",
+      "given_initials": "P."
+     },
+     {
+      "family": "Dimopoulos",
+      "given_initials": "G."
+     }
+    ],
+    "container_title": "One Health",
+    "year": 2025,
+    "volume": "20",
+    "pages": "Art. 100962",
+    "doi": "10.1016/j.onehlt.2024.100962",
+    "keywords": "biopesticides; biological control agents; One Health; integrated pest management; food security",
+    "tags": [
+     "огляд",
+     "One Health",
+     "безпека"
+    ],
+    "study_object": "Мікробні біопестициди (бактерії, віруси, гриби, найпростіші, нематоди) в Америці та Європі.",
+    "methods": "Наративний огляд у рамках концепції One Health та Цілей сталого розвитку ООН.",
+    "main_results": "Мікробні біопестициди сприяють продовольчій безпеці й зменшують шкоду людям і довкіллю порівняно із синтетичними, але потребують виваженого застосування, контролю ризиків і належної регуляції.",
+    "for_dissertation": "№ 3 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: значення й масштаби застосування мікробних біопестицидів; баланс користі та ризиків (якість і безпека).",
+    "description": "Огляд користі й ризиків мікробних біопестицидів з погляду One Health: продовольча безпека, довкілля, здоров'я людей і тварин.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/1-s2.0-S235277142400288X-main.pdf",
+     "sha256": "6c2909f60c12629e130c24e7ace20d52b27c4452ce9307ce29cf513ead9417cf"
+    }
+   ],
+   "file_name": "1-s2.0-S235277142400288X-main.pdf"
+  },
+  {
+   "source": {
+    "type": "conference",
+    "title": "Пестициди, їх вплив на довкілля та здоров'я людини",
+    "authors": [
+     {
+      "family": "Бурда",
+      "given_initials": "А. Ю."
+     },
+     {
+      "family": "Бунякіна",
+      "given_initials": "Н. В."
+     },
+     {
+      "family": "Дрючко",
+      "given_initials": "О. Г."
+     }
+    ],
+    "container_title": "Екологія. Довкілля. Енергозбереження : матеріали V Міжнар. наук.-практ. конф. (м. Полтава, 19 грудня 2024 р.)",
+    "publisher": "НУПП",
+    "place": "Полтава",
+    "year": 2024,
+    "pages": "78–80",
+    "keywords": "пестициди; біопестициди; здоров'я; довкілля",
+    "tags": [
+     "Україна",
+     "тези",
+     "безпека"
+    ],
+    "study_object": "Пестициди (зокрема біологічні) та їхній вплив.",
+    "methods": "Тези доповіді.",
+    "main_results": "Наведено класифікацію пестицидів за походженням, поділ біопестицидів на живі організми та біологічно активні речовини, гігієнічну класифікацію.",
+    "for_dissertation": "№ 4 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ і розділ про безпеку.",
+    "description": "Тези про вплив пестицидів на довкілля й здоров'я людини.",
+    "language": "uk",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "02_Книги, посібники, збірники/Zbirnyk_Pestytsydy ikh vplyv na dovkillia ta zdorovia.pdf",
+     "sha256": "3447e0a4ba1c6834d01c5d1b05a0e91386a838426773ddc3bb6ece463ba3fa59"
+    }
+   ],
+   "file_name": "Zbirnyk_Pestytsydy ikh vplyv na dovkillia ta zdorovia.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Microbial pesticides – challenges and future perspectives for testing and safety assessment with respect to human health",
+    "authors": [
+     {
+      "family": "Wend",
+      "given_initials": "K."
+     },
+     {
+      "family": "Zorrilla",
+      "given_initials": "L."
+     },
+     {
+      "family": "Freimoser",
+      "given_initials": "F. M."
+     },
+     {
+      "family": "Gallet",
+      "given_initials": "A."
+     }
+    ],
+    "container_title": "Environmental Health",
+    "year": 2024,
+    "volume": "23",
+    "pages": "Art. 49",
+    "doi": "10.1186/s12940-024-01090-2",
+    "tags": [
+     "безпека людини",
+     "реєстрація"
+    ],
+    "study_object": "Оцінка безпеки мікробних пестицидів для людини.",
+    "methods": "Огляд.",
+    "main_results": "Біопестициди менш токсичні, специфічні, швидко розкладаються, але мають нижчу ефективність і вищу ціну; методики оцінки безпеки для людини потребують адаптації.",
+    "for_dissertation": "№ 5 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ і п. 3.3: переваги й недоліки, безпека для людини.",
+    "description": "Виклики оцінки безпеки мікробних пестицидів для здоров'я людини.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Wend_2024_Microbial pesticides human health safety.pdf",
+     "sha256": "3cb1a033a005ad09eaee1c07ceb840a0fac7f03d489e5fef48b9ffd8271b31d7"
+    }
+   ],
+   "file_name": "Wend_2024_Microbial pesticides human health safety.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biopesticides for Sustainable Agriculture: Formulations, Mechanisms, Regulations, and Market Trends",
+    "authors": [
+     {
+      "family": "Niazi",
+      "given_initials": "P."
+     },
+     {
+      "family": "Hejran",
+      "given_initials": "A. B."
+     }
+    ],
+    "container_title": "AGROTECH – Food Science, Technology and Environment",
+    "year": 2025,
+    "volume": "4",
+    "issue": "2",
+    "pages": "7–36",
+    "doi": "10.53797/agrotech.v4i2.2.2025",
+    "keywords": "biopesticides; formulations; nanoencapsulation; regulation; market",
+    "tags": [
+     "огляд",
+     "препаративні форми",
+     "ринок"
+    ],
+    "study_object": "Мікробні (бактерії, гриби, віруси, нематоди), рослинні та сигнальні біопестициди.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Описано нано- та мікроінкапсуляцію, емульсійні концентрати, біоносії, що подовжують стійкість і покращують покриття; узагальнено регуляторні підходи й ринкові тенденції.",
+    "for_dissertation": "№ 6 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.1 та 3.4; дані про ринок і регуляцію для вступу.",
+    "description": "Огляд препаративних форм, механізмів дії, регуляції та ринку біопестицидів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Agrotech_2025_Biopesticides formulations mechanisms regulations market.pdf",
+     "sha256": "75fac2e7511ab9a6f7d0fed035a5b4fdb09cff31d237babc64f7bd05785cd570"
+    }
+   ],
+   "file_name": "Agrotech_2025_Biopesticides formulations mechanisms regulations market.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Panoramica sul mercato dei biopesticidi: la visione dell'Industria",
+    "container_title": "GIT",
+    "year": 2024,
+    "volume": "3",
+    "issue": "1",
+    "pages": "9–10",
+    "keywords": "biopesticidi; mercato",
+    "tags": [
+     "ЄС",
+     "ринок"
+    ],
+    "study_object": "Ринок біопестицидів у світі та Італії.",
+    "methods": "Оглядова стаття (італійською).",
+    "main_results": "Світовий ринок біопестицидів у 2020 р. — 3,5 млрд € (проти 62,5 млрд € агрохімії), прогноз до 2031 р. — 17,1 млрд €; ринок Італії 2022 р. > 215 млн €.",
+    "for_dissertation": "№ 7 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: масштаби ринку. Автора/сторінки уточніть (у назві файлу — Tassani).",
+    "description": "Огляд ринку біопестицидів з погляду індустрії (Італія, світ).",
+    "language": "it",
+    "status": "unread",
+    "authors": [
+     {
+      "family": "Tassani",
+      "given_initials": "P."
+     }
+    ]
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/Tassani_2024_Panoramica sul mercato dei biopesticidi.pdf",
+     "sha256": "1144ac0492ef439435d9dd3fba9435772fddfe6c1992cf59fbebd530cb57c718"
+    }
+   ],
+   "file_name": "Tassani_2024_Panoramica sul mercato dei biopesticidi.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Світова практика застосування біоконтролю",
+    "authors": [
+     {
+      "family": "Гулич",
+      "given_initials": "О. І."
+     }
+    ],
+    "container_title": "Вісник аграрної науки",
+    "year": 2024,
+    "issue": "2 (851)",
+    "pages": "63–72",
+    "doi": "10.31073/agrovisnyk202402-10",
+    "keywords": "біоконтроль; біопестициди; ринок",
+    "tags": [
+     "Україна",
+     "ринок",
+     "світ"
+    ],
+    "study_object": "Світова практика біологічного захисту рослин і ринок біопестицидів.",
+    "methods": "Аналіз і синтез, економіко-статистичні методи, індекси темпів розвитку.",
+    "main_results": "Біометод розвивається значно швидше за хімічний; чинники — державна політика екологізації, органічне землеробство, скорочення хімічних пестицидів, правове поле.",
+    "for_dissertation": "№ 8 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ (масштаби застосування) і п. 3.5.",
+    "description": "Узагальнення світової практики біоконтролю й тенденцій ринку біопестицидів.",
+    "language": "uk",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/2024_Svitova praktyka zastosuvannia biokontroliu.pdf",
+     "sha256": "aa7630f898e8f1ebda1bc59ab58d5f2c82061f4e9996f25610caf11467bc130f"
+    }
+   ],
+   "file_name": "2024_Svitova praktyka zastosuvannia biokontroliu.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Стан і проблеми ринку біологічних засобів захисту рослин в Україні",
+    "authors": [
+     {
+      "family": "Крутякова",
+      "given_initials": "В. І."
+     },
+     {
+      "family": "Гулич",
+      "given_initials": "О. І."
+     },
+     {
+      "family": "Янсе",
+      "given_initials": "Л. А."
+     }
+    ],
+    "container_title": "Вісник аграрної науки",
+    "year": 2023,
+    "issue": "1 (838)",
+    "pages": "30–39",
+    "doi": "10.31073/agrovisnyk202212-04",
+    "keywords": "біологічні засоби захисту рослин; ринок; Україна",
+    "tags": [
+     "Україна",
+     "ринок"
+    ],
+    "study_object": "Ринок біологічних засобів захисту рослин в Україні.",
+    "methods": "Аналітичні, економіко-статистичні й порівняльні методи (дані Держстату, Держпродспоживслужби).",
+    "main_results": "Визначено особливості й проблеми формування ринку біологічних ЗЗР в Україні в контексті розвитку екологічного землеробства.",
+    "for_dissertation": "№ 9 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Ключове джерело для п. 3.5 і вступу. Рік видання — 2023 (№ 1), DOI має позначку 2022.",
+    "description": "Аналіз стану й проблем ринку біологічних засобів захисту рослин в Україні.",
+    "language": "uk",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/Krutiakova_2022_Rynok biolohichnykh ZZR v Ukraini.pdf",
+     "sha256": "db17b8b052c17ccbb3427a1f9afc597c425d46f63201caf72a56911f14d43f1f"
+    }
+   ],
+   "file_name": "Krutiakova_2022_Rynok biolohichnykh ZZR v Ukraini.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Enhancing Food Safety, Quality and Sustainability Through Biopesticide Production Under the Concept of Process Intensification",
+    "authors": [
+     {
+      "family": "Ramírez-Guzmán",
+      "given_initials": "N."
+     },
+     {
+      "family": "Chávez-González",
+      "given_initials": "M. L."
+     },
+     {
+      "family": "Hernández-Almanza",
+      "given_initials": "A. Y."
+     },
+     {
+      "family": "Verma",
+      "given_initials": "D. K."
+     },
+     {
+      "family": "Aguilar",
+      "given_initials": "C. N."
+     }
+    ],
+    "container_title": "Applied Sciences",
+    "year": 2026,
+    "volume": "16",
+    "issue": "2",
+    "pages": "Art. 644",
+    "doi": "10.3390/app16020644",
+    "keywords": "biopesticides; process intensification; solid-state fermentation; agro-industrial byproducts; market",
+    "tags": [
+     "огляд",
+     "виробництво",
+     "ринок"
+    ],
+    "study_object": "Виробництво мікробних (Bt, Trichoderma) і рослинних біопестицидів.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Світовий ринок біопестицидів оцінено у 8–10 млрд дол. (2025), 3–4 % ринку пестицидів, CAGR 12–16 %; агропромислові відходи знижують вартість виробництва.",
+    "for_dissertation": "№ 10 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: масштаби ринку; зв'язок виробництва з якістю препарату.",
+    "description": "Огляд виробництва біопестицидів з інтенсифікацією процесів; дані про ринок.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/applsci-16-00644.pdf",
+     "sha256": "3da5c6594588dac565ebb5d666dee77887b9048f58deec8deb9a89eb68182d30"
+    }
+   ],
+   "file_name": "applsci-16-00644.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biopesticide development & registration: challenges & strategies",
+    "authors": [
+     {
+      "family": "Soetopo",
+      "given_initials": "D."
+     },
+     {
+      "family": "Alouw",
+      "given_initials": "J. C."
+     }
+    ],
+    "container_title": "IOP Conference Series: Earth and Environmental Science",
+    "year": 2023,
+    "volume": "1179",
+    "pages": "Art. 012003",
+    "doi": "10.1088/1755-1315/1179/1/012003",
+    "keywords": "biopesticides; registration; regulation; IPM",
+    "tags": [
+     "реєстрація",
+     "ринок"
+    ],
+    "study_object": "Розробка й реєстрація біопестицидів у світі та Індонезії.",
+    "methods": "Аналітичний огляд.",
+    "main_results": "Біопестициди становлять лише 1–5 % світового ринку пестицидів (≈1400 продуктів); бар'єри — мінливість ефективності, короткий термін придатності, регуляція, розрахована на хімічні засоби.",
+    "for_dissertation": "№ 11 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ (частка біопестицидів на ринку) і п. 3.3 (якість як умова реєстрації).",
+    "description": "Виклики та стратегії розробки й реєстрації біопестицидів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Soetopo_2023_IOP_Conf._Ser.__Earth_Environ._Sci._1179_012003.pdf",
+     "sha256": "ae50901496b0bd5bfa427fb0c49b1e08e8213797cc715a2cffd8e197ff8a99ee"
+    }
+   ],
+   "file_name": "Soetopo_2023_IOP_Conf._Ser.__Earth_Environ._Sci._1179_012003.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biopesticides as Eco-friendly Substitutes to Synthetic Pesticides: An Insight of Present Status and Future Prospects with Improved Bio-effectiveness, Self-lives, and Climate Resilience",
+    "authors": [
+     {
+      "family": "Soyel",
+      "given_initials": "S. A."
+     },
+     {
+      "family": "Ruidas",
+      "given_initials": "S."
+     },
+     {
+      "family": "Roy",
+      "given_initials": "P."
+     },
+     {
+      "family": "Mondal",
+      "given_initials": "S."
+     },
+     {
+      "family": "Bhattacharyya",
+      "given_initials": "S."
+     },
+     {
+      "family": "Hazra",
+      "given_initials": "D. K."
+     }
+    ],
+    "container_title": "International Journal of Environmental Sustainability and Protection",
+    "year": 2022,
+    "volume": "2",
+    "issue": "2",
+    "pages": "1–12",
+    "doi": "10.35745/ijesp2022v02.02.0001",
+    "keywords": "biopesticides; formulation; shelf life; registration; India",
+    "tags": [
+     "огляд",
+     "термін придатності",
+     "препаративні форми"
+    ],
+    "study_object": "Біопестициди та їхні препаративні форми (дусти, гранули, порошки, емульсії, суспензійні концентрати).",
+    "methods": "Оглядова стаття.",
+    "main_results": "Біопестициди ≈2,5 % ринку; в Індії зареєстровано 970 продуктів; головні бар'єри — нижча ефективність і короткий термін придатності, які можна подолати новими формами.",
+    "for_dissertation": "№ 12 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.3: термін придатності як ключовий показник якості, що залежить від форми.",
+    "description": "Огляд стану біопестицидів і шляхів підвищення їхньої ефективності, терміну придатності та кліматичної стійкості через нові форми.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Soyel_2022_Biopesticides as eco-friendly substitutes.pdf",
+     "sha256": "f286c39893452e857bdddb9595e32e690daab853fd7b782001fd2303588a4560"
+    }
+   ],
+   "file_name": "Soyel_2022_Biopesticides as eco-friendly substitutes.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Rethinking microbial biopesticide development and uptake",
+    "authors": [
+     {
+      "family": "Glare",
+      "given_initials": "T. R."
+     },
+     {
+      "family": "Sheppard",
+      "given_initials": "A."
+     },
+     {
+      "family": "Hurst",
+      "given_initials": "M. R. H."
+     },
+     {
+      "family": "Thatcher",
+      "given_initials": "L."
+     },
+     {
+      "family": "Gallart",
+      "given_initials": "M."
+     },
+     {
+      "family": "Macfadyen",
+      "given_initials": "S."
+     },
+     {
+      "family": "Law",
+      "given_initials": "S."
+     },
+     {
+      "family": "O'Callaghan",
+      "given_initials": "M."
+     }
+    ],
+    "container_title": "World Journal of Microbiology and Biotechnology",
+    "year": 2026,
+    "volume": "42",
+    "pages": "Art. 314",
+    "doi": "10.1007/s11274-026-05044-3",
+    "tags": [
+     "огляд",
+     "комерціалізація",
+     "регулювання",
+     "ринок"
+    ],
+    "study_object": "Розробка й упровадження мікробних біопестицидів.",
+    "methods": "Огляд; рамка підтримки рішень.",
+    "main_results": "Менше 10 % проєктів розробки біопестицидів доходять до успіху; описано характеристики успішних продуктів, бар'єри впровадження та регуляторні шляхи.",
+    "for_dissertation": "№ 13 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: масштаби й проблеми впровадження; аргумент про ключову роль формуляції.",
+    "description": "Огляд чинників успіху мікробних біопестицидів і бар'єрів їх упровадження.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Glare_2026_Rethinking microbial biopesticide development.pdf",
+     "sha256": "f593446e134d60b3efbc4dc79bd176572b046ccb536e03852f220962d9c1dbf8"
+    }
+   ],
+   "file_name": "Glare_2026_Rethinking microbial biopesticide development.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "L'evoluzione dei biopesticidi in Italia e in Unione Europea",
+    "container_title": "GIT",
+    "year": 2024,
+    "volume": "3",
+    "issue": "1",
+    "pages": "4–8",
+    "keywords": "biopesticidi; Unione Europea; registrazione",
+    "tags": [
+     "ЄС",
+     "реєстрація",
+     "ринок"
+    ],
+    "study_object": "Біопестициди в Італії та ЄС: визначення, реєстрація.",
+    "methods": "Аналітична стаття (італійською).",
+    "main_results": "У ЄС зареєстровано 73 мікроорганізми як діючі речовини, з них 24 — ентомоцидні; розглянуто критерії оцінки ефективності, токсикологічного й екотоксикологічного ризику.",
+    "for_dissertation": "№ 14 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.3 і 3.5 (порівняння з ЄС). Автора в PDF не видно (у назві файлу — Cavallaro), уточніть.",
+    "description": "Розвиток регулювання й асортименту біопестицидів в Італії та ЄС.",
+    "language": "it",
+    "status": "unread",
+    "authors": [
+     {
+      "family": "Cavallaro",
+      "given_initials": "P."
+     },
+     {
+      "family": "Scricciolo",
+      "given_initials": "D."
+     },
+     {
+      "family": "Nuti",
+      "given_initials": "M."
+     }
+    ]
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/Cavallaro_2024_Evoluzione dei biopesticidi in Italia e UE.pdf",
+     "sha256": "61b39658f51fff0249b327ff24b7fd48ceb29bd7fb656a731419f1792425b911"
+    }
+   ],
+   "file_name": "Cavallaro_2024_Evoluzione dei biopesticidi in Italia e UE.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Potential Strategies in the Biopesticide Formulations: A Bibliometric Analysis",
+    "authors": [
+     {
+      "family": "Hernandez-Tenorio",
+      "given_initials": "F."
+     },
+     {
+      "family": "Miranda",
+      "given_initials": "A. M."
+     },
+     {
+      "family": "Rodríguez",
+      "given_initials": "C. A."
+     },
+     {
+      "family": "Giraldo-Estrada",
+      "given_initials": "C."
+     },
+     {
+      "family": "Sáez",
+      "given_initials": "A. A."
+     }
+    ],
+    "container_title": "Agronomy",
+    "year": 2022,
+    "volume": "12",
+    "issue": "11",
+    "pages": "Art. 2665",
+    "doi": "10.3390/agronomy12112665",
+    "keywords": "biopesticides; formulation; bibliometrics; nanotechnology; Scopus",
+    "tags": [
+     "бібліометрія",
+     "препаративні форми",
+     "методологія"
+    ],
+    "study_object": "Публікації про препаративні форми біопестицидів у Scopus (2010–2021).",
+    "methods": "Систематичний пошук у Scopus, наукометричний аналіз, аналіз часових потоків тематик.",
+    "main_results": "Кількість публікацій про біопестициди за 2011–2021 рр. зросла на 71,24 %; дослідження зміщуються до нанотехнологій для захисту й посилення біоефективності.",
+    "for_dissertation": "№ 15 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Розділ «Матеріали і методи» (приклад методології пошуку) і обґрунтування актуальності новітніх форм.",
+    "description": "Бібліометричний аналіз стратегій створення препаративних форм біопестицидів; тренд — нанотехнології.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/agronomy-12-02665-v2.pdf",
+     "sha256": "d5800cc3d8e578a8cb38a8208fad80969629f737de7c4be8883f8feca07c959f"
+    }
+   ],
+   "file_name": "agronomy-12-02665-v2.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Виробництво біопрепаратів в Україні: мовою цифр і фактів",
+    "authors": [
+     {
+      "family": "Ткаленко",
+      "given_initials": "Г."
+     }
+    ],
+    "container_title": "Пропозиція. Спецвипуск",
+    "year": 2015,
+    "issue": "",
+    "pages": "6–14",
+    "url": "https://propozitsiya.com/articles/analityka/vyrobnytstvo-biopreparativ-v-ukrayini-movoyu-tsyfr-i-faktiv",
+    "accessed_date": "2026-12-03",
+    "language": "uk",
+    "keywords": "біопрепарати; виробництво; Україна; державний реєстр",
+    "tags": [
+     "Україна",
+     "ринок",
+     "біопрепарати"
+    ],
+    "study_object": "Виробництво й асортимент біологічних засобів захисту рослин в Україні.",
+    "methods": "Аналітичний огляд (галузевий журнал).",
+    "main_results": "У переліку дозволених біологічних засобів не більше 30 найменувань у 2010–2011 рр. (2,1 % від усіх пестицидів і агрохімікатів), 60 у 2012 р. (≈3,2 %), 97 у 2014 р.; біометодом у 2014 р. оброблено 6,0 % площ захисту; діє близько 40 біолабораторій.",
+    "for_dissertation": "№ 16 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.5: динаміка кількості зареєстрованих біопрепаратів (2010–2014) для порівняння з аналізом Держреєстру. На сайті стаття датована 31.03.2017, вихідні дані в тексті — спецвипуск 2015; перевірте.",
+    "description": "Галузева аналітика про виробництво біопрепаратів в Україні та їх кількість у реєстрі.",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "other",
+    "title": "Ukraine: Food and Agricultural Import Regulations and Standards Country Report (FAIRS Annual, UP2025-0017)",
+    "authors": [
+     {
+      "family": "USDA Foreign Agricultural Service",
+      "given_initials": ""
+     }
+    ],
+    "publisher": "USDA FAS, GAIN (Kyiv)",
+    "year": 2025,
+    "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=FAIRS%20Country%20Report%20Annual_Kyiv_Ukraine_UP2025-0017.pdf",
+    "accessed_date": "2026-12-03",
+    "language": "en",
+    "keywords": "Ukraine; regulation; pesticides registration; MRL",
+    "tags": [
+     "Україна",
+     "регулювання",
+     "реєстрація"
+    ],
+    "study_object": "Регуляторна база України щодо харчових продуктів, пестицидів і агрохімікатів.",
+    "methods": "Офіційний звіт аташе USDA.",
+    "main_results": "Усі пестициди й агрохімікати підлягають державній реєстрації; Міндовкілля веде Державний реєстр пестицидів і агрохімікатів (оновлюється двічі на рік): торгова назва, група, заявник, країна, діючі речовини, строк реєстрації. Незареєстровані засоби не можна застосовувати.",
+    "for_dissertation": "№ 17 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 2 (методи) і п. 3.5: англомовне посилання на те, як ведеться Держреєстр і чому саме він — надійне джерело даних про ринок.",
+    "description": "Звіт USDA FAS GAIN про регулювання агроринку України, 2025.",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/USDA FAS_2025_Ukraine FAIRS Country Report Annual.pdf",
+     "sha256": "8020a94e08ff8b516756e4ff435e95ce23bc7ed538e9bc055802b970eaa458f4"
+    }
+   ],
+   "file_name": "USDA FAS_2025_Ukraine FAIRS Country Report Annual.pdf"
+  },
+  {
+   "source": {
+    "type": "web",
+    "title": "Аналіз ринку біопрепаратів для захисту рослин",
+    "container_title": "Аграрний тиждень. Україна. 24.07.2018",
+    "year": 2018,
+    "url": "https://a7d.com.ua/novini/40664-analz-rinku-bopreparatv-dlya-zahistu-roslin.html",
+    "accessed_date": "2026-12-03",
+    "language": "uk",
+    "keywords": "біопрепарати; ринок; Pro-Consulting",
+    "tags": [
+     "Україна",
+     "ринок",
+     "сіра література"
+    ],
+    "study_object": "Структура ринку біопрепаратів в Україні у 2017 р.",
+    "methods": "Публікація за даними консалтингової компанії.",
+    "main_results": "2017 р.: хімічні ЗЗР — 98,7 % ринку в натуральному і 95,3 % у грошовому вираженні; у структурі біопрепаратів інокулянти — 64,6 % (натур.) і 70,8 % (грош.), біофунгіциди 26,9 %, біоінсектициди 6,2 %, біородентициди 2,3 %; у реєстрі понад 100 видів біопрепаратів.",
+    "for_dissertation": "№ 18 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.5: структура ринку біопрепаратів за призначенням (сіра література, позначати як оцінку).",
+    "description": "Новина з даними консалтингового дослідження ринку біопрепаратів (2017).",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Маркетингові дослідження ринку засобів захисту рослин в Україні: сучасний стан, тенденції та проблеми розвитку",
+    "authors": [
+     {
+      "family": "Корчинська",
+      "given_initials": "О."
+     }
+    ],
+    "container_title": "Економічний дискурс",
+    "year": 2026,
+    "issue": "1",
+    "pages": "177–186",
+    "doi": "10.36742/2410-0919-2026-1-17",
+    "language": "uk",
+    "keywords": "засоби захисту рослин; ринок; Україна; маркетинг",
+    "tags": [
+     "Україна",
+     "ринок"
+    ],
+    "study_object": "Ринок засобів захисту рослин в Україні.",
+    "methods": "Маркетинговий аналіз вторинних даних.",
+    "main_results": "Місткість ринку ЗЗР України оцінено в 0,9–1,2 млрд дол. США (2023–2024); ринок олігополістичний: п'ять ТНК контролюють понад 60 %; проблеми — підробки, технологічне відставання, недосконале регулювання.",
+    "for_dissertation": "№ 19 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.5: загальний обсяг ринку ЗЗР як знаменник для частки біопрепаратів.",
+    "description": "Стаття про стан і тенденції ринку засобів захисту рослин в Україні.",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "database",
+    "title": "Державний реєстр пестицидів і агрохімікатів, дозволених до використання в Україні (вивантаження)",
+    "year": 2026,
+    "keywords": "державний реєстр; біопрепарати",
+    "tags": [
+     "Україна",
+     "реєстр"
+    ],
+    "study_object": "Перелік зареєстрованих пестицидів і агрохімікатів.",
+    "methods": "Вивантаження бази даних (.xlsx).",
+    "main_results": "Дані для узагальненого аналізу препаративних форм біопестицидів на ринку України.",
+    "for_dissertation": "№ 20 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Головне джерело для п. 3.5 (узагальнено, без назв фірм і препаратів). Прикріпіть .xlsx вручну.",
+    "description": "Вивантаження Державного реєстру пестицидів і агрохімікатів.",
+    "language": "uk",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/Derzhreiestr pestytsydiv (vyvantazhennia).xlsx",
+     "sha256": "d9bdd36708994ce2d8e6b955d7c5db357d4a3ee926162ae45a9ced05174650e2"
+    }
+   ],
+   "file_name": "Derzhreiestr pestytsydiv (vyvantazhennia).xlsx"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Аналіз тенденцій ринку біопрепаратів, їх складників, ефективності у світі та Україні",
+    "authors": [
+     {
+      "family": "Зінчук",
+      "given_initials": "М."
+     },
+     {
+      "family": "Шворак",
+      "given_initials": "А."
+     },
+     {
+      "family": "Мерленко",
+      "given_initials": "І."
+     }
+    ],
+    "container_title": "Економічний часопис Волинського національного університету імені Лесі Українки",
+    "year": 2026,
+    "volume": "",
+    "issue": "2 (46)",
+    "pages": "232–243",
+    "doi": "10.29038/2786-4618-2026-02-232-243",
+    "language": "uk",
+    "keywords": "біопрепарати; ринок; Україна; тенденції",
+    "tags": [
+     "Україна",
+     "ринок",
+     "біопрепарати"
+    ],
+    "study_object": "Світовий і український ринок біопрепаратів.",
+    "methods": "Огляд і економічний аналіз.",
+    "main_results": "Ринок біопрепаратів зростає приблизно вдвічі швидше, ніж ринок агрохімікатів; кількісних даних щодо українського асортименту не наведено.",
+    "for_dissertation": "№ 21 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.5: свіже рецензоване джерело про тенденцію зростання ринку біопрепаратів.",
+    "description": "Економічна стаття про тенденції ринку біопрепаратів у світі та в Україні.",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Ефективність біоінсектицидів за різного застосування проти основних шкідників редиски",
+    "authors": [
+     {
+      "family": "Щетина",
+      "given_initials": "С. В."
+     },
+     {
+      "family": "Мостов'як",
+      "given_initials": "І. І."
+     },
+     {
+      "family": "Федоренко",
+      "given_initials": "В. П."
+     }
+    ],
+    "container_title": "Карантин і захист рослин",
+    "year": 2024,
+    "issue": "2 (277)",
+    "pages": "14–20",
+    "doi": "10.36495/2312-0614.2024.2.14-20",
+    "keywords": "біоінсектициди; Bacillus thuringiensis; редиска; технічна ефективність",
+    "tags": [
+     "Україна",
+     "Bt",
+     "польовий дослід"
+    ],
+    "study_object": "Біоінсектициди на основі Bacillus thuringiensis та авермектинів на редисці (гібриди Адель, Еліза, Стеллар).",
+    "methods": "Польові досліди 2020–2022 рр. у відкритому ґрунті, обприскування рослин.",
+    "main_results": "Визначено технічну ефективність біоінсектицидів проти основних шкідників редиски та їхній вплив на урожайність і якість коренеплодів.",
+    "for_dissertation": "№ 22 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Українські дані про бактеріальні препарати для листкового застосування (п. 3.5).",
+    "description": "Ефективність біоінсектицидів на основі B. thuringiensis проти шкідників редиски в Україні.",
+    "language": "uk",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Shchetyna_2024_Efektyvnist bioinsektytsydiv_redyska.pdf",
+     "sha256": "ad9c9a838e5675ebc292b9e2bfc97d1c659c245787656c14c381bfc48dcc9609"
+    }
+   ],
+   "file_name": "Shchetyna_2024_Efektyvnist bioinsektytsydiv_redyska.pdf"
+  },
+  {
+   "source": {
+    "type": "other",
+    "title": "Ukraine: Impact of the war on agricultural enterprises",
+    "authors": [
+     {
+      "family": "FAO",
+      "given_initials": ""
+     }
+    ],
+    "publisher": "FAO",
+    "year": 2024,
+    "url": "https://openknowledge.fao.org/server/api/core/bitstreams/2f618495-a65e-4b7b-9320-2c0d02d2ab6e/content",
+    "accessed_date": "2026-12-03",
+    "language": "en",
+    "keywords": "Ukraine; war; agricultural enterprises; inputs",
+    "tags": [
+     "Україна",
+     "війна",
+     "ринок"
+    ],
+    "study_object": "Вплив війни на агропідприємства України: доступ до ЗЗР, добрив, стан ґрунтів.",
+    "methods": "Загальнонаціональне опитування ФАО.",
+    "main_results": "Оцінка втрат і обмеженого доступу агропідприємств до засобів виробництва, зокрема ЗЗР і добрив, під час війни.",
+    "for_dissertation": "№ 23 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 1 або 3.5: контекст воєнного часу (логістика, ціни на імпортні ЗЗР) як чинник попиту на вітчизняні біопрепарати. PDF в архіві пошкоджений — завантажте заново за URL.",
+    "description": "Звіт ФАО 2024 (PDF у надісланому архіві не відкривається).",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Біологічний захист рослин у Європейському Союзі (на прикладі Німеччини)",
+    "authors": [
+     {
+      "family": "Іутинська",
+      "given_initials": "Г. О."
+     },
+     {
+      "family": "Ямборко",
+      "given_initials": "Н. А."
+     }
+    ],
+    "container_title": "Мікробіологічний журнал",
+    "year": 2024,
+    "volume": "86",
+    "issue": "3",
+    "pages": "76–87",
+    "doi": "10.15407/microbiolj86.03.076",
+    "language": "uk",
+    "keywords": "біологічний захист рослин; ЄС; реєстрація; біопестициди",
+    "tags": [
+     "ЄС",
+     "регулювання",
+     "біопестициди"
+    ],
+    "study_object": "Регулювання й асортимент біопестицидів у ЄС і Німеччині.",
+    "methods": "Огляд.",
+    "main_results": "Описано систему реєстрації біопестицидів у ЄС і перелік зареєстрованих мікробних засобів у Німеччині.",
+    "for_dissertation": "№ 24 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.5: порівняння українського реєстру з регулюванням ЄС.",
+    "description": "Огляд біологічного захисту рослин і реєстрації біопестицидів у ЄС.",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "other",
+    "title": "Органічний сектор в Україні : презентація до сесії країн ЦСЄ на Biofach 2026",
+    "authors": [
+     {
+      "family": "Міністерство економіки, довкілля та сільського господарства України",
+      "given_initials": ""
+     }
+    ],
+    "year": 2026,
+    "language": "uk",
+    "url": "https://organicinfo.ua/wp-content/uploads/2026/01/Ukraine_CEE-session_Biofach2026_UA.pdf",
+    "accessed_date": "2026-12-03",
+    "tags": [
+     "Україна",
+     "органічне виробництво",
+     "ринок"
+    ],
+    "study_object": "Органічний сектор України станом на 31.12.2024.",
+    "methods": "Операційний моніторинг міністерства (опитування органів сертифікації).",
+    "main_results": "349 348 га угідь під органічним виробництвом, з них 320 065 га з органічним статусом; 436 операторів; експорт органічної продукції у 2024 р. — близько 243 тис. т на 141 млн дол. США; 3-є місце зі 123 країн за обсягом експорту органічної агропродукції до ЄС (203 897 т).",
+    "for_dissertation": "№ 25 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 1.1: драйвери попиту (органічне виробництво в Україні). Дані офіційні, але не рецензовані."
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "other",
+    "title": "Despite the war, Ukraine holds strong as a Top 5 Organic Exporter to the EU : media release",
+    "authors": [
+     {
+      "family": "Research Institute of Organic Agriculture FiBL",
+      "given_initials": ""
+     }
+    ],
+    "year": 2025,
+    "language": "en",
+    "url": "https://www.fibl.org/en/info-centre/news/ukraine-a-top-5-organic-exporter-to-the-eu",
+    "accessed_date": "2026-12-03",
+    "tags": [
+     "Україна",
+     "органічне виробництво",
+     "статистика"
+    ],
+    "study_object": "Органічні угіддя та експорт України за даними щорічника «The World of Organic Agriculture 2025».",
+    "methods": "Пресреліз за даними статистичного щорічника FiBL.",
+    "main_results": "Сертифіковані органічні сільськогосподарські угіддя України у 2023 р. — 471 176 га; обсяг експорту 198 тис. т на 141 млн дол. США; Україна залишається в п'ятірці експортерів органічної продукції до ЄС.",
+    "for_dissertation": "№ 26 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 1.1: альтернативна (вища) оцінка площі органічних угідь; розбіжність з даними міністерства пояснюється методикою обліку."
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ]
+  },
+  {
+   "source": {
+    "type": "book",
+    "title": "Перелік допоміжних продуктів та методів, дозволених для використання в органічному виробництві",
+    "authors": [
+     {
+      "family": "Гавран",
+      "given_initials": "І."
+     },
+     {
+      "family": "Бєров",
+      "given_initials": "Є."
+     },
+     {
+      "family": "Прокіпець",
+      "given_initials": "С."
+     }
+    ],
+    "publisher": "Органік Стандарт",
+    "year": 2024,
+    "url": "https://organicstandard.ua/content/docs/catalogs/list_of_inputs_and_methods_ua.pdf",
+    "accessed_date": "2026-12-03",
+    "language": "uk",
+    "keywords": "органічне виробництво; допоміжні продукти; біопрепарати; засоби захисту рослин",
+    "tags": [
+     "Україна",
+     "ринок",
+     "органічне виробництво"
+    ],
+    "study_object": "Довідник продуктів (зокрема мікробних засобів захисту рослин), дозволених в органічному виробництві за стандартом, еквівалентним Регламенту ЄС 2018/848.",
+    "methods": "Довідник сертифікаційного органу (150 с.), дані від виробників і дистриб’юторів.",
+    "main_results": "Перелік біопрепаратів і засобів захисту, дозволених для органічного виробництва в Україні, з діючою речовиною, формою та призначенням.",
+    "for_dissertation": "№ 27 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. П. 3.5 і п. 1: органічне виробництво як драйвер попиту на мікробні біопестициди; можна порахувати, яка частка препаратів з Держреєстру допущена в органіку. Перелік містить торгові назви — у статті лише узагальнено.",
+    "description": "Офіційний довідник «Органік Стандарт», 10-те видання, 2024.",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/OrganicStandard_2024_Perelik dopomizhnykh produktiv dlia orhanichnoho vyrobnytstva.pdf",
+     "sha256": "e9993ad2cfca96af1882e679b5b60e283260b5b64a9c62cf376b588f946545d7"
+    }
+   ],
+   "file_name": "OrganicStandard_2024_Perelik dopomizhnykh produktiv dlia orhanichnoho vyrobnytstva.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Production of Bacillus thuringiensis based biopesticide formulation using starch industry wastewater (SIW) as substrate: A techno-economic evaluation",
+    "authors": [
+     {
+      "family": "Kumar",
+      "given_initials": "L. R."
+     },
+     {
+      "family": "Ndao",
+      "given_initials": "A."
+     },
+     {
+      "family": "Valéro",
+      "given_initials": "J."
+     },
+     {
+      "family": "Tyagi",
+      "given_initials": "R. D."
+     }
+    ],
+    "container_title": "Bioresource Technology",
+    "year": 2019,
+    "volume": "294",
+    "pages": "Art. 122144",
+    "doi": "10.1016/j.biortech.2019.122144",
+    "keywords": "biopesticide; Bacillus thuringiensis; starch industry wastewater; economic evaluation",
+    "tags": [
+     "Bt",
+     "виробництво",
+     "економіка"
+    ],
+    "study_object": "Виробництво препаративної форми Bt на стічних водах крохмального виробництва.",
+    "methods": "Пілотний ферментер 2000 л; техніко-економічне моделювання.",
+    "main_results": "Собівартість 2,54 дол./л (20,2 млрд МО/л) за 5 млн л на рік; окупність менше 5 років за ціни 15 дол./л.",
+    "for_dissertation": "№ 28 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ/перспективи: здешевлення виробництва бактеріальних препаратів.",
+    "description": "Техніко-економічна оцінка виробництва Bt-препарату на стічних водах крохмального виробництва.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/lalit-r-kumar-production-of-bacillus-thuringiensis.pdf",
+     "sha256": "c0658b2d6069ee2b9479d1b8c6e68c40250783cbf155572a86ac6df3ab56bffa"
+    }
+   ],
+   "file_name": "lalit-r-kumar-production-of-bacillus-thuringiensis.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Effects of microbial biopesticides against non-target insect pest",
+    "authors": [
+     {
+      "family": "Bharadwaz",
+      "given_initials": "P."
+     },
+     {
+      "family": "Nath",
+      "given_initials": "B. C."
+     },
+     {
+      "family": "Borkakati",
+      "given_initials": "R. N."
+     },
+     {
+      "family": "Chetia",
+      "given_initials": "R."
+     },
+     {
+      "family": "Saikia",
+      "given_initials": "S."
+     },
+     {
+      "family": "Bora",
+      "given_initials": "P."
+     },
+     {
+      "family": "Bhattacharyya",
+      "given_initials": "P. N."
+     },
+     {
+      "family": "Kashyap",
+      "given_initials": "A."
+     },
+     {
+      "family": "Sharma",
+      "given_initials": "S."
+     },
+     {
+      "family": "Mudoi",
+      "given_initials": "A."
+     }
+    ],
+    "container_title": "Annals of Plant and Soil Research",
+    "year": 2024,
+    "volume": "26",
+    "issue": "3",
+    "pages": "410–416",
+    "doi": "10.47815/apsr.2024.10378",
+    "tags": [
+     "нетаргетні організми",
+     "ентомофаги",
+     "польові досліди"
+    ],
+    "study_object": "Біопрепарати на основі Trichoderma, Pseudomonas fluorescens, Beauveria, Metarhizium, Lecanicillium, B. thuringiensis; паразити й хижаки.",
+    "methods": "Польові та вегетаційні досліди за рекомендованих концентрацій.",
+    "main_results": "Після 1-го і 2-го обприскування (томат у полі, бамія у вегетаційному досліді) чисельність кокцинелід на 3, 7 і 10 добу статистично не відрізнялася від контролю — негативного впливу не виявлено.",
+    "for_dissertation": "№ 29 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ, безпечність бактеріальних препаратів для корисної ентомофауни.",
+    "description": "Польова оцінка впливу мікробних біопестицидів на паразитів і хижаків.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Bharadwaz_2024_Microbial biopesticides non-target insects.pdf",
+     "sha256": "fd7541ad8590d4e69e6ee3b20d355b26db5a0ef25b134240d3ba58457286cbd4"
+    }
+   ],
+   "file_name": "Bharadwaz_2024_Microbial biopesticides non-target insects.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Non-target effects of bioinsecticides on natural enemies of arthropod pests",
+    "authors": [
+     {
+      "family": "Lisi",
+      "given_initials": "F."
+     },
+     {
+      "family": "Siscaro",
+      "given_initials": "G."
+     },
+     {
+      "family": "Biondi",
+      "given_initials": "A."
+     },
+     {
+      "family": "Zappalà",
+      "given_initials": "L."
+     },
+     {
+      "family": "Ricupero",
+      "given_initials": "M."
+     }
+    ],
+    "container_title": "Current Opinion in Environmental Science & Health",
+    "year": 2025,
+    "volume": "45",
+    "pages": "Art. 100624",
+    "doi": "10.1016/j.coesh.2025.100624",
+    "tags": [
+     "ентомофаги",
+     "нетаргетні організми",
+     "огляд"
+    ],
+    "study_object": "Рослинні та мікробні біоінсектициди; хижаки й паразитоїди.",
+    "methods": "Огляд публікацій за два роки щодо летальної та сублетальної токсичності.",
+    "main_results": "Ефірні олії загалом сумісні з паразитоїдами, вплив на хижаків змінний. Мікробні препарати (переважно гриби, бактерії, віруси) загалом сумісні з агентами біоконтролю, але частина результатів суперечлива.",
+    "for_dissertation": "№ 30 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: біопестициди не є автоматично безпечними; потреба оцінювати препарат, а не лише агент.",
+    "description": "Огляд летальних і сублетальних ефектів біоінсектицидів на природних ворогів шкідників.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Lisi_2025_Bioinsecticides non-target effects on natural enemies.pdf",
+     "sha256": "c09730ea82ff8397adf1012239b95259e46ddde32cd790711b6db130bf78992a"
+    }
+   ],
+   "file_name": "Lisi_2025_Bioinsecticides non-target effects on natural enemies.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Plant Growth-Promoting Microorganisms as Biocontrol Agents: Mechanisms, Challenges, and Future Prospects",
+    "authors": [
+     {
+      "family": "Al Raish",
+      "given_initials": "S. M."
+     },
+     {
+      "family": "Sourani",
+      "given_initials": "O. M."
+     },
+     {
+      "family": "Abu-Elsaoud",
+      "given_initials": "A. M."
+     }
+    ],
+    "container_title": "Applied Microbiology",
+    "year": 2025,
+    "volume": "5",
+    "issue": "2",
+    "pages": "Art. 44",
+    "doi": "10.3390/applmicrobiol5020044",
+    "tags": [
+     "огляд",
+     "PGPM",
+     "біоконтроль"
+    ],
+    "study_object": "Бактерії, гриби, дріжджі — PGPM.",
+    "methods": "Огляд.",
+    "main_results": "Описано механізми дії PGPM і проблеми застосування: мінливість польової ефективності, виживання й колонізація, препаративні форми, регуляція.",
+    "for_dissertation": "№ 31 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Вступ: обмеження польової ефективності, які розв'язує препаративна форма.",
+    "description": "Огляд механізмів, викликів і перспектив PGPM як агентів біоконтролю.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/AlRaish_2025_PGPM as biocontrol agents.pdf",
+     "sha256": "c7e2995941981b7ef94f4fc89cc759773ac17e10b9b8e535d43d17b0b76c783b"
+    }
+   ],
+   "file_name": "AlRaish_2025_PGPM as biocontrol agents.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Concepts and applications of foliar spray for microbial inoculants",
+    "authors": [
+     {
+      "family": "Preininger",
+      "given_initials": "C."
+     },
+     {
+      "family": "Sauer",
+      "given_initials": "U."
+     },
+     {
+      "family": "Bejarano",
+      "given_initials": "A."
+     },
+     {
+      "family": "Berninger",
+      "given_initials": "T."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "огляд",
+     "обробка по листу",
+     "обладнання для обприскування",
+     "ад'юванти",
+     "регулювання"
+    ],
+    "study_object": "Мікробні інокулянти (бактерії, грибі, віруси) для обробки «по зеленому листу» — від розробки до польового застосування.",
+    "methods": "Міні-огляд: обладнання для обприскування, класифікація форм і ад'ювантів, регуляторні аспекти, зведення наукових і комерційних продуктів.",
+    "main_results": "Систематизовано чинники успіху обробки по листу: тип агента, механізм дії, взаємодія з поверхнею листка, розмір крапель у зв'язку з концентрацією клітин і покриттям, погодні умови під час обприскування; підкреслено критичну роль своєчасності обробки та погодних моделей.",
+    "for_dissertation": "№ 32 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Центральне джерело для предмета огляду — саме обробка «по зеленому листу». Основа для п. 3.1 (класифікація форм і ад'ювантів) і для розділу про техніку внесення; містить також регуляторну частину.",
+    "description": "Базовий огляд обробки мікробними інокулянтами по листу: обладнання, препаративні форми, ад'юванти, регулювання, своєчасність.",
+    "container_title": "Applied Microbiology and Biotechnology",
+    "volume": "102",
+    "issue": "17",
+    "pages": "7265–7282",
+    "doi": "10.1007/s00253-018-9173-4"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Preininger_2018_Foliar spray microbial inoculants review.pdf",
+     "sha256": "9bd17119ca792b2f1c246abfdc1b10b2e17320f3fa6be4b77b67dc6b7b7a01fc"
+    }
+   ],
+   "file_name": "Preininger_2018_Foliar spray microbial inoculants review.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Developing biopesticide-based programmes for managing powdery mildew in protected strawberries in the UK",
+    "authors": [
+     {
+      "family": "Berrie",
+      "given_initials": "A."
+     },
+     {
+      "family": "Xu",
+      "given_initials": "X."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "польові досліди",
+     "бакові суміші",
+     "чергування",
+     "Bacillus",
+     "борошниста роса"
+    ],
+    "study_object": "Схеми захисту суниці закритого ґрунту від борошнистої роси (Podosphaera aphanis) з біопрепаратами на основі Bacillus pumilus і Ampelomyces quisqualis.",
+    "methods": "Серія польових дослідів 2015–2017 рр.: біопрепарати окремо, у чергуванні та в бакових сумішах із фунгіцидами; у 2017 р. — три програми на ремонтантному сорті з урахуванням прогнозу ризику.",
+    "main_results": "Біопрепарати працювали не гірше (а іноді краще) при самостійному застосуванні, ніж у чергуванні чи баковій суміші з фунгіцидами. У програмах на основі B. pumilus ураження плодів не перевищувало 3 % (контроль >90 %), а врожайність не відрізнялася від стандартної фунгіцидної схеми.",
+    "for_dissertation": "№ 33 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.1 Ринок, драйвери попиту, релевантність. Важливий практичний аргумент для п. 3.3 і вступу: бакова суміш із фунгіцидом може погіршувати дію біопрепарату, а правильно побудована програма дає рівень захисту хімічної схеми.",
+    "description": "Польові програми захисту суниці: біопрепарати ефективніші окремо, ніж у суміші з фунгіцидами; врожай на рівні хімічної схеми.",
+    "container_title": "Crop Protection",
+    "volume": "149",
+    "pages": "Art. 105766",
+    "doi": "10.1016/j.cropro.2021.105766"
+   },
+   "sections": [
+    "п. 1.1 Ринок, драйвери попиту, релевантність"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Berrie_2021_Biopesticide-based programmes strawberry mildew.pdf",
+     "sha256": "37b99cbbc0f8602020b76852bfc3af437e7be1243b619626de619cf4b35cb84e"
+    }
+   ],
+   "file_name": "Berrie_2021_Biopesticide-based programmes strawberry mildew.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Microbial Biopesticides: Diversity, Scope, and Mechanisms Involved in Plant Disease Control",
+    "authors": [
+     {
+      "family": "Vero",
+      "given_initials": "S."
+     },
+     {
+      "family": "Garmendia",
+      "given_initials": "G."
+     },
+     {
+      "family": "Allori",
+      "given_initials": "E."
+     },
+     {
+      "family": "Sanz",
+      "given_initials": "J. M."
+     },
+     {
+      "family": "Gonda",
+      "given_initials": "M."
+     },
+     {
+      "family": "Alconada",
+      "given_initials": "T."
+     },
+     {
+      "family": "Cavello",
+      "given_initials": "I."
+     },
+     {
+      "family": "Dib",
+      "given_initials": "J. R."
+     },
+     {
+      "family": "Diaz",
+      "given_initials": "M. A."
+     },
+     {
+      "family": "Nally",
+      "given_initials": "C."
+     }
+    ],
+    "container_title": "Diversity",
+    "year": 2023,
+    "volume": "15",
+    "issue": "3",
+    "pages": "Art. 457",
+    "doi": "10.3390/d15030457",
+    "tags": [
+     "огляд",
+     "механізми",
+     "мікробні біопестициди"
+    ],
+    "study_object": "Мікробні біопестициди проти хвороб рослин.",
+    "methods": "Огляд.",
+    "main_results": "Описано різноманіття агентів, сфери застосування і механізми контролю хвороб, а також втрати врожаю від патогенів.",
+    "for_dissertation": "№ 34 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Вступ: значення мікробних біопестицидів, механізми дії. Авторів понад 10, у PDF наведено перших 10 + et al.",
+    "description": "Огляд різноманіття, сфер застосування та механізмів дії мікробних біопестицидів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Vero_2023_Microbial biopesticides diversity mechanisms.pdf",
+     "sha256": "baac1e63d26e8b66e6eec725ec2a287ec633bb5ffdbca5c2f4e1a825facc2256"
+    }
+   ],
+   "file_name": "Vero_2023_Microbial biopesticides diversity mechanisms.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Plant Growth-Promoting Microorganisms as agents of biological control: Mechanisms and perspectives for sustainable plant protection",
+    "authors": [
+     {
+      "family": "Kedves",
+      "given_initials": "O."
+     },
+     {
+      "family": "Balázs",
+      "given_initials": "D."
+     },
+     {
+      "family": "Živančev",
+      "given_initials": "J."
+     },
+     {
+      "family": "Antić",
+      "given_initials": "I."
+     },
+     {
+      "family": "Đurišić-Mladenović",
+      "given_initials": "N."
+     },
+     {
+      "family": "Büchner",
+      "given_initials": "R."
+     },
+     {
+      "family": "Szekeres",
+      "given_initials": "A."
+     },
+     {
+      "family": "Marik",
+      "given_initials": "T."
+     },
+     {
+      "family": "Vágvölgyi",
+      "given_initials": "C."
+     },
+     {
+      "family": "Kredics",
+      "given_initials": "L."
+     }
+    ],
+    "container_title": "Acta Biologica Szegediensis",
+    "year": 2026,
+    "volume": "70",
+    "issue": "1",
+    "pages": "11–22",
+    "doi": "10.14232/abs.2026.1.11-22",
+    "tags": [
+     "огляд",
+     "PGPM",
+     "механізми"
+    ],
+    "study_object": "Ростостимулювальні бактерії та гриби (PGPB, PGPF) як агенти біоконтролю.",
+    "methods": "Міні-огляд літератури.",
+    "main_results": "Узагальнено механізми пригнічення патогенів: антимікробні вторинні метаболіти, сидерофори, гідролітичні ферменти, мікопаразитизм, індукована системна стійкість; окреслено перспективи застосування.",
+    "for_dissertation": "№ 35 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Вступ: механізми дії бактеріальних агентів (схема «агент → мета»).",
+    "description": "Міні-огляд механізмів біоконтролю ростостимулювальних мікроорганізмів і перспектив їх використання в захисті рослин.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kedves_2026_PGPM as biocontrol agents (Acta Biol Szeged).pdf",
+     "sha256": "ace47fa748fea8f0cfae2debc9a3017d3999cbe78abe2883036354072cb00ddc"
+    }
+   ],
+   "file_name": "Kedves_2026_PGPM as biocontrol agents (Acta Biol Szeged).pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Agricultural Pest Management: The Role of Microorganisms in Biopesticides and Soil Bioremediation",
+    "authors": [
+     {
+      "family": "Vermelho",
+      "given_initials": "A. B."
+     },
+     {
+      "family": "Moreira",
+      "given_initials": "J. V."
+     },
+     {
+      "family": "Akamine",
+      "given_initials": "I. T."
+     },
+     {
+      "family": "Cardoso",
+      "given_initials": "V. S."
+     },
+     {
+      "family": "Mansoldo",
+      "given_initials": "F. R. P."
+     }
+    ],
+    "container_title": "Plants",
+    "year": 2024,
+    "volume": "13",
+    "issue": "19",
+    "pages": "Art. 2762",
+    "doi": "10.3390/plants13192762",
+    "keywords": "microbial biopesticides; bioremediation; Bacillus; baculoviruses",
+    "tags": [
+     "огляд",
+     "мікробні біопестициди"
+    ],
+    "study_object": "Мікробні біопестициди (бактерії, гриби, бакуловіруси) та біоремедіація ґрунтів.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Узагальнено роль мікроорганізмів у захисті рослин і способи застосування (у ґрунт, обприскування тощо).",
+    "for_dissertation": "№ 36 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Вступ: біологічні агенти та мета їх застосування (схема).",
+    "description": "Огляд ролі мікроорганізмів у біопестицидах і біоремедіації ґрунтів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/plants-13-02762-v2.pdf",
+     "sha256": "19b60aa69872d80f879d401722991d3f2b31d8c7728699d2ad4c9ef5a1ab59a0"
+    }
+   ],
+   "file_name": "plants-13-02762-v2.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Microbial Seed Coating and Pelleting: Benefits for Field Performance",
+    "authors": [
+     {
+      "family": "Lee",
+      "given_initials": "J.H."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "S.H."
+     },
+     {
+      "family": "Anderson",
+      "given_initials": "A.J."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "Y.C."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "огляд",
+     "покриття насіння",
+     "звʼязувальні полімери",
+     "протектори",
+     "наповнювачі"
+    ],
+    "study_object": "Технології мікробного покриття й дражування насіння як спосіб доставки корисних мікроорганізмів.",
+    "methods": "Огляд: матеріали й процеси формуляції, польові досліди на сої, кукурудзі й томаті, регуляторні та комерційні перешкоди.",
+    "main_results": "Систематизовано звʼязувальні полімери, протектори, стабілізатори й неорганічні наповнювачі. Ключова теза: неспороутворювальні агенти (зокрема ефективні псевдомонади) потребують значно сильнішого захисту в покритті, ніж спороутворювачі. Окреслено прогалини досліджень.",
+    "for_dissertation": "№ 37 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Свіжий огляд 2026 р. для п. 3.1 і 3.4; теза «спороутворювачі vs неспороутворювачі» прямо потрібна в п. 3.3.",
+    "description": "Огляд 2026 р. про мікробне покриття й дражування насіння: матеріали, польові результати, регуляторні перешкоди.",
+    "container_title": "The Plant Pathology Journal",
+    "volume": "42",
+    "issue": "6",
+    "pages": "796–815",
+    "doi": "10.5423/PPJ.RW.06.2026.0087"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Lee_2026_Review microbial seed coating pelleting.pdf",
+     "sha256": "12d1767372ef25333e0b2105054f4a1c6a8cdb4d15f491937a61aa660188d933"
+    }
+   ],
+   "file_name": "Lee_2026_Review microbial seed coating pelleting.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Desiccation-induced viable but nonculturable state in Pseudomonas putida KT2440, a survival strategy",
+    "authors": [
+     {
+      "family": "Pazos-Rojas",
+      "given_initials": "L.A."
+     },
+     {
+      "family": "Muñoz-Arenas",
+      "given_initials": "L.C."
+     },
+     {
+      "family": "Rodríguez-Andrade",
+      "given_initials": "O."
+     },
+     {
+      "family": "López-Cruz",
+      "given_initials": "L.E."
+     },
+     {
+      "family": "López-Ortega",
+      "given_initials": "O."
+     },
+     {
+      "family": "Lopes-Olivares",
+      "given_initials": "F."
+     },
+     {
+      "family": "Luna-Suarez",
+      "given_initials": "S."
+     },
+     {
+      "family": "Baez",
+      "given_initials": "A."
+     },
+     {
+      "family": "Morales-García",
+      "given_initials": "Y.E."
+     },
+     {
+      "family": "Quintero-Hernández",
+      "given_initials": "V."
+     },
+     {
+      "family": "Villalobos-López",
+      "given_initials": "M.A."
+     },
+     {
+      "family": "De la Torre",
+      "given_initials": "J."
+     },
+     {
+      "family": "Muñoz-Rojas",
+      "given_initials": "J."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "висушування",
+     "VBNC",
+     "трегалоза",
+     "контроль якості"
+    ],
+    "study_object": "Виживання Pseudomonas putida KT2440 під час висушування з протекторами й без них.",
+    "methods": "Висушування 15–18 діб (30 °C, 50 % відносної вологості), фарбування LIVE/DEAD, GFP-мічений штам, ОТ-ПЛР генів.",
+    "main_results": "Без протектора КУО падають до невизначуваних, але клітини переходять у життєздатний некультивований стан (VBNC) і відновлюють культивованість після регідратації водою або кореневими екскретами; трегалоза зберігає цілісність мембран.",
+    "for_dissertation": "№ 38 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. П. 3.3: підрахунок КУО може недооцінювати живі клітини — аргумент за додаткові методи контролю якості (LIVE/DEAD, проточна цитометрія). Також обґрунтовує трегалозу як протектор.",
+    "description": "Висушування переводить Pseudomonas у стан VBNC; трегалоза захищає мембрани — наслідки для контролю титру за КУО.",
+    "container_title": "PLoS ONE",
+    "volume": "14",
+    "issue": "7",
+    "pages": "e0219554",
+    "doi": "10.1371/journal.pone.0219554"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Pazos-Rojas_2019_Desiccation VBNC Pseudomonas trehalose.pdf",
+     "sha256": "9a2c90b43381d6ff89b05d6eb8d0577b85936833a8387413cdbc445f88217b3f"
+    }
+   ],
+   "file_name": "Pazos-Rojas_2019_Desiccation VBNC Pseudomonas trehalose.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Unintended effects of Bacillus thuringiensis spores and Cry toxins used as microbial insecticides on non-target organisms",
+    "authors": [
+     {
+      "family": "Rousset",
+      "given_initials": "R."
+     },
+     {
+      "family": "Gallet",
+      "given_initials": "A."
+     }
+    ],
+    "container_title": "Current Opinion in Environmental Science & Health",
+    "year": 2025,
+    "volume": "43",
+    "pages": "Art. 100598",
+    "doi": "10.1016/j.coesh.2025.100598",
+    "tags": [
+     "Bt",
+     "нетаргетні організми",
+     "огляд"
+    ],
+    "study_object": "Спори, вегетативні клітини й Cry-токсини B. thuringiensis у складі мікробних інсектицидів.",
+    "methods": "Огляд досліджень останніх років щодо персистентності та побічних ефектів компонентів Bt-препаратів.",
+    "main_results": "Дані про довготривалі ефекти Bt обмежені; описано персистентність спор і токсинів, вплив на нецільових організмів; потрібні дослідження для вдосконалення Bt-продуктів і способів застосування.",
+    "for_dissertation": "№ 39 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Вступ і п. 3.3: безпечність як вимога до якості, яку забезпечує склад і форма препарату.",
+    "description": "Огляд побічних ефектів спор і Cry-токсинів Bt-інсектицидів на нецільові організми.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Rousset_2025_Bt unintended effects on non-target organisms.pdf",
+     "sha256": "602eb1cfc9d94a9ea1009a97a1f80f32d6996a2bcd560d4fe5c1900972873e1c"
+    }
+   ],
+   "file_name": "Rousset_2025_Bt unintended effects on non-target organisms.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Nanotechnological approaches for the improvement of field efficacy of Bacillus thuringiensis-based biopesticides",
+    "authors": [
+     {
+      "family": "Ghodake",
+      "given_initials": "B. D."
+     },
+     {
+      "family": "Saxena",
+      "given_initials": "S."
+     },
+     {
+      "family": "Chinche",
+      "given_initials": "A. V."
+     },
+     {
+      "family": "Ingle",
+      "given_initials": "A. P."
+     },
+     {
+      "family": "Gade",
+      "given_initials": "A. K."
+     },
+     {
+      "family": "Moharil",
+      "given_initials": "M. P."
+     }
+    ],
+    "container_title": "Archives of Microbiology",
+    "year": 2026,
+    "volume": "208",
+    "pages": "Art. 256",
+    "doi": "10.1007/s00203-026-04806-9",
+    "keywords": "Bacillus thuringiensis; nanoformulation; encapsulation; UV protection; controlled release",
+    "tags": [
+     "Bt",
+     "нанотехнології",
+     "УФ-захист"
+    ],
+    "study_object": "Препаративні форми на основі Bacillus thuringiensis.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Розглянуто інкапсуляцію, покриття, наноемульсії, наносуспензії, наноносії й форми з контрольованим вивільненням, що захищають Cry-білки від УФ і підвищують польову ефективність.",
+    "for_dissertation": "№ 40 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. П. 3.4 і перспективи (УФ-протектори) саме для бактеріальних препаратів. Порядок авторів після першого перевірте за PDF.",
+    "description": "Огляд нанотехнологічних підходів до підвищення польової ефективності Bt-біопестицидів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/b-d-ghodake-nanotechnological-approaches-for-the.pdf",
+     "sha256": "b7ff41db566bc885d36d57b49c00736112eb8d7054167e26f758a1e186d7b2c7"
+    }
+   ],
+   "file_name": "b-d-ghodake-nanotechnological-approaches-for-the.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Encapsulation Strategies for Bacillus thuringiensis: From Now to the Future",
+    "authors": [
+     {
+      "family": "de Oliveira",
+      "given_initials": "J. L."
+     },
+     {
+      "family": "Fraceto",
+      "given_initials": "L. F."
+     },
+     {
+      "family": "Bravo",
+      "given_initials": "A."
+     },
+     {
+      "family": "Polanczyk",
+      "given_initials": "R. A."
+     }
+    ],
+    "container_title": "Journal of Agricultural and Food Chemistry",
+    "year": 2021,
+    "volume": "69",
+    "issue": "16",
+    "pages": "4564–4577",
+    "doi": "10.1021/acs.jafc.0c07118",
+    "keywords": "Bacillus thuringiensis; Cry proteins; encapsulation; spray drying; UV protection",
+    "tags": [
+     "Bt",
+     "інкапсуляція",
+     "УФ-захист"
+    ],
+    "study_object": "Bacillus thuringiensis та його Cry-білки.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Описано екструзію, емульсії, розпилювальне сушіння й охолодження, псевдозріджений шар, ліофілізацію, коацервацію, електророзпилення для отримання мікро- й наночастинок; наголошено на потребі оцінки ризиків нових форм.",
+    "for_dissertation": "№ 41 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Ключове джерело для п. 3.4 (іммобілізація/інкапсуляція бактерій) і схеми технологій.",
+    "description": "Огляд стратегій інкапсуляції Bt для захисту від УФ та підвищення стабільності.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/deoliveira2021.pdf",
+     "sha256": "9c68525ff17d2e3f10be7297a9afade6bd1b703a65d4282704ffaa3cb2d137f7"
+    }
+   ],
+   "file_name": "deoliveira2021.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biotechnological development of Trichoderma-based formulations for biological control",
+    "authors": [
+     {
+      "family": "Martinez",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Ribera",
+      "given_initials": "J."
+     },
+     {
+      "family": "Schwarze",
+      "given_initials": "F. W. M. R."
+     },
+     {
+      "family": "De France",
+      "given_initials": "K."
+     }
+    ],
+    "container_title": "Applied Microbiology and Biotechnology",
+    "year": 2023,
+    "volume": "107",
+    "pages": "5595–5612",
+    "doi": "10.1007/s00253-023-12687-x",
+    "keywords": "Trichoderma; carriers; freeze drying; spray drying; microencapsulation",
+    "tags": [
+     "мікроміцети",
+     "носії",
+     "інкапсуляція"
+    ],
+    "study_object": "Препаративні форми Trichoderma spp.",
+    "methods": "Міні-огляд.",
+    "main_results": "Розглянуто носії, що подовжують термін придатності й життєздатність, ліофільне, розпилювальне сушіння та псевдозріджений шар, мікроінкапсуляцію для форм нового покоління.",
+    "for_dissertation": "№ 42 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Носії та технології сушіння (п. 3.2, 3.4).",
+    "description": "Огляд біотехнологічної розробки препаративних форм на основі Trichoderma.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/s00253-023-12687-x.pdf",
+     "sha256": "fa54f8e970e4c97beaaa09581b97a3cb175d98b99a0e4faccc958be4464fb119"
+    }
+   ],
+   "file_name": "s00253-023-12687-x.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Development of Mycoinsecticides: Advances in Formulation, Regulatory Challenges and Market Trends for Entomopathogenic Fungi",
+    "authors": [
+     {
+      "family": "Couceiro",
+      "given_initials": "J. C."
+     },
+     {
+      "family": "Wood",
+      "given_initials": "M. J."
+     },
+     {
+      "family": "Papadopoulos",
+      "given_initials": "A."
+     },
+     {
+      "family": "Silva",
+      "given_initials": "J. J."
+     },
+     {
+      "family": "Vontas",
+      "given_initials": "J."
+     },
+     {
+      "family": "Dimopoulos",
+      "given_initials": "G."
+     }
+    ],
+    "container_title": "Journal of Fungi",
+    "year": 2026,
+    "volume": "12",
+    "issue": "1",
+    "pages": "Art. 7",
+    "doi": "10.3390/jof12010007",
+    "keywords": "entomopathogenic fungi; formulation; conidia; blastospores; regulation; market",
+    "tags": [
+     "мікроміцети",
+     "огляд",
+     "зберігання"
+    ],
+    "study_object": "Препаративні форми ентомопатогенних грибів (конідії, бластоспори, мікросклероції).",
+    "methods": "Оглядова стаття.",
+    "main_results": "Сучасні форми — змочувані порошки, масляні дисперсії тощо; головні проблеми — збереження життєздатності під час зберігання й захист пропагул після нанесення.",
+    "for_dissertation": "№ 43 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. Розділ про мікроміцети (якщо їх залишать у статті) і п. 3.3.",
+    "description": "Огляд препаративних форм мікоінсектицидів, регуляторних бар'єрів і ринку.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/jof-12-00007.pdf",
+     "sha256": "4d6b562b0e23fb93e047f5770bcccfda03e3610023623c94c1d8f3a822abdead"
+    }
+   ],
+   "file_name": "jof-12-00007.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Insight into a Successful Development of Biocontrol Agents: Production, Formulation, Packaging, and Shelf Life as Key Aspects",
+    "authors": [
+     {
+      "family": "Teixidó",
+      "given_initials": "N."
+     },
+     {
+      "family": "Usall",
+      "given_initials": "J."
+     },
+     {
+      "family": "Torres",
+      "given_initials": "R."
+     }
+    ],
+    "container_title": "Horticulturae",
+    "year": 2022,
+    "volume": "8",
+    "issue": "4",
+    "pages": "Art. 305",
+    "doi": "10.3390/horticulturae8040305",
+    "tags": [
+     "термін зберігання",
+     "пакування",
+     "протектори",
+     "сушіння"
+    ],
+    "study_object": "Агенти біоконтролю (BCAs) проти хвороб до та після збирання.",
+    "methods": "Огляд.",
+    "main_results": "Виробництво, форма (рідка/тверда), протектори й пакування визначають стабільність; бажаний строк зберігання — до двох років.",
+    "for_dissertation": "№ 44 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.2 Біологічні агенти та механізми. П. 3.3: вимоги до строку зберігання й умов пакування.",
+    "description": "Огляд ключових етапів розробки агентів біоконтролю: виробництво, форма, пакування, строк зберігання.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.2 Біологічні агенти та механізми"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Teixido_2022_Production formulation packaging shelf life BCAs.pdf",
+     "sha256": "5c2c2fa1952dc21eff57077d3b846237b101edb2b7b12d33f0263599c6b09b78"
+    }
+   ],
+   "file_name": "Teixido_2022_Production formulation packaging shelf life BCAs.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biopesticides: a Green Approach Towards Agricultural Pests",
+    "authors": [
+     {
+      "family": "Hezakiel",
+      "given_initials": "H. E."
+     },
+     {
+      "family": "Thampi",
+      "given_initials": "M."
+     },
+     {
+      "family": "Rebello",
+      "given_initials": "S."
+     },
+     {
+      "family": "Sheikhmoideen",
+      "given_initials": "J. M."
+     }
+    ],
+    "container_title": "Applied Biochemistry and Biotechnology",
+    "year": 2024,
+    "volume": "196",
+    "pages": "5533–5562",
+    "doi": "10.1007/s12010-023-04765-7",
+    "tags": [
+     "огляд",
+     "препаративні форми"
+    ],
+    "study_object": "Біопестициди: віруси, бактерії, гриби, хижаки, паразити, феромони.",
+    "methods": "Огляд.",
+    "main_results": "Препаративна форма — ключова ланка між виробництвом і застосуванням: визначає економічність, строк зберігання, зручність і польову ефективність.",
+    "for_dissertation": "№ 45 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Вступ: теза про роль форми як ланки «виробництво → застосування».",
+    "description": "Огляд біопестицидів з акцентом на роль препаративної форми.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Hezakiel_2024_Biopesticides green approach.pdf",
+     "sha256": "c1cb4ca2e22d66ab06a812f73bdea3cfacd7a88dbe0f994643bdc79bbf16ff15"
+    }
+   ],
+   "file_name": "Hezakiel_2024_Biopesticides green approach.pdf"
+  },
+  {
+   "source": {
+    "type": "book_chapter",
+    "title": "Bioformulation of Microbial Biocontrol Agents for a Sustainable Agriculture",
+    "authors": [
+     {
+      "family": "Bejarano",
+      "given_initials": "A."
+     },
+     {
+      "family": "Puopolo",
+      "given_initials": "G."
+     }
+    ],
+    "container_title": "How Research Can Stimulate the Development of Commercial Biological Control Against Plant Diseases / ed. by A. De Cal, P. Melgarejo, N. Magan. (Progress in Biological Control; vol. 21)",
+    "publisher": "Springer",
+    "place": "Cham",
+    "year": 2020,
+    "pages": "275–293",
+    "doi": "10.1007/978-3-030-53238-3_16",
+    "keywords": "bioformulation; biocontrol agents; carriers; shelf life",
+    "tags": [
+     "розділ книги",
+     "препаративні форми",
+     "носії"
+    ],
+    "study_object": "Біоформуляції мікробних агентів біоконтролю хвороб рослин.",
+    "methods": "Розділ монографії (огляд).",
+    "main_results": "Описано типи твердих і рідких форм, носії, допоміжні речовини, вимоги до стабільності й терміну придатності комерційних біоконтрольних препаратів.",
+    "for_dissertation": "№ 46 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Одне з базових джерел для п. 3.1 і схеми «форми – носії – допоміжні речовини».",
+    "description": "Розділ про біоформуляції мікробних агентів біоконтролю: форми, носії, стабільність.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "02_Книги, посібники, збірники/Bejarano_Puopolo_2020_Bioformulation of microbial biocontrol agents (chapter).pdf",
+     "sha256": "be4163d3005e5ae87dbfc95d0cd1df64225f2784ee4433c20d2fabe459b4c54d"
+    }
+   ],
+   "file_name": "Bejarano_Puopolo_2020_Bioformulation of microbial biocontrol agents (chapter).pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Formulations of Biopesticides: Techniques, Applications, Challenges and Future Prospects",
+    "authors": [
+     {
+      "family": "Kariyanna",
+      "given_initials": "B."
+     },
+     {
+      "family": "Ratnala",
+      "given_initials": "S."
+     },
+     {
+      "family": "Panda",
+      "given_initials": "S."
+     },
+     {
+      "family": "Sainath",
+      "given_initials": "G."
+     }
+    ],
+    "container_title": "Hexapoda, Insecta Indica",
+    "year": 2024,
+    "volume": "31",
+    "issue": "1–2",
+    "pages": "97–113",
+    "doi": "10.55446/hexa.2024.51",
+    "keywords": "active ingredient; application; biopesticides; formulations; regulatory considerations",
+    "tags": [
+     "огляд",
+     "препаративні форми",
+     "носії"
+    ],
+    "study_object": "Препаративні форми біоінсектицидів, біофунгіцидів, біонематицидів і біогербіцидів.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Розглянуто вибір діючого агента, носіїв і стабілізаторів, тверді й рідкі форми (порошки, гранули, флоабельні та емульсійні концентрати), позакореневе застосування, обробку ґрунту й насіння, вимоги до реєстрації.",
+    "for_dissertation": "№ 47 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Основне джерело для п. 3.1 (традиційні форми та їхні складові) і для схеми «форми – носії – допоміжні речовини».",
+    "description": "Огляд технік створення препаративних форм біопестицидів: носії, стабілізатори, способи застосування, регуляторні вимоги та виклики.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kariyanna_2024_Formulations of biopesticides.pdf",
+     "sha256": "036b13e84e3fc66f1371845cd4d75a6532f3ad3641e3d0d1430bf0051f5287a2"
+    }
+   ],
+   "file_name": "Kariyanna_2024_Formulations of biopesticides.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Microorganism-Based Biological Products for Agriculture: From Strain Selection to Production Organization",
+    "authors": [
+     {
+      "family": "Sadanov",
+      "given_initials": "A. K."
+     },
+     {
+      "family": "Baimakhanova",
+      "given_initials": "G."
+     },
+     {
+      "family": "Baimakhanova",
+      "given_initials": "B. B."
+     },
+     {
+      "family": "Orazymbet",
+      "given_initials": "S."
+     },
+     {
+      "family": "Ratnikova",
+      "given_initials": "I. A."
+     },
+     {
+      "family": "Smirnova",
+      "given_initials": "I."
+     },
+     {
+      "family": "Aitkaliyeva",
+      "given_initials": "G. S."
+     },
+     {
+      "family": "Belkozhayev",
+      "given_initials": "A. M."
+     },
+     {
+      "family": "Kossalbayev",
+      "given_initials": "B. D."
+     }
+    ],
+    "container_title": "Microorganisms",
+    "year": 2026,
+    "volume": "14",
+    "issue": "4",
+    "pages": "Art. 775",
+    "doi": "10.3390/microorganisms14040775",
+    "tags": [
+     "огляд",
+     "виробництво",
+     "якість"
+    ],
+    "study_object": "Біопрепарати на основі PGPM і агентів біоконтролю.",
+    "methods": "Огляд.",
+    "main_results": "Розглянуто чинники стабільної польової ефективності: добір штамів, ферментація, формуляція, контроль якості, організація виробництва.",
+    "for_dissertation": "№ 48 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Вступ і п. 3.3: ланцюг «штам → виробництво → форма → якість».",
+    "description": "Огляд шляху мікробного біопрепарату від добору штаму до організації виробництва.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Sadanov_2026_Microbial products strain selection to production.pdf",
+     "sha256": "ac8761f7ff5f0c5b0c85a726d329053c4783f5131aa07b25132ce9037eebc605"
+    }
+   ],
+   "file_name": "Sadanov_2026_Microbial products strain selection to production.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Development and standardisation of different formulations from indigenous Bacillus thuringiensis isolates",
+    "authors": [
+     {
+      "family": "Tayade",
+      "given_initials": "M."
+     },
+     {
+      "family": "Undirwade",
+      "given_initials": "D.B."
+     },
+     {
+      "family": "Kulkarni",
+      "given_initials": "U.S."
+     },
+     {
+      "family": "Moharil",
+      "given_initials": "M.P."
+     },
+     {
+      "family": "Kamble",
+      "given_initials": "G.A."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "Bt",
+     "дуст",
+     "змочуваний порошок",
+     "мікрокапсули",
+     "суспензійний концентрат"
+    ],
+    "study_object": "Одинадцять місцевих ізолятів Bt і стандарт HD-1 у чотирьох формах: тальковий дуст, змочуваний порошок, мікрокапсули, суспензійний концентрат.",
+    "methods": "Ферментація на дешевому середовищі (кукурудзяний екстракт, меляса, мінеральні солі), осадження спорово-кристалічного комплексу, виготовлення форм з носіями, змочувачами, диспергаторами, УФ-протекторами й стабілізаторами.",
+    "main_results": "Усі чотири форми виготовлено й охарактеризовано; показано інсектицидну активність проти Helicoverpa armigera, покращену стабільність і подовжений термін зберігання.",
+    "for_dissertation": "№ 49 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Зручна рамка для п. 3.1: один агент — чотири типові форми з переліком функціональних складових. Журнал невисокого рівня, конкретні цифри перевіряти за іншими джерелами.",
+    "description": "Порівняння чотирьох форм (дуст, ЗП, мікрокапсули, СК) з місцевих ізолятів Bt та їх складових.",
+    "container_title": "International Journal of Advanced Biochemistry Research",
+    "volume": "10",
+    "issue": "8 (Spec.)",
+    "pages": "2404–2409",
+    "doi": "10.33545/26174693.2026.v10.i8Saa.9763"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Tayade_2026_Four Bt formulation types dust WP MC SC.pdf",
+     "sha256": "fcb9421e7d46f0856ad1048cd252152b5615401c12bad55b31ebe2ed2177cc6a"
+    }
+   ],
+   "file_name": "Tayade_2026_Four Bt formulation types dust WP MC SC.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Formulation Technologies and Commercial Translation of Biological Agricultural Products: An Integrated Framework from Product Design to Market Readiness",
+    "authors": [
+     {
+      "family": "Singh",
+      "given_initials": "A. K."
+     },
+     {
+      "family": "Pandey",
+      "given_initials": "A. K."
+     }
+    ],
+    "container_title": "International Journal of Advanced Multidisciplinary Research and Educational Development",
+    "year": 2026,
+    "volume": "2",
+    "issue": "5",
+    "pages": "762–774",
+    "keywords": "formulation; EC; OD; SC; WP; WG; quality by design; scale-up; registration",
+    "tags": [
+     "огляд",
+     "якість",
+     "масштабування"
+    ],
+    "study_object": "Біопестициди, біодобрива й біостимулятори; форми EC, OD, SC, WP, WG.",
+    "methods": "Критичний огляд (формуляційна наука, quality-by-design, аналітичний контроль, регуляція, техніко-економіка).",
+    "main_results": "Показано, що живі мікробні агенти накладають особливі обмеження: активність води, кисень, вологість, вибір носія, консерванти, пакування визначають стабільність. Масштабування розглянуто як задачу розробки продукту.",
+    "for_dissertation": "№ 50 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.3: вимоги до якості, що забезпечує препаративна форма (стабільність, відтворюваність, життєздатність).",
+    "description": "Інтегрований огляд технологій препаративних форм біологічних продуктів: від дизайну рецептури й контролю якості до виходу на ринок.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Singh_2026_Formulation technologies and commercial translation.pdf",
+     "sha256": "794196680f1a7b8446c0649f0b9269ddeb46ffca2bdcf73dcc309c971effefca"
+    }
+   ],
+   "file_name": "Singh_2026_Formulation technologies and commercial translation.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "pH influence on shelf life of liquid PGPR formulations with Bacillus subtilis strains",
+    "authors": [
+     {
+      "family": "İşlek",
+      "given_initials": "S."
+     },
+     {
+      "family": "Karaca",
+      "given_initials": "K."
+     },
+     {
+      "family": "Eltem",
+      "given_initials": "R."
+     }
+    ],
+    "container_title": "Estuscience – Life (Eskişehir Technical University Journal of Science and Technology C)",
+    "year": 2025,
+    "volume": "14",
+    "issue": "1",
+    "pages": "14–24",
+    "doi": "10.18036/estubtdc.1413386",
+    "tags": [
+     "рідка форма",
+     "pH",
+     "термін зберігання",
+     "B. subtilis"
+    ],
+    "study_object": "Штами B. subtilis EGE-B-36.5 і EGE-B-1.19 у рідких формах.",
+    "methods": "Кислі (оцтова кислота) та лужні (ацетат кальцію – гідроксид кальцію) рідкі форми; підрахунок життєздатних клітин протягом 12 місяців.",
+    "main_results": "Статистично значущі зміни кількості життєздатних клітин за pH 4,0 через 12 місяців для обох штамів і за pH 9,5 для EGE-B-1.19 порівняно з контролем; pH — важливий чинник стабільності рідкої форми.",
+    "for_dissertation": "№ 51 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.1/3.3: pH як параметр якості та тривалості зберігання рідкої бактеріальної форми.",
+    "description": "Вплив pH рідкої препаративної форми на життєздатність B. subtilis упродовж 12 місяців зберігання.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Islek_2025_pH and shelf life of liquid B. subtilis formulations.pdf",
+     "sha256": "ddbda7775ee77432244303cd2c77bc4e64e714bc58c96186b11eaaaf8c3f510e"
+    }
+   ],
+   "file_name": "Islek_2025_pH and shelf life of liquid B. subtilis formulations.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Quantifying the Responses of Three Bacillus cereus Strains in Isothermal Conditions and During Spray Drying of Different Carrier Agents",
+    "authors": [
+     {
+      "family": "Alvarenga",
+      "given_initials": "V.O."
+     },
+     {
+      "family": "Campgnollo",
+      "given_initials": "F.B."
+     },
+     {
+      "family": "Pia",
+      "given_initials": "A.K.R."
+     },
+     {
+      "family": "Conceição",
+      "given_initials": "D.A."
+     },
+     {
+      "family": "Abud",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Sant'Anna",
+      "given_initials": "C."
+     },
+     {
+      "family": "Hubinger",
+      "given_initials": "M.D."
+     },
+     {
+      "family": "Sant'Ana",
+      "given_initials": "A.S."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "розпилювальне сушіння",
+     "тальк",
+     "носій",
+     "термостійкість"
+    ],
+    "study_object": "Спори трьох штамів Bacillus cereus у різних носіях під час розпилювального сушіння.",
+    "methods": "Ізотермічна інактивація та розпилювальне сушіння за 95, 105 і 110 °C на виході; підрахунок десяткових скорочень (γ).",
+    "main_results": "Втрати залежать від носія і штаму: найбільші втрати на тальку (носій не захищає спори), на молочних носіях — від <1 до 4 log; дрібніші частинки корелюють із вищим виживанням.",
+    "for_dissertation": "№ 52 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.1/3.3: тальк як дешевий, але слабко захисний носій; кількісний підхід до втрат під час сушіння. Робота харчово-мікробіологічна, агент не біопестицид.",
+    "description": "Кількісна оцінка втрат спор Bacillus під час розпилювального сушіння на різних носіях (тальк захищає найгірше).",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "9",
+    "pages": "Art. 1113",
+    "doi": "10.3389/fmicb.2018.01113"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Alvarenga_2018_Spray drying carriers Bacillus spore survival.pdf",
+     "sha256": "92d370b17ab37492a4a83dbb1552ec0e2199fb41c1c696d9d8a21fd0c4ab9edb"
+    }
+   ],
+   "file_name": "Alvarenga_2018_Spray drying carriers Bacillus spore survival.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biocontrol Efficacy of Formulated Pseudomonas chlororaphis O6 against Plant Diseases and Root-Knot Nematodes",
+    "authors": [
+     {
+      "family": "Nam",
+      "given_initials": "H.S."
+     },
+     {
+      "family": "Anderson",
+      "given_initials": "A.J."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "Y.C."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "Pseudomonas",
+     "обробка по листу",
+     "термін зберігання"
+    ],
+    "study_object": "Змочуваний порошок на основі Pseudomonas chlororaphis O6.",
+    "methods": "Зберігання порошку 6 міс. за 25 °C; обробка по листу томата (альтернаріоз, сіра гниль) і досліди проти галових нематод на томаті й дині.",
+    "main_results": "Після 6 міс. за 25 °C титр утримувався вище 1×10⁸ КУО/г; обробка по листу стримувала хвороби, а проти нематод ефект був на рівні стандартного хімічного нематициду.",
+    "for_dissertation": "№ 53 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Ключове джерело для п. 3.2 і 3.3: неспороутворювальна бактерія у твердій формі, 6 міс. за кімнатної температури + обробка саме «по зеленому листу».",
+    "description": "Змочуваний порошок Pseudomonas chlororaphis O6: 10⁸ КУО/г після 6 міс. за 25 °C, ефективний по листу і проти нематод.",
+    "container_title": "The Plant Pathology Journal",
+    "volume": "34",
+    "issue": "3",
+    "pages": "241–249",
+    "doi": "10.5423/PPJ.NT.12.2017.0264"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Nam_2018_Pseudomonas chlororaphis wettable powder foliar.pdf",
+     "sha256": "95fe1158978757d570e0fe8fbcfb768cabd0da867119739d79a12d017c356e75"
+    }
+   ],
+   "file_name": "Nam_2018_Pseudomonas chlororaphis wettable powder foliar.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Multifactorial formulation for stable encapsulated plant growth promoting microorganisms",
+    "authors": [
+     {
+      "family": "Dolatabad",
+      "given_initials": "H.K."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "біовугілля",
+     "тальк",
+     "трегалоза",
+     "гліцерин",
+     "термін зберігання"
+    ],
+    "study_object": "Trichoderma harzianum I 20, Pseudomonas fluorescens P-187 і Bacillus subtilis SWRIs у 8 формах на носіях та в капсулах.",
+    "methods": "Факторний дослід: тип форми × температура зберігання (кімнатна / холодна) × тривалість до 6 місяців.",
+    "main_results": "Через 6 міс. за кімнатної температури найкраща форма «біовугілля + трегалоза + гліцерин»; для B. subtilis на холоді — «тальк + трегалоза + гліцерин» (5×10⁸ КУО/г). Гліцерин ефективніший на холоді, трегалоза — за кімнатної температури; біовугілля загалом краще за тальк.",
+    "for_dissertation": "№ 54 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Готові рядки для таблиці п. 3.2 (носій, складові, 6 міс. зберігання) і для п. 3.3.",
+    "description": "Порівняння 8 форм на тальку та біовугіллі з трегалозою й гліцерином за 6 місяців зберігання при двох температурах.",
+    "container_title": "Scientific Reports",
+    "volume": "16",
+    "issue": "1",
+    "pages": "Art. 4797",
+    "doi": "10.1038/s41598-026-35331-w"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Dolatabad_2026_Biochar talc trehalose glycerol carriers.pdf",
+     "sha256": "61c7b4c202cde98c99b9a83ee0809f5725435fec46e9163bd5591fcc6c78028d"
+    }
+   ],
+   "file_name": "Dolatabad_2026_Biochar talc trehalose glycerol carriers.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Biopolymer-based multilayer capsules for protection and controlled release of Pseudomonas fluorescens T17-4 and Bacillus velezensis VRU1",
+    "authors": [
+     {
+      "family": "Saberi Riseh",
+      "given_initials": "R."
+     },
+     {
+      "family": "Fathi",
+      "given_initials": "F."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "багатошарові капсули",
+     "альгінат",
+     "сироваткові білки",
+     "пектин",
+     "мезопористий силікат"
+    ],
+    "study_object": "Pseudomonas fluorescens T17-4 і Bacillus velezensis VRU1 у двошарових і багатошарових капсулах.",
+    "methods": "Ядро альгінат + ізолят сироваткового білка, зовнішні шари абрикосової камеді й пектину, армування мезопористими наночастинками кремнезему; оцінка стабільності й вивільнення.",
+    "main_results": "Багатошарова система перевершила двошарову: цілісність структури, понад 90 % життєздатності після 6 місяців і більш контрольоване вивільнення.",
+    "for_dissertation": "№ 55 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Найсвіжіший приклад для п. 3.4 і рядок у таблицю п. 3.2 (понад 90 % життєздатності за 6 міс.), зокрема для неспороутворювальної Pseudomonas.",
+    "description": "Багатошарові капсули (альгінат, сироватковий білок, камедь, пектин) утримують >90 % життєздатності PGPR за 6 місяців.",
+    "container_title": "Scientific Reports",
+    "volume": "16",
+    "issue": "1",
+    "pages": "Art. 4066",
+    "doi": "10.1038/s41598-026-38691-5"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Saberi Riseh_2026_Multilayer biopolymer capsules PGPR 6 months.pdf",
+     "sha256": "79a772deb80227fea17dbbb4e60006679768d798b6731ead385f038ba68989e0"
+    }
+   ],
+   "file_name": "Saberi Riseh_2026_Multilayer biopolymer capsules PGPR 6 months.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Noble UV protective agent for Bacillus thuringiensis based on a combination of graphene oxide and olive oil",
+    "authors": [
+     {
+      "family": "Maghsoudi",
+      "given_initials": "S."
+     },
+     {
+      "family": "Jalali",
+      "given_initials": "E."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "УФ-протектори",
+     "Bt",
+     "оксид графену",
+     "олія"
+    ],
+    "study_object": "Спори Bt subsp. kurstaki у формах з оксидом графену, оливковою олією та їх комбінацією.",
+    "methods": "УФ-опромінення до 96 год, облік життєздатності спор, біотест на личинках Ephestia kuehniella.",
+    "main_results": "Життєздатність після 96 год УФ: вільні спори 32,5 %, олія 37,2 %, оксид графену 45,2 %, комбінація 50,6 %; смертність личинок відповідно 40 %, 46,7 %, 56 % і 68,9 %.",
+    "for_dissertation": "№ 56 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Розділ 4 (нові УФ-протектори) і п. 3.4 (наноматеріали в препаративних формах).",
+    "description": "Оксид графену з оливковою олією як УФ-протектор Bt: життєздатність спор після 96 год УФ зростає з 32 до 51 %.",
+    "container_title": "Scientific Reports",
+    "volume": "7",
+    "issue": "1",
+    "pages": "Art. 11019",
+    "doi": "10.1038/s41598-017-11080-9"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Maghsoudi_2017_Graphene oxide olive oil UV protection Bt.pdf",
+     "sha256": "df63d1dbcbdd9ee4e7a810fe4428d1f4827cc756e5dd4ae63fd46d0febcb3706"
+    }
+   ],
+   "file_name": "Maghsoudi_2017_Graphene oxide olive oil UV protection Bt.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Synergistic activity of sunlight protectants on some biocontrol agents as a new approach to control the cotton leaf worm, Spodoptera littoralis (Boisduval)",
+    "authors": [
+     {
+      "family": "Attia",
+      "given_initials": "R.G."
+     },
+     {
+      "family": "Khidr",
+      "given_initials": "A.A."
+     },
+     {
+      "family": "Al-Ashry",
+      "given_initials": "H.A.A."
+     },
+     {
+      "family": "Yones",
+      "given_initials": "M.S."
+     },
+     {
+      "family": "Sayed",
+      "given_initials": "M."
+     },
+     {
+      "family": "Maamoun",
+      "given_initials": "S.A.M."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "УФ-протектори",
+     "Bt",
+     "польові досліди",
+     "персистентність"
+    ],
+    "study_object": "Три біоінсектициди (на основі Bt, спінозаду та ін.) з трьома УФ-протекторами: октилпальмітатом, Tinuvin P і UV-P.",
+    "methods": "Польові обробки бавовнику, облік смертності личинок 4-го віку S. littoralis протягом 15 діб, SDS-ПААГ білків личинок.",
+    "main_results": "Через 12 діб залишкова дія препаратів без протекторів майже зникає; з УФ-протекторами частина ефекту тримається до 15 діб (12–32 % смертності залежно від протектора).",
+    "for_dissertation": "№ 57 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Розділ 4 «Перспективи» (УФ-протектори як нова складова) і п. 3.3 (стійкість на листі після обробки «по зеленому листу»).",
+    "description": "Польова перевірка трьох УФ-протекторів у баковій суміші з біоінсектицидами: персистентність зростає з 12 до 15 діб.",
+    "container_title": "Scientific Reports",
+    "volume": "16",
+    "issue": "1",
+    "pages": "Art. 4809",
+    "doi": "10.1038/s41598-026-35601-7"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Attia_2026_UV protectants bioinsecticides field persistence.pdf",
+     "sha256": "a0b4d91e390b9d50482c9c79ed6bd6ce20d1284e8a1447d39be403120f546950"
+    }
+   ],
+   "file_name": "Attia_2026_UV protectants bioinsecticides field persistence.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Evaporation kinetics of surfactant solution droplets on rice (Oryza sativa) leaves",
+    "authors": [
+     {
+      "family": "Zhou",
+      "given_initials": "Z.-L."
+     },
+     {
+      "family": "Cao",
+      "given_initials": "C."
+     },
+     {
+      "family": "Cao",
+      "given_initials": "L.-D."
+     },
+     {
+      "family": "Zheng",
+      "given_initials": "L."
+     },
+     {
+      "family": "Xu",
+      "given_initials": "J."
+     },
+     {
+      "family": "Li",
+      "given_initials": "F.-M."
+     },
+     {
+      "family": "Huang",
+      "given_initials": "Q.-L."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ПАР",
+     "випаровування крапель",
+     "кут контакту",
+     "листкова поверхня"
+    ],
+    "study_object": "Випаровування осілих крапель розчинів ПАР на листках рису.",
+    "methods": "Вимірювання кута контакту, діаметра й висоти краплі, динаміки обʼєму за різних концентрацій ПАР.",
+    "main_results": "Нижче критичної концентрації міцелоутворення краплі випаровуються значно довше; гідрофобність поверхні листка й концентрація ПАР разом визначають час існування краплі.",
+    "for_dissertation": "№ 58 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.3 і розділ 4: час висихання краплі безпосередньо визначає, скільки живі клітини перебувають у краплі, а не на сухому листку. Фізико-хімічна робота без мікроорганізмів — цитувати як механізм.",
+    "description": "Концентрація ПАР і гідрофобність листка визначають час випаровування краплі — критичний чинник для виживання клітин.",
+    "container_title": "PLoS ONE",
+    "volume": "12",
+    "issue": "5",
+    "pages": "e0176870",
+    "doi": "10.1371/journal.pone.0176870"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Zhou_2017_Droplet evaporation surfactant rice leaves.pdf",
+     "sha256": "e6a02658a2f8c785766929c087e95afdf9907590fd3e77a11ac6e997e92ca1cf"
+    }
+   ],
+   "file_name": "Zhou_2017_Droplet evaporation surfactant rice leaves.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Design and development of a workflow for microbial spray formulations including decision criteria",
+    "authors": [
+     {
+      "family": "Bejarano",
+      "given_initials": "A."
+     },
+     {
+      "family": "Sauer",
+      "given_initials": "U."
+     },
+     {
+      "family": "Preininger",
+      "given_initials": "C."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "методологія",
+     "тальк",
+     "змочування",
+     "адгезія",
+     "фітотоксичність",
+     "29 добавок"
+    ],
+    "study_object": "Тальковий мікробний інокулянт для обприскування по листу з ендофітом Paraburkholderia phytofirmans PsJN; 29 добавок — полісахариди, білки, поліоли, глікозиди, олії, воски, ПАР.",
+    "methods": "Чотирикроковий алгоритм із критеріями прийняття рішень: змочування молодого листка кукурудзи (кут контакту, індекс розтікання) → адгезія на рослині → сумісність з біологічною системою (біосумісність, фітотоксичність, життєздатність) → вибір згущувача для стабільності дисперсії.",
+    "main_results": "Змочування гідрофобного листка кукурудзи найкраще покращували 5 % Geloil, 1 % рамноліпід та їх поєднання — на рівні комерційних змочувачів. Geloil, Nurture Yield S 2002 і Trifolio S Forte повністю підтримували ріст бактерій (1–5 %), тоді як рамноліпід і Prev B2 — ні; рамноліпід виявляв дозозалежну фітотоксичність. Найкраща форма: PsJN + тальк + ксантан + Geloil.",
+    "for_dissertation": "№ 59 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Готова методична рамка для п. 3.1 і п. 3.3: показує, за якими критеріями добирають кожну складову форми для обприскування по листу. Разом із Preininger 2018 — опорна пара для предмета огляду.",
+    "description": "Алгоритм розробки мікробних форм для обприскування по листу: 29 добавок, критерії змочування, адгезії, біосумісності й фітотоксичності.",
+    "container_title": "Applied Microbiology and Biotechnology",
+    "volume": "101",
+    "issue": "19",
+    "pages": "7335–7346",
+    "doi": "10.1007/s00253-017-8447-6"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Bejarano_2017_Workflow microbial spray formulations talc.pdf",
+     "sha256": "f5037beb1aec8277a1e252ae6e3721fa12c5abcb4b0c387c640abd865e5346ed"
+    }
+   ],
+   "file_name": "Bejarano_2017_Workflow microbial spray formulations talc.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Effect of addition of adjuvants on physical and chemical characteristics of Bt bioinsecticide mixture",
+    "authors": [
+     {
+      "family": "Santos",
+      "given_initials": "C.A.M."
+     },
+     {
+      "family": "Santos",
+      "given_initials": "R.T.S."
+     },
+     {
+      "family": "Della'Vechia",
+      "given_initials": "J.F."
+     },
+     {
+      "family": "Griesang",
+      "given_initials": "F."
+     },
+     {
+      "family": "Polanczyk",
+      "given_initials": "R.A."
+     },
+     {
+      "family": "Ferreira",
+      "given_initials": "M.C."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ад'юванти",
+     "розмір крапель",
+     "знесення",
+     "поверхневий натяг",
+     "рН"
+    ],
+    "study_object": "Бакові суміші Bt-біоінсектицидів у формах суспензійного концентрату й змочуваного порошку з різними ад'ювантами.",
+    "methods": "Вимірювання медіанного діаметра крапель, коефіцієнта однорідності (SPAN), частки крапель <100 мкм, кута контакту, поверхневого натягу, рН і електропровідності.",
+    "main_results": "Змочуваний порошок давав більші краплі й менший потенціал знесення; мінеральна олія й ПАР знижували кут контакту й поверхневий натяг, покращуючи розтікання по листку; лецитинові та пропіоновокислі ад'юванти знижували рН обох форм.",
+    "for_dissertation": "№ 60 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Головне джерело для п. 3.1 і 3.3 у зв'язці «форма — якість обприскування»: показує, що тип форми й ад'ювант змінюють спектр крапель і покриття листка.",
+    "description": "Вплив ад'ювантів на спектр крапель, поверхневий натяг і рН бакової суміші Bt у двох препаративних формах.",
+    "container_title": "Scientific Reports",
+    "volume": "9",
+    "issue": "1",
+    "pages": "Art. 12525",
+    "doi": "10.1038/s41598-019-48939-y"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Santos_2019_Adjuvants physical chemical Bt spray mixture.pdf",
+     "sha256": "b1c45b75745566727958464c133af806b543ac8ffd0ff3f5457e1abdfce7440f"
+    }
+   ],
+   "file_name": "Santos_2019_Adjuvants physical chemical Bt spray mixture.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Compatibility of Azoxystrobin 23 SC with Biocontrol Agents and Insecticides",
+    "authors": [
+     {
+      "family": "Archana",
+      "given_initials": "S."
+     },
+     {
+      "family": "Hubballi",
+      "given_initials": "M."
+     },
+     {
+      "family": "Prema Ranjitham",
+      "given_initials": "T."
+     },
+     {
+      "family": "Prabakar",
+      "given_initials": "K."
+     },
+     {
+      "family": "Raguchander",
+      "given_initials": "T."
+     }
+    ],
+    "year": 2012,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "азоксистробін",
+     "Pseudomonas",
+     "Bacillus",
+     "Trichoderma"
+    ],
+    "study_object": "Сумісність азоксистробіну 23 % SC з бактеріальними й грибними агентами біоконтролю та інсектицидами.",
+    "methods": "Досліди in vitro (сумісність) і в теплиці; концентрації до 300 ppm.",
+    "main_results": "Pseudomonas fluorescens і Bacillus subtilis сумісні з азоксистробіном навіть за 300 ppm, тоді як Trichoderma viride пригнічувався вже понад 15 ppm.",
+    "for_dissertation": "№ 61 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.3: бактеріальні агенти значно толерантніші до фунгіцидів, ніж грибні — аргумент на користь обмеження огляду бактеріями. Старіша стаття в регіональному журналі.",
+    "description": "Бактеріальні агенти сумісні з азоксистробіном до 300 ppm, Trichoderma viride пригнічується вже за 15 ppm.",
+    "container_title": "Madras Agricultural Journal",
+    "volume": "99",
+    "issue": "4–6",
+    "pages": "374–377",
+    "doi": "10.29321/MAJ.10.100091"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Archana_2012_Azoxystrobin compatibility biocontrol agents.pdf",
+     "sha256": "a7b0ec8eba9a478ce2243b5a3d59d11df5aac2f4b4684ae05bc6c1abba35a2b8"
+    }
+   ],
+   "file_name": "Archana_2012_Azoxystrobin compatibility biocontrol agents.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Compatibility of myco-fungicide isolate (Trichoderma harzianum Rifai) with fungicides and their in-vitro synergism assessment",
+    "authors": [
+     {
+      "family": "Arain",
+      "given_initials": "U."
+     },
+     {
+      "family": "Dars",
+      "given_initials": "M.J."
+     },
+     {
+      "family": "Ujjan",
+      "given_initials": "A.A."
+     },
+     {
+      "family": "Bozdar",
+      "given_initials": "H.B."
+     },
+     {
+      "family": "Rajput",
+      "given_initials": "A.Q."
+     },
+     {
+      "family": "Shahzad",
+      "given_initials": "S."
+     }
+    ],
+    "year": 2022,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "Trichoderma",
+     "фунгіциди",
+     "EC50"
+    ],
+    "study_object": "Сумісність Trichoderma harzianum із сімома комерційними фунгіцидами.",
+    "methods": "Метод отруєного середовища в парних культурах, розрахунок EC₅₀.",
+    "main_results": "Найвища толерантність до сірчаних препаратів (EC₅₀ 753 ppm) і манкоцебу з металаксилом (469 ppm); дуже чутливий до дифеноконазолу (13,2 ppm) і карбендазиму (2,5 ppm). Мідний препарат у низькій дозі навіть посилював антагонізм.",
+    "for_dissertation": "№ 62 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.3 і розділ про бакові суміші: конкретні EC₅₀ для сумісності мікроміцета з фунгіцидами. Агент грибний — якщо огляд обмежиться бактеріями, джерело стане допоміжним.",
+    "description": "EC₅₀ сумісності T. harzianum із сімома фунгіцидами: толерантність до сірки й манкоцебу, чутливість до триазолів і карбендазиму.",
+    "container_title": "Pakistan Journal of Phytopathology",
+    "volume": "34",
+    "issue": "2",
+    "pages": "147–155",
+    "doi": "10.33866/phytopathol.034.02.0763"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Arain_2022_Trichoderma fungicide compatibility EC50.pdf",
+     "sha256": "5668bdb1dc6a99c6dcdfd303d9a14e7d9dab4d9d4cac6b9f915e1c296e88af19"
+    }
+   ],
+   "file_name": "Arain_2022_Trichoderma fungicide compatibility EC50.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Compatibility of Bt biopesticides and adjuvants for Spodoptera frugiperda control",
+    "authors": [
+     {
+      "family": "Dos Santos",
+      "given_initials": "C.A.M."
+     },
+     {
+      "family": "Nascimento",
+      "given_initials": "J."
+     },
+     {
+      "family": "Gonçalves",
+      "given_initials": "K.C."
+     },
+     {
+      "family": "Smaniotto",
+      "given_initials": "G."
+     },
+     {
+      "family": "Zechin",
+      "given_initials": "L.F."
+     },
+     {
+      "family": "Ferreira",
+      "given_initials": "M.C."
+     },
+     {
+      "family": "Polanczyk",
+      "given_initials": "R.A."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "ад'юванти",
+     "Bt",
+     "спороутворення"
+    ],
+    "study_object": "Бакові суміші Bt-препаратів (суспензійний концентрат і змочуваний порошок) з ад'ювантами проти Spodoptera frugiperda.",
+    "methods": "Тести сумісності, облік росту й спороутворення Bt у суміші, біотести смертності за титрів 10⁶ і 3×10⁸ спор/мл.",
+    "main_results": "Лише один ад'ювант (LI) підвищував ріст і спороутворення, тобто був сумісним; інші ад'юванти пригнічували Bt. Ефективними проти шкідника були лише суміш з LI та Bt без ад'юванта.",
+    "for_dissertation": "№ 63 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Найважливіше джерело для п. 3.3 щодо бакових сумішей: більшість «покращувачів» обприскування шкодять живому агенту. Та сама група, що й Santos 2019 — зручна пара «фізика суміші + біологія агента».",
+    "description": "Більшість ад'ювантів пригнічували ріст і спороутворення Bt у баковій суміші; сумісним виявився лише один.",
+    "container_title": "Scientific Reports",
+    "volume": "11",
+    "issue": "1",
+    "pages": "Art. 5271",
+    "doi": "10.1038/s41598-021-84871-w"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Dos Santos_2021_Bt adjuvant compatibility Spodoptera.pdf",
+     "sha256": "448e8037f78f8815bdea81e1f487edf12b55d839336a9f671fc105546d10142e"
+    }
+   ],
+   "file_name": "Dos Santos_2021_Bt adjuvant compatibility Spodoptera.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Compatibility of biological products with chemical pesticides against fire blight of fruit crops",
+    "authors": [
+     {
+      "family": "Kuldybayev",
+      "given_initials": "N.M."
+     },
+     {
+      "family": "Ismailova",
+      "given_initials": "E.T."
+     },
+     {
+      "family": "Shemshura",
+      "given_initials": "O.N."
+     },
+     {
+      "family": "Turlybayeva",
+      "given_initials": "Z.Zh."
+     },
+     {
+      "family": "Tleubekova",
+      "given_initials": "D.A."
+     },
+     {
+      "family": "Molzhigitova",
+      "given_initials": "A.E."
+     },
+     {
+      "family": "Yelubayeva",
+      "given_initials": "A.E."
+     },
+     {
+      "family": "Drenova",
+      "given_initials": "N.V."
+     },
+     {
+      "family": "Myrzabek",
+      "given_initials": "K.A."
+     }
+    ],
+    "year": 2024,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "ПАР",
+     "Tween-80",
+     "бакові суміші",
+     "Erwinia amylovora"
+    ],
+    "study_object": "Біопрепарати на основі лактобактерій у сумішах із хімічними та біологічними пестицидами проти збудника бактеріального опіку (Erwinia amylovora).",
+    "methods": "Оцінка зон пригнічення для різних варіантів сумішей; додавання різних ПАР до робочого розчину.",
+    "main_results": "Додавання ПАР підвищувало інгібіторну активність біопрепаратів, максимум — за Tween-80 (150 мл/га). Без лактобактерій зона пригнічення зʼявлялася лише в біоінсектицидів (15–19 мм) і фунгіциду (15–23 мм).",
+    "for_dissertation": "№ 64 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.3 і бакові суміші: приклад ПАР, який підсилює, а не пригнічує бактеріальний агент. Журнал регіональний, дані орієнтовні.",
+    "description": "ПАР (найкраще Tween-80) підсилювали дію бактеріальних біопрепаратів у суміші з пестицидами проти бактеріального опіку.",
+    "container_title": "Microbiology and Virology (Казахстан)",
+    "issue": "3 (46)",
+    "pages": "Розд. 68.03.07",
+    "doi": "10.53729/MV-AS.2024.03.08"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kuldybayev_2024_Biopreparation pesticide compatibility surfactants.pdf",
+     "sha256": "b25f5f58e4b892b4d9ce61fa0d5120f90c4eeb96a2b6f94ad6f319f2be5308dc"
+    }
+   ],
+   "file_name": "Kuldybayev_2024_Biopreparation pesticide compatibility surfactants.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Recent Advances in Biopesticide Formulations for Targeted Insect Pest Management: A Review",
+    "authors": [
+     {
+      "family": "Gundreddy",
+      "given_initials": "R. R."
+     },
+     {
+      "family": "Jayanth",
+      "given_initials": "B. V."
+     },
+     {
+      "family": "Shashikala",
+      "given_initials": "M."
+     },
+     {
+      "family": "Darjee",
+      "given_initials": "S."
+     },
+     {
+      "family": "Alekhya",
+      "given_initials": "G."
+     }
+    ],
+    "container_title": "Journal of Experimental Agriculture International",
+    "year": 2024,
+    "volume": "46",
+    "issue": "9",
+    "pages": "876–889",
+    "doi": "10.9734/jeai/2024/v46i92885",
+    "keywords": "biopesticides; controlled release formulations; nanotechnology; tablet",
+    "tags": [
+     "огляд",
+     "контрольоване вивільнення",
+     "гідрогелі"
+    ],
+    "study_object": "Препаративні форми біоінсектицидів.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Описано нанопестициди, форми з контрольованим вивільненням, гідрогелі, гранули з полімерним покриттям і таблетки; наведено їхні переваги й недоліки.",
+    "for_dissertation": "№ 65 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.2 (полімерні тверді форми) і 3.4 (новітні форми).",
+    "description": "Огляд новітніх препаративних форм біопестицидів: наноформи, CRF, гідрогелі, полімерні гранули, таблетки.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Gundreddy_2024_Recent advances in biopesticide formulations.pdf",
+     "sha256": "086a8701c89efabef981918d4c50e1fecfe41e798128f1125961cb5140d8376e"
+    }
+   ],
+   "file_name": "Gundreddy_2024_Recent advances in biopesticide formulations.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Nano-Biopesticides and Integrated Pest Management: Emerging Technologies, Mechanisms, and Pathways to Sustainable Agriculture",
+    "authors": [
+     {
+      "family": "Haq",
+      "given_initials": "A. U."
+     },
+     {
+      "family": "Majeed",
+      "given_initials": "A."
+     },
+     {
+      "family": "Ilahi",
+      "given_initials": "F."
+     },
+     {
+      "family": "Kareem",
+      "given_initials": "A."
+     },
+     {
+      "family": "Murtaza",
+      "given_initials": "A."
+     }
+    ],
+    "container_title": "Plant and Crop Letters",
+    "year": 2026,
+    "volume": "6",
+    "pages": "61–77",
+    "doi": "10.65822/j.pcl/2026.14",
+    "keywords": "nano-biopesticides; nanoencapsulation; IPM; controlled release",
+    "tags": [
+     "нанотехнології",
+     "інкапсуляція",
+     "огляд"
+    ],
+    "study_object": "Нанобіопестициди: полімерні, ліпідні та неорганічні наноносії мікробних і рослинних агентів.",
+    "methods": "Оглядова стаття.",
+    "main_results": "Наноінкапсуляція (мезопористий кремнезем, хітозан, зеїн, наноемульсії, тверді ліпідні наночастинки) захищає агенти від фото- та гідролізу, забезпечує контрольоване вивільнення; LC50 знижується на 40–60 % порівняно з неінкапсульованими формами.",
+    "for_dissertation": "№ 66 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.4 (новітні форми, нові полімерні носії) і перспективи.",
+    "description": "Огляд нанобіопестицидів і їхнього місця в інтегрованому захисті: типи наноносіїв, механізми, переваги й ризики.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Haq_2026_Nano-biopesticides and IPM.pdf",
+     "sha256": "255b933113fb5deefb816b47530742ed35e560635667f0c7b5a7d44e221cd48a"
+    }
+   ],
+   "file_name": "Haq_2026_Nano-biopesticides and IPM.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Formulation challenges associated with microbial biofertilizers in sustainable agriculture and paths forward",
+    "authors": [
+     {
+      "family": "Fadiji",
+      "given_initials": "A. E."
+     },
+     {
+      "family": "Xiong",
+      "given_initials": "C."
+     },
+     {
+      "family": "Egidi",
+      "given_initials": "E."
+     },
+     {
+      "family": "Singh",
+      "given_initials": "B. K."
+     }
+    ],
+    "container_title": "Journal of Sustainable Agriculture and Environment",
+    "year": 2024,
+    "volume": "3",
+    "issue": "3",
+    "pages": "Art. e70006",
+    "doi": "10.1002/sae2.70006",
+    "tags": [
+     "огляд",
+     "препаративні форми",
+     "носії",
+     "термін зберігання"
+    ],
+    "study_object": "Препаративні форми мікробних біодобрив (PGPM).",
+    "methods": "Огляд.",
+    "main_results": "Ринок біодобрив прогнозують на рівні 5,02 млрд дол. до 2030 р. Описано проблеми форм (виживання, строк зберігання, носії, сумісність, польова ефективність) і шляхи їх подолання.",
+    "for_dissertation": "№ 67 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Вступ і п. 3.1/3.3: виклики формуляції мікробних препаратів, вимоги до якості. Номер випуску (3) виведено з e-номера — звірити.",
+    "description": "Огляд проблем формуляції мікробних біодобрив і напрямів їх розв'язання.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Fadiji_2024_Formulation challenges microbial biofertilizers.pdf",
+     "sha256": "964919eea3115fdd578b94da55b6a5456c8f820408530e1843a0396e921c871a"
+    }
+   ],
+   "file_name": "Fadiji_2024_Formulation challenges microbial biofertilizers.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Development of next-generation formulation against Fusarium oxysporum and unraveling bioactive antifungal metabolites of biocontrol agents",
+    "authors": [
+     {
+      "family": "Jangir",
+      "given_initials": "M."
+     },
+     {
+      "family": "Sharma",
+      "given_initials": "S."
+     },
+     {
+      "family": "Sharma",
+      "given_initials": "S."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "водорозчинні гранули",
+     "тальк",
+     "альгінова кислота",
+     "гуміарабік",
+     "CIPAC"
+    ],
+    "study_object": "Водорозчинні гранули (WDG) з Bacillus subtilis MTCC 2274 і Trichoderma harzianum MTCC 3928 проти фузаріозного в'янення томата.",
+    "methods": "Методологія поверхні відгуку для складу гранул; фізичні показники за рекомендаціями CIPAC; порівняння з іншими формами; ГХ-МС метаболітів.",
+    "main_results": "Склад «тальк + альгінова кислота (диспергатор) + гуміарабік (змочувач)» дав суспендованість 82,2 %, час змочування 2,5 хв, час диспергування 10,1 хв — відповідає вимогам CIPAC; WDG B. subtilis знижував хворобу на 44 %, T. harzianum — на 42 %.",
+    "for_dissertation": "№ 68 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Найкраще джерело для п. 3.3: показує, як вимоги CIPAC перекладаються у конкретні показники форми. Також рядок у таблицю п. 3.2.",
+    "description": "Водорозчинні гранули з Bacillus і Trichoderma, що відповідають вимогам CIPAC за суспендованістю й часом змочування.",
+    "container_title": "Scientific Reports",
+    "volume": "11",
+    "issue": "1",
+    "pages": "Art. 22895",
+    "doi": "10.1038/s41598-021-02284-1"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Jangir_2021_WDG Bacillus Trichoderma CIPAC Fusarium.pdf",
+     "sha256": "4141e58192d9a00e9aaf5235f06965d4c1b5ced50b5deeafd1f10b55b76e32c6"
+    }
+   ],
+   "file_name": "Jangir_2021_WDG Bacillus Trichoderma CIPAC Fusarium.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Optimizing the soluble tablet formulation of Metarhizium anisopliae for effective biological pest control",
+    "authors": [
+     {
+      "family": "Trinh",
+      "given_initials": "X. T."
+     },
+     {
+      "family": "Huynh",
+      "given_initials": "N. N. T."
+     },
+     {
+      "family": "Gia",
+      "given_initials": "M. P."
+     },
+     {
+      "family": "Uyen",
+      "given_initials": "N. H. L."
+     },
+     {
+      "family": "Lam",
+      "given_initials": "M. T. X."
+     },
+     {
+      "family": "Van",
+      "given_initials": "H. P."
+     },
+     {
+      "family": "Thi",
+      "given_initials": "O. N."
+     },
+     {
+      "family": "Pham",
+      "given_initials": "S. K."
+     }
+    ],
+    "container_title": "Caspian Journal of Environmental Sciences",
+    "year": 2026,
+    "volume": "24",
+    "issue": "1",
+    "pages": "203–212",
+    "doi": "10.22124/cjes.2025.8856",
+    "keywords": "soluble tablet; entomopathogenic fungi; Metarhizium anisopliae; storage viability",
+    "tags": [
+     "таблетки",
+     "мікроміцети",
+     "зберігання"
+    ],
+    "study_object": "Розчинні таблетки з конідіями Metarhizium anisopliae.",
+    "methods": "Порівняння кількох рецептур таблеток: час розпаду, вивільнення конідій, життєздатність під час зберігання.",
+    "main_results": "Найкраща рецептура розпадалася за 258 с, вивільняла 16,24×10⁸ спор/г і зберігала ефективність 12 тижнів; гірша — 529 с і найнижча життєздатність.",
+    "for_dissertation": "№ 69 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. Приклад твердої (таблетованої) форми на основі мікроміцета з даними про термін зберігання (таблиця п. 3.2). Рік тому — за номером тому журналу (2026), DOI 2025.",
+    "description": "Оптимізація розчинних таблеток Metarhizium anisopliae: швидкий розпад, високий вихід конідій, стабільність 12 тижнів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Trinh_Metarhizium anisopliae soluble tablet formulation.pdf",
+     "sha256": "d9488aeee1f6f023afef26f04d9153015139341ccbee96869a86fc6407f2f93d"
+    }
+   ],
+   "file_name": "Trinh_Metarhizium anisopliae soluble tablet formulation.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Survival of Spray-Dried Rhodotorula mucilaginosa Isolated from Natural Microbiota of Murta Berries and Antagonistic Effect on Botrytis cinerea",
+    "authors": [
+     {
+      "family": "González-Esparza",
+      "given_initials": "A."
+     },
+     {
+      "family": "Gentina",
+      "given_initials": "J.C."
+     },
+     {
+      "family": "Ah-Hen",
+      "given_initials": "K.S."
+     },
+     {
+      "family": "Alvarado",
+      "given_initials": "R."
+     },
+     {
+      "family": "Stevenson",
+      "given_initials": "J."
+     },
+     {
+      "family": "Briceño",
+      "given_initials": "E."
+     },
+     {
+      "family": "Montenegro",
+      "given_initials": "O."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "розпилювальне сушіння",
+     "мальтодекстрин",
+     "дріжджі-антагоністи"
+    ],
+    "study_object": "Дріжджі Rhodotorula mucilaginosa — антагоніст сірої гнилі (Botrytis cinerea).",
+    "methods": "Розпилювальне сушіння за різних температур на вході, частки мальтодекстрину й швидкості подачі; тести антагонізму in vitro та на яблуках.",
+    "main_results": "100 % виживання за 18 % мальтодекстрину, 130 °C на вході й подачі 9,25 мл/хв; висушені клітини зберігають антагонізм, мальтодекстрин навіть посилює його in vitro.",
+    "for_dissertation": "№ 70 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.3 Обмеження, які долає препаративна форма. П. 3.1/3.4: режими сушіння й інкапсулянт як чинники якості. Агент — дріжджі, поза основним фокусом на бактеріях.",
+    "description": "Режим розпилювального сушіння дріжджового антагоніста з мальтодекстрином без втрати життєздатності.",
+    "container_title": "Food Technology and Biotechnology",
+    "volume": "57",
+    "issue": "2",
+    "pages": "222–229",
+    "doi": "10.17113/ftb.57.02.19.6139"
+   },
+   "sections": [
+    "п. 1.3 Обмеження, які долає препаративна форма"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Gonzalez-Esparza_2019_Spray-dried yeast maltodextrin Botrytis.pdf",
+     "sha256": "b13d7a80109670f9131db3e9f55f03a213ad2203275c2acab8c829473d24785d"
+    }
+   ],
+   "file_name": "Gonzalez-Esparza_2019_Spray-dried yeast maltodextrin Botrytis.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "A spray-dried dual microbial wettable powder formulation: optimization and greenhouse efficacy against Western flower thrips",
+    "authors": [
+     {
+      "family": "Bekircan Eski",
+      "given_initials": "D."
+     },
+     {
+      "family": "Güllü",
+      "given_initials": "M."
+     },
+     {
+      "family": "Demir",
+      "given_initials": "İ."
+     },
+     {
+      "family": "Eski",
+      "given_initials": "A."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "розпилювальне сушіння",
+     "дві культури",
+     "показники якості",
+     "теплиця"
+    ],
+    "study_object": "Змочуваний порошок, що містить одночасно бактерію Serratia marcescens і гриб Metarhizium flavoviride, проти західного квіткового трипса.",
+    "methods": "Оптимізація складу за планом Тагучі (максимум життєздатних клітин за прийнятних фізико-хімічних показників); тести термостабільності; лабораторні біотести; тепличні досліди у двох локаціях.",
+    "main_results": "Оптимальна форма: 3,18×10¹² КУО/г, суспендованість 79,4 %, час змочування 27,4 с, розмір частинок 11,54 мкм, вологість 7,43 %; добра термостабільність. У теплиці до 92,6 % контролю — на рівні комерційного препарату.",
+    "for_dissertation": "№ 71 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. Одне з найкращих джерел для п. 3.2 і 3.3: свіжа (2026) форма з повним набором показників якості й двома агентами одночасно. Том і сторінки ще не присвоєні — у списку літератури вказати онлайн-публікацію й DOI.",
+    "description": "Змочуваний порошок 2026 р. з бактерією і грибом одночасно: оптимізація за Тагучі, повний набір показників якості, 92,6 % контролю в теплиці.",
+    "container_title": "Pest Management Science",
+    "pages": "Онлайн-публікація 22.08.2026",
+    "doi": "10.1002/ps.71229"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Bekircan Eski_2026_Spray-dried dual microbial wettable powder.pdf",
+     "sha256": "5af484f988492689ab719dc41f55caea0eea16c40b1513f8bdfdaa30efeffb69"
+    }
+   ],
+   "file_name": "Bekircan Eski_2026_Spray-dried dual microbial wettable powder.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Development of Wettable Powder Formulation of Bacillus subtilis and Its Biological Control Against Fungal Phytopathogens",
+    "authors": [
+     {
+      "family": "Luft",
+      "given_initials": "L."
+     },
+     {
+      "family": "Tonato",
+      "given_initials": "D."
+     },
+     {
+      "family": "Valente",
+      "given_initials": "I. L."
+     },
+     {
+      "family": "Rother",
+      "given_initials": "L. W."
+     },
+     {
+      "family": "Escobar",
+      "given_initials": "L. A. S."
+     },
+     {
+      "family": "Mazutti",
+      "given_initials": "M. A."
+     }
+    ],
+    "container_title": "Processes",
+    "year": 2026,
+    "volume": "14",
+    "issue": "12",
+    "pages": "Art. 1996",
+    "doi": "10.3390/pr14121996",
+    "keywords": "Bacillus subtilis; wettable powder; freeze-drying; maltodextrin",
+    "tags": [
+     "B. subtilis",
+     "WP",
+     "мальтодекстрин"
+    ],
+    "study_object": "Змочуваний порошок на основі культуральної рідини Bacillus subtilis з мальтодекстрином.",
+    "methods": "Ліофільна мікроінкапсуляція; розчинність, змочуваність, гігроскопічність, SEM, FTIR; антифунгальні тести (Fusarium, Rhizoctonia, Sclerotinia).",
+    "main_results": "100 % розчинність, змочування 2 с, гігроскопічність 3,86 %; порошок і його леткі сполуки пригнічували фітопатогени.",
+    "for_dissertation": "№ 72 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. Ключовий приклад сипкої полімерної форми бактеріального препарату (таблиця п. 3.2).",
+    "description": "Змочуваний порошок B. subtilis з мальтодекстрином (ліофілізація) проти грибних фітопатогенів.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/processes-14-01996.pdf",
+     "sha256": "0b3616e4eed2de370d56600e6882a6ef49677bfdb9bd0049f0a0076cffb1f654"
+    }
+   ],
+   "file_name": "processes-14-01996.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Towards Sustainable Green Adjuvants for Microbial Pesticides: Recent Progress, Upcoming Challenges, and Future Perspectives",
+    "authors": [
+     {
+      "family": "Lin",
+      "given_initials": "F."
+     },
+     {
+      "family": "Mao",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Zhao",
+      "given_initials": "F."
+     },
+     {
+      "family": "Idris",
+      "given_initials": "A. L."
+     },
+     {
+      "family": "Liu",
+      "given_initials": "Q."
+     },
+     {
+      "family": "Zou",
+      "given_initials": "S."
+     },
+     {
+      "family": "Guan",
+      "given_initials": "X."
+     },
+     {
+      "family": "Huang",
+      "given_initials": "T."
+     }
+    ],
+    "container_title": "Microorganisms",
+    "year": 2023,
+    "volume": "11",
+    "issue": "2",
+    "pages": "Art. 364",
+    "doi": "10.3390/microorganisms11020364",
+    "tags": [
+     "ад'юванти",
+     "ПАР",
+     "носії",
+     "протектори",
+     "УФ"
+    ],
+    "study_object": "Допоміжні речовини мікробних пестицидів.",
+    "methods": "Огляд.",
+    "main_results": "Основні форми мікробних пестицидів — змочувані порошки та концентрати суспензій. Ад'юванти: ПАР, носії, протектори (зокрема УФ), поживні добавки; частина запозичена з хімічних пестицидів і може шкодити нецільовим організмам.",
+    "for_dissertation": "№ 73 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. Ключове для п. 3.1, 3.3 і розділу 4 (УФ-протектори): класифікація складників форми.",
+    "description": "Огляд «зелених» ад'ювантів мікробних пестицидів: ПАР, носії, протектори, поживні добавки.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Lin_2023_Green adjuvants for microbial pesticides.pdf",
+     "sha256": "0b6b0a4cf9e5ad383ef840244aea448d778b62962578837c4acadc8bf561e76d"
+    }
+   ],
+   "file_name": "Lin_2023_Green adjuvants for microbial pesticides.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Testing Bacillus thuringiensis biopesticides for invertebrate toxicity, mutagenicity and non-target chemical analysis",
+    "authors": [
+     {
+      "family": "Botelho",
+      "given_initials": "M. T."
+     },
+     {
+      "family": "Oliveira",
+      "given_initials": "A. C."
+     },
+     {
+      "family": "Militão",
+      "given_initials": "G. F. G."
+     },
+     {
+      "family": "Silva",
+      "given_initials": "B. F."
+     },
+     {
+      "family": "Oliveira",
+      "given_initials": "E."
+     },
+     {
+      "family": "Hantao",
+      "given_initials": "L. W."
+     },
+     {
+      "family": "Umbuzeiro",
+      "given_initials": "G. A."
+     }
+    ],
+    "container_title": "Sustainable Environment",
+    "year": 2026,
+    "volume": "12",
+    "issue": "1",
+    "pages": "Art. 2693366",
+    "doi": "10.1080/27658511.2026.2693366",
+    "tags": [
+     "Bt",
+     "водні організми",
+     "мутагенність",
+     "допоміжні речовини"
+    ],
+    "study_object": "Три комерційні Bt-препарати; водні модельні безхребетні.",
+    "methods": "Гостра токсичність цілих препаратів і їх супернатантів; нецільовий хімічний скринінг; тести на мутагенність.",
+    "main_results": "Найчутливіша — дафнія: EC50 0,001 %, 0,013 % і 6,87 % для трьох препаратів. Нецільовий аналіз виявив у складі незадекларовані речовини, зокрема фунгіциди; мутагенність одного препарату пов'язана з незадекларованими ад'ювантами в супернатанті. Два з трьох препаратів можуть становити ризик за рекомендованої дози.",
+    "for_dissertation": "№ 74 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. П. 3.3: безпечність визначає не лише агент, а й допоміжні речовини препаративної форми.",
+    "description": "Токсичність і мутагенність комерційних Bt-препаратів для водних безхребетних; роль інших компонентів форми.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Botelho_2026_Bt biopesticides invertebrate toxicity mutagenicity.pdf",
+     "sha256": "1b95d6b49221954fe46c2edfb5b83ecdd6fe0e1b6367ae04cf739d0ed569832d"
+    }
+   ],
+   "file_name": "Botelho_2026_Bt biopesticides invertebrate toxicity mutagenicity.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "'Inert' co-formulants of a fungicide mediate acute effects on honey bee learning performance",
+    "authors": [
+     {
+      "family": "DesJardins",
+      "given_initials": "N.S."
+     },
+     {
+      "family": "Macias",
+      "given_initials": "J."
+     },
+     {
+      "family": "Soto Soto",
+      "given_initials": "D."
+     },
+     {
+      "family": "Harrison",
+      "given_initials": "J.F."
+     },
+     {
+      "family": "Smith",
+      "given_initials": "B.H."
+     }
+    ],
+    "year": 2023,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "коформулянти",
+     "бджоли",
+     "субклінічні ефекти",
+     "безпека"
+    ],
+    "study_object": "Комерційна форма фунгіциду (боскалід + піраклостробін) і окремо її діючі речовини у дослідах на медоносній бджолі.",
+    "methods": "Тест умовного рефлексу витягування хоботка (PER) після гострої експозиції; порівняння повної форми та діючих речовин.",
+    "main_results": "Повна форма погіршувала навчання й пам'ять бджіл, а самі діючі речовини — ні. Отже, саме «інертні інші компоненти» зумовили ефект.",
+    "for_dissertation": "№ 75 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. Ключовий аргумент для п. 3.3 і вступу: безпека препарату визначається не лише агентом, а й допоміжними речовинами форми, які зазвичай не оцінюють.",
+    "description": "«Інертні» коформулянти фунгіциду, а не діючі речовини, погіршували навчання бджіл.",
+    "container_title": "Scientific Reports",
+    "volume": "13",
+    "issue": "1",
+    "pages": "Art. 19458",
+    "doi": "10.1038/s41598-023-46948-6"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/DesJardins_2023_Inert co-formulants honey bee learning.pdf",
+     "sha256": "dc6fa67092562ee91ca26bf45709369904dee53dacf926afeaf8b8f28fcf9678"
+    }
+   ],
+   "file_name": "DesJardins_2023_Inert co-formulants honey bee learning.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Ignoring Adjuvant Toxicity Falsifies the Safety Profile of Commercial Pesticides",
+    "authors": [
+     {
+      "family": "Mesnage",
+      "given_initials": "R."
+     },
+     {
+      "family": "Antoniou",
+      "given_initials": "M.N."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "огляд",
+     "ад'юванти",
+     "регулювання",
+     "оцінка ризику"
+    ],
+    "study_object": "Регуляторна оцінка ризику пестицидів щодо допоміжних речовин («інших компонентів») у ЄС і США.",
+    "methods": "Огляд нормативної практики й токсикологічних даних.",
+    "main_results": "Оцінка ризику зосереджена майже винятково на діючій речовині, тоді як ад'юванти регулюються інакше, а їхню токсичність зазвичай ігнорують; це спотворює профіль безпеки комерційного препарату.",
+    "for_dissertation": "№ 76 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. Опорне джерело для п. 3.3 і розділу про регулювання: обґрунтовує, чому склад препаративної форми — питання безпеки, а не лише технології.",
+    "description": "Огляд: ігнорування токсичності ад'ювантів спотворює офіційний профіль безпеки комерційних пестицидів.",
+    "container_title": "Frontiers in Public Health",
+    "volume": "5",
+    "pages": "Art. 361",
+    "doi": "10.3389/fpubh.2017.00361"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Mesnage_2018_Adjuvant toxicity safety profile review.pdf",
+     "sha256": "d844e6d399b57b1dfa9dea5305413da64130e0c3c059daa685ba9d0cbc856afe"
+    }
+   ],
+   "file_name": "Mesnage_2018_Adjuvant toxicity safety profile review.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Toxicological Risks of Agrochemical Spray Adjuvants: Organosilicone Surfactants May Not Be Safe",
+    "authors": [
+     {
+      "family": "Mullin",
+      "given_initials": "C.A."
+     },
+     {
+      "family": "Fine",
+      "given_initials": "J.D."
+     },
+     {
+      "family": "Reynolds",
+      "given_initials": "R.D."
+     },
+     {
+      "family": "Frazier",
+      "given_initials": "M.T."
+     }
+    ],
+    "year": 2016,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "органосиліконові ПАР",
+     "ад'юванти",
+     "бджоли",
+     "огляд"
+    ],
+    "study_object": "Органосиліконові поверхнево-активні речовини як найпотужніші суперзмочувачі в бакових сумішах.",
+    "methods": "Міні-огляд з аналізом даних про обробки мигдалю в Каліфорнії.",
+    "main_results": "Органосиліконові ПАР не є біологічно інертними й шкодять корисним організмам; відсутність розкриття складу й методів аналізу ускладнює оцінку сумарного хімічного навантаження.",
+    "for_dissertation": "№ 77 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. П. 3.1/3.3: застереження щодо суперзмочувачів, які часто рекомендують у баковій суміші з біопрепаратами для кращого покриття листка.",
+    "description": "Органосиліконові суперзмочувачі не інертні: ризики для корисних організмів і проблема нерозкритого складу.",
+    "container_title": "Frontiers in Public Health",
+    "volume": "4",
+    "pages": "Art. 92",
+    "doi": "10.3389/fpubh.2016.00092"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Mullin_2016_Organosilicone surfactants toxicological risks.pdf",
+     "sha256": "154a5b89fc8c672164dd9d85ad7a84c0cdf2cac6e67e99a7f8369ab6bb603f14"
+    }
+   ],
+   "file_name": "Mullin_2016_Organosilicone surfactants toxicological risks.pdf"
+  },
+  {
+   "source": {
+    "type": "article",
+    "title": "Microbial pesticides: challenges and future perspectives for non-target organism testing",
+    "authors": [
+     {
+      "family": "Karaoğlan",
+      "given_initials": "B."
+     },
+     {
+      "family": "Alkassab",
+      "given_initials": "A. T."
+     },
+     {
+      "family": "Borges",
+      "given_initials": "S."
+     },
+     {
+      "family": "Fisher",
+      "given_initials": "T."
+     },
+     {
+      "family": "Link-Vrabie",
+      "given_initials": "C."
+     },
+     {
+      "family": "McVey",
+      "given_initials": "E."
+     },
+     {
+      "family": "Ortego",
+      "given_initials": "L."
+     },
+     {
+      "family": "Nuti",
+      "given_initials": "M."
+     }
+    ],
+    "container_title": "Environmental Sciences Europe",
+    "year": 2024,
+    "volume": "36",
+    "pages": "Art. 205",
+    "doi": "10.1186/s12302-024-01017-1",
+    "tags": [
+     "нетаргетні організми",
+     "реєстрація",
+     "методики"
+    ],
+    "study_object": "Методи тестування мікробних пестицидів на нецільових організмах.",
+    "methods": "Огляд, підсумки експертного семінару.",
+    "main_results": "Стандартні тести, розроблені для хімічних речовин, погано підходять для мікроорганізмів; результати складно інтерпретувати; запропоновано вдосконалення.",
+    "for_dissertation": "№ 78 у списку джерел розділу 1 (за порядком появи в тексті); п. 1.4 Вимоги до якості. П. 3.3: оцінка безпеки при реєстрації.",
+    "description": "Проблеми й перспективи тестування мікробних пестицидів на нецільових організмах.",
+    "language": "en",
+    "status": "unread"
+   },
+   "sections": [
+    "п. 1.4 Вимоги до якості"
+   ],
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Karaoglan_2024_Microbial pesticides non-target organism testing.pdf",
+     "sha256": "4c48595881bd60d4fbc2168b3d9ac104ed0f71a61a3b56253cf0a5bcc212873d"
+    }
+   ],
+   "file_name": "Karaoglan_2024_Microbial pesticides non-target organism testing.pdf"
+  }
+ ]
+}
