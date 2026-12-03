@@ -44,3 +44,13 @@ https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_11243_Fusarium_head_b
 
 Waithamai. (2020). *Monstera adansonii 202003* [Photograph]. Wikimedia Commons.
 https://commons.wikimedia.org/wiki/File:Monstera_adansonii_202003.jpg. Ліцензія CC BY 4.0.
+
+## Додано в раунді 5
+
+| Файл | Символ | Що на фото | Джерело |
+|---|---|---|---|
+| `students-practice.jpg` | `#photo-students-practice` | Студенти на практиці у виробничому приміщенні | Фото надане кафедрою (з сайту кафедри) |
+| `student-laminar.jpg` | `#photo-student-laminar` | Студентка працює з культурами in vitro в ламінар-боксі | Фото надане кафедрою (з сайту кафедри) |
+
+Обидва фото обрізано до квадрата, прибрано шум стиснення, підвищено контраст і різкість.
+Новий QR-код `#qr-faculty` → https://nubip.edu.ua/faculty/fzrb-ta-e (сторінка факультету).

@@ -25,6 +25,7 @@ URLS = {
     "qr-instagram": "https://www.instagram.com/plant_physio_chair/",
     "qr-facebook": "https://www.facebook.com/profile.php?id=61596238078680",
     "qr-nubip": "https://nubip.edu.ua/department/fbr-ta-b",
+    "qr-faculty": "https://nubip.edu.ua/faculty/fzrb-ta-e",
 }
 
 def assemble(src: str) -> str:

@@ -39,6 +39,7 @@ LINKS = {
     "instagram": ("https://www.instagram.com/plant_physio_chair/", "#ico-instagram", "rect"),
     "facebook": ("https://www.facebook.com/profile.php?id=61596238078680", "#ico-facebook", "circle"),
     "nubip": ("https://nubip.edu.ua/department/fbr-ta-b", "#nubip-shield", "shield"),
+    "faculty": ("https://nubip.edu.ua/faculty/fzrb-ta-e", "#ico-web", "circle"),
 }
 QUIET = 3  # тиха зона в модулях (білий фон входить у символ)
 
@@ -76,7 +77,7 @@ symbols = [
 ] + [qr_symbol(k, *v) for k, v in LINKS.items()]
 
 # ---------- фото (квадратні кадри для круглих рамок; джерела — kit/photos/CREDITS.md) ----------
-for name in ("elodea", "fp-tubes", "invitro", "callus", "fusarium", "lab-students", "invitro-jars"):
+for name in ("elodea", "fp-tubes", "invitro", "callus", "fusarium", "lab-students", "invitro-jars", "students-practice", "student-laminar"):
     symbols.append(f'<symbol id="photo-{name}" viewBox="0 0 1000 1000">'
                    f'<image href="{b64(KIT / "photos" / (name + ".jpg"), "image/jpeg")}" width="1000" height="1000" '
                    f'preserveAspectRatio="xMidYMid slice"/></symbol>')
