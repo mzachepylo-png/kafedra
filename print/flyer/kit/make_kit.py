@@ -89,7 +89,7 @@ symbols.append(f'<symbol id="photo-plant" viewBox="0 0 500 588">'
 symbols.append((KIT / "faculty-logo-symbols.svg").read_text(encoding="utf-8"))
 # оригінальний логотип факультету (растр із сайту, збільшений) — «один в один»
 symbols.append(f'<symbol id="faculty-logo-orig-disc" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#fff"/>'
-               f'<image href="{b64(KIT / "faculty-logo-orig.png", "image/png")}" x="6" y="11.7" width="88" height="76.6"/></symbol>')
+               f'<image href="{b64(KIT / "faculty-logo-orig.png", "image/png")}" x="10" y="17.6" width="80" height="67.5"/></symbol>')
 (KIT / "symbols.svg").write_text("\n".join(symbols), encoding="utf-8")
 
 # ---------- шрифти ----------
