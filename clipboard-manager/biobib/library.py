@@ -169,24 +169,83 @@ def _attach(conn: sqlite3.Connection, source_id: int, section_id: int) -> None:
 
 
 # -- готові набори джерел (seed) -----------------------------------------------------------------------------
+def updates_dir() -> Path:
+    """Тека з наборами, завантаженими з GitHub (див. updates.py): <дані BioBib>/seed-updates."""
+    return config.DATA_DIR / "seed-updates"
+
+
+def _seed_path(name: str) -> Path:
+    """Свіжіша версія набору з GitHub (якщо є) має перевагу над вбудованою в програму."""
+    upd = updates_dir() / name
+    return upd if upd.is_file() else SEED_DIR / name
+
+
 def load_seed(name: str = SEED_FILE) -> dict[str, Any]:
-    with open(SEED_DIR / name, encoding="utf-8") as fh:
+    with open(_seed_path(name), encoding="utf-8") as fh:
         return json.load(fh)
 
 
 def seed_names() -> list[str]:
-    """Усі готові набори з теки seed/: спершу основний (дисертація), далі решта за абеткою."""
-    names = sorted(p.name for p in SEED_DIR.glob("*.json"))
+    """Усі готові набори: вбудовані (seed/) і завантажені з GitHub; спершу основний (дисертація), далі за абеткою."""
+    names = {p.name for p in SEED_DIR.glob("*.json")}
+    if updates_dir().is_dir():
+        names |= {p.name for p in updates_dir().glob("*.json")}
     return sorted(names, key=lambda n: (n != SEED_FILE, n))
+
+
+def seed_digest(data: dict) -> str:
+    """Відбиток вмісту набору: змінився набір (нові джерела, виправлення) — його треба імпортувати ще раз."""
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _bundled_digest(seed_id: str) -> Optional[str]:
+    for p in SEED_DIR.glob("*.json"):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if data.get("id", "seed") == seed_id:
+            return seed_digest(data)
+    return None
+
+
+def _seed_key(src: dict) -> str:
+    doi = (src.get("doi") or "").strip().lower()
+    return "doi:" + doi if doi else "t:" + norm_title(src.get("title") or "")
+
+
+def _dismissed(conn: sqlite3.Connection) -> set[str]:
+    row = conn.execute("SELECT value FROM settings WHERE key = 'seed_dismissed'").fetchone()
+    try:
+        return set(json.loads(row[0])) if row else set()
+    except ValueError:
+        return set()
+
+
+def remember_dismissed(conn: sqlite3.Connection, source_id: int) -> bool:
+    """Джерело з готового набору видаляють — запам'ятовуємо, щоб оновлення набору його не повертало."""
+    row = conn.execute("SELECT doi, title FROM sources WHERE id = ?", (source_id,)).fetchone()
+    if not row:
+        return False
+    key = _seed_key({"doi": row[0], "title": row[1]})
+    if key not in {_seed_key(it["source"]) for d in load_seeds() for it in d.get("sources", [])}:
+        return False
+    keys = _dismissed(conn) | {key}
+    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('seed_dismissed', ?)",
+                 (json.dumps(sorted(keys), ensure_ascii=False),))
+    conn.commit()
+    return True
 
 
 def load_seeds() -> list[dict[str, Any]]:
     out = []
     for n in seed_names():
         try:
-            out.append(load_seed(n))
+            data = load_seed(n)
         except (OSError, ValueError):                    # зіпсований набір не заважає іншим
-            pass
+            continue
+        if isinstance(data, dict) and isinstance(data.get("sources"), list):
+            out.append(data)
     return out
 
 
@@ -204,17 +263,38 @@ def _sort_key(item: dict) -> tuple:
 def import_seed(conn: sqlite3.Connection, data: Optional[dict] = None, force: bool = False) -> dict[str, Any]:
     """Додає набір джерел (метадані + описи) у бібліотеку й розкладає їх по підпапках розділу (напр.
     «Дисертація»). Ідемпотентно: уже наявні джерела (той самий DOI/назва) не дублюються, лише доповнюються, а
-    повторний автоматичний імпорт того самого набору не відбувається (позначка в налаштуваннях)."""
+    повторний автоматичний імпорт того самого набору не відбувається (позначка з відбитком вмісту в налаштуваннях).
+    Набір змінився (напр. прийшла нова версія з GitHub) — імпортується знову: додаються лише нові джерела, а
+    наявні тільки доповнюються порожніми полями (ваші правки не перезаписуються). Видалені вами джерела набору
+    не повертаються."""
     data = data or load_seed()
     marker = "seed_imported:" + data.get("id", "seed")
-    rep: dict[str, Any] = {"added": [], "updated": [], "existing": [], "merged": [], "skipped": False}
-    if not force and conn.execute("SELECT 1 FROM settings WHERE key = ?", (marker,)).fetchone():
-        rep["skipped"] = True
-        return rep
+    digest = seed_digest(data)
+    rep: dict[str, Any] = {"added": [], "updated": [], "existing": [], "merged": [], "dismissed": [],
+                           "skipped": False}
+    row = conn.execute("SELECT value FROM settings WHERE key = ?", (marker,)).fetchone()
+    if row and not force:
+        try:
+            prev = json.loads(row[0]) if row[0] else {}
+        except ValueError:
+            prev = {}
+        prev = prev if isinstance(prev, dict) else {}
+        # позначки старих версій програми без відбитка: тоді імпортували вбудовану версію набору
+        if (prev.get("sha") or _bundled_digest(data.get("id", "seed"))) == digest:
+            if not prev.get("sha"):
+                conn.execute("UPDATE settings SET value = ? WHERE key = ?",
+                             (json.dumps({**prev, "sha": digest}), marker))
+                conn.commit()
+            rep["skipped"] = True
+            return rep
+    dismissed = _dismissed(conn)
     parent = _section(conn, data.get("parent_section") or "Дисертація", None)
     sec_ids = {t: _section(conn, t, parent) for t in data.get("sections", [])}
     for item in sorted(data.get("sources", []), key=_sort_key):
         src = item["source"]
+        if _seed_key(src) in dismissed:
+            rep["dismissed"].append(src.get("title", ""))
+            continue
         sid = find_source(conn, src.get("doi", ""), src.get("title", ""), src.get("year"))
         if sid is None:
             sid = insert_source(conn, src)
@@ -227,7 +307,7 @@ def import_seed(conn: sqlite3.Connection, data: Optional[dict] = None, force: bo
             _attach(conn, sid, sec_ids.get(t) or _section(conn, t, parent))
     rep["merged"] = dedupe_sources(conn, commit=False)
     conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-                 (marker, json.dumps({"at": _now(), "added": len(rep["added"])})))
+                 (marker, json.dumps({"at": _now(), "added": len(rep["added"]), "sha": digest})))
     conn.commit()
     return rep
 

@@ -166,6 +166,22 @@ async def api_attach_pdfs(files: list[UploadFile] = File(...), source_id: int | 
             "not_pdf": rep["not_pdf"], "unmatched": rep["unmatched"]}
 
 
+@app.get("/api/updates")
+def api_updates_status(conn=Depends(get_db)) -> dict:
+    """Остання перевірка наборів джерел на GitHub: коли, з якої гілки, скільки нових джерел додано."""
+    from . import updates
+    return updates.last_status(conn)
+
+
+@app.post("/api/updates/sync")
+def api_updates_sync() -> dict:
+    """«Оновити джерела»: завантажити нові/змінені набори з GitHub і імпортувати нові джерела зараз."""
+    from . import updates
+    if not updates.enabled():
+        raise HTTPException(status_code=409, detail="Оновлення з GitHub вимкнено (BIOBIB_NO_UPDATE)")
+    return updates.sync()
+
+
 @app.post("/api/dedupe")
 def api_dedupe(conn=Depends(get_db)) -> dict:
     merged = library.dedupe_sources(conn, storage_dir=config.STORAGE_DIR)
@@ -215,6 +231,7 @@ def api_delete_source(
     delete_files: bool = Query(default=False),
     conn=Depends(get_db),
 ) -> dict[str, bool]:
+    library.remember_dismissed(conn, source_id)          # джерело з набору — оновлення його не поверне
     deleted = crud.delete_source(
         conn, source_id, delete_files=delete_files, storage_dir=config.STORAGE_DIR
     )

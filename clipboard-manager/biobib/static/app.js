@@ -157,12 +157,12 @@ function sanitizeSnippet(html) {
     .replaceAll("&lt;/mark&gt;", "</mark>");
 }
 
-function showToast(msg) {
+function showToast(msg, ms = 2500) {
   const el = document.getElementById("toast");
   el.textContent = msg;
   el.classList.remove("hidden");
   clearTimeout(el._timer);
-  el._timer = setTimeout(() => el.classList.add("hidden"), 2500);
+  el._timer = setTimeout(() => el.classList.add("hidden"), ms);
 }
 
 async function copyText(text) {
@@ -861,6 +861,66 @@ function closeModal(id) {
   }
 }
 
+/* ---------- Оновлення джерел з GitHub ---------- */
+/* Програма сама перевіряє GitHub (під час запуску й кожні 30 хв); сторінка раз на хвилину питає, чи щось
+   змінилося, і тоді показує, скільки нових джерел додано, та оновлює список. */
+
+function updatesMessage(st) {
+  if (!st.ok && st.error) return `Не вдалося перевірити GitHub: ${st.error}`;
+  if (st.added) {
+    const sets = Object.keys(st.sets || {}).length;
+    return `Додано нових джерел з GitHub: ${st.added}` + (sets > 1 ? ` (наборів: ${sets})` : "");
+  }
+  return "Нових джерел немає — бібліотека актуальна";
+}
+
+async function refreshAfterUpdate() {
+  await loadSections();
+  syncBibButton();
+  await loadSources();
+}
+
+async function pollUpdates() {
+  let st;
+  try {
+    const resp = await fetch("/api/updates");
+    if (!resp.ok) return;
+    st = await resp.json();
+  } catch { return; }
+  const btn = document.getElementById("btnUpdates");
+  if (btn) {
+    btn.title = (st.at ? `Остання перевірка: ${new Date(st.at).toLocaleString("uk-UA")}` +
+      (st.branch ? ` (гілка ${st.branch})` : "") + (st.ok === false ? ` — ${st.error}` : "") + ". " : "") +
+      "Нові джерела, закомічені на GitHub, BioBib підтягує сама; кнопка — перевірити зараз";
+  }
+  if (state.updatesAt === undefined) { state.updatesAt = st.at || null; return; }   // перший запит — лише запам'ятати
+  if (st.at && st.at !== state.updatesAt) {
+    state.updatesAt = st.at;
+    if (st.added) {
+      showToast(updatesMessage(st), 6000);
+      await refreshAfterUpdate();
+    }
+  }
+}
+
+async function syncUpdatesNow() {
+  const btn = document.getElementById("btnUpdates");
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = "Перевіряю…";
+  try {
+    const st = await api("/api/updates/sync", { method: "POST" });
+    state.updatesAt = st.at;
+    showToast(updatesMessage(st), 5000);
+    if (st.added) await refreshAfterUpdate();
+  } catch {
+    /* повідомлення вже показав api() */
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
 /* ---------- Init ---------- */
 
 async function init() {
@@ -931,6 +991,7 @@ async function init() {
     const files = e.target.files;
     try { await attachPdfs(files); } finally { e.target.value = ""; }
   });
+  document.getElementById("btnUpdates").addEventListener("click", syncUpdatesNow);
   document.getElementById("btnDedupe").addEventListener("click", async () => {
     const r = await api("/api/dedupe", { method: "POST" });
     showToast(r.sources_removed || r.files_removed ? `Прибрано дублікатів: джерел ${r.sources_removed}, файлів ${r.files_removed}` : "Дублікатів не знайдено");
@@ -961,6 +1022,10 @@ async function init() {
   syncBibButton();
   await loadSources();
   if (qs.get("new")) openSourceModal();
+  await pollUpdates();
+  setTimeout(pollUpdates, 6000);                 // програма щойно запустилась — перевірка GitHub уже йде
+  setTimeout(pollUpdates, 20000);
+  setInterval(pollUpdates, 60000);
 }
 
 init();

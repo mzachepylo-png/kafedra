@@ -111,6 +111,18 @@ def open_folder(path: Path) -> None:
         subprocess.Popen(["xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def _sync_now() -> None:
+    """Пункт меню трею: перевірити набори джерел на GitHub зараз (у фоні; бібліотека в браузері сама покаже)."""
+    from . import updates
+
+    def run() -> None:
+        try:
+            updates.sync()
+        except Exception:                               # noqa: BLE001
+            pass
+    threading.Thread(target=run, name="biobib-sync-now", daemon=True).start()
+
+
 def run_tray(url: str, data_dir: Path, stop) -> bool:
     """Значок у треї (блокує до «Вийти»). Немає pystray — повертає False."""
     try:
@@ -120,6 +132,7 @@ def run_tray(url: str, data_dir: Path, stop) -> bool:
     icon = pystray.Icon("BioBib", tray_image(), f"BioBib — {url}", menu=pystray.Menu(
         pystray.MenuItem("Відкрити бібліотеку", lambda *_: webbrowser.open(url), default=True),
         pystray.MenuItem("Тека з даними", lambda *_: open_folder(data_dir)),
+        pystray.MenuItem("Оновити джерела з GitHub", lambda *_: _sync_now()),
         pystray.MenuItem("Вийти", lambda ic, *_: (stop(), ic.stop())),
     ))
     icon.run()
@@ -130,7 +143,7 @@ def check(data_dir: Path) -> int:
     """--check (для CI): сервер, набір джерел, сторінки бібліотеки й читалки; результат — у biobib-check.txt."""
     from contextlib import closing
 
-    from . import database, library, server
+    from . import database, library, server, updates
     out = data_dir / "biobib-check.txt"
     data_dir.mkdir(parents=True, exist_ok=True)
     try:
@@ -148,8 +161,10 @@ def check(data_dir: Path) -> int:
               "Читалка" in get(f"reader/{sid}").decode("utf-8") and
               bool(json.loads(get(f"api/read/{sid}"))["source"]["description"]) and
               "Метааналіз ендофітів" in secs and health.get("app") == "biobib" and
-              find_running(data_dir) == url)
-        text = ("OK " if ok else "FAIL ") + f"v{__version__} sources={n} " + json.dumps(secs, ensure_ascii=False)
+              find_running(data_dir) == url and
+              (not getattr(sys, "frozen", False) or bool(updates.build_branch())))
+        text = ("OK " if ok else "FAIL ") + f"v{__version__} sources={n} branch={updates.build_branch()} " + \
+            json.dumps(secs, ensure_ascii=False)
         server.stop()
     except Exception:                                   # noqa: BLE001
         text, ok = "FAIL " + traceback.format_exc(), False
@@ -184,6 +199,8 @@ def main(argv: list[str] | None = None) -> int:
         _message(f"Не вдалося запустити BioBib:\n{ex}")
         return 1
     print(url, flush=True)
+    from . import updates                               # нові джерела, закомічені на GitHub, — самі в бібліотеку
+    updates.start_background()
     if not args.no_browser:
         webbrowser.open(url)
     done = threading.Event()
@@ -195,5 +212,6 @@ def main(argv: list[str] | None = None) -> int:
                 pass
         except KeyboardInterrupt:
             pass
+    updates.stop_background()
     server.stop()
     return 0

@@ -6,6 +6,8 @@ import shutil
 import tempfile
 import unittest
 
+os.environ.setdefault("BIOBIB_NO_UPDATE", "1")     # тести не ходять на GitHub (оновлення перевіряються з підставкою)
+
 from biobib import config
 from biobib.citations.dstu8302 import format_dstu8302, format_in_text_citation
 from biobib import sections
@@ -580,6 +582,153 @@ class LibraryTests(_TmpData):
 
 
 # ---- раунд 30: BioBib — окрема програма (BioBib.exe): тека даних, перенесення, одна копія, нові API -----------
+class UpdatesTests(_TmpData):
+    """Автооновлення наборів з GitHub (updates.py) — з підставним «GitHub» замість мережі."""
+
+    BASE = "https://api.github.com/repos/o/r/contents/clipboard-manager/biobib/seed?ref="
+    RAW = "https://raw.githubusercontent.com/o/r/main/clipboard-manager/biobib/seed/"
+
+    def setUp(self):
+        super().setUp()
+        import json
+        import urllib.error
+
+        from biobib import library, updates
+        self.json, self.err, self.lib, self.upd = json, urllib.error, library, updates
+        self.files: dict[str, bytes] = {}
+        self.calls: list[str] = []
+        os.environ.pop("BIOBIB_SEED_BRANCH", None)
+
+    def seed(self, n, sid="extra-2026-12", parent="Нова стаття"):
+        return {"version": 1, "id": sid, "parent_section": parent, "sections": ["Огляди"],
+                "sources": [{"files": [], "sections": ["Огляди"],
+                             "source": {"type": "article", "title": f"Extra source number {i}", "year": 2025,
+                                        "doi": f"10.9999/extra.{i}", "authors": [{"family": "Smith",
+                                                                                   "given_initials": "J."}]}}
+                            for i in range(1, n + 1)]}
+
+    def put(self, name, data):
+        self.files[name] = data if isinstance(data, bytes) else self.json.dumps(data).encode()
+
+    def fetch(self, url):
+        self.calls.append(url)
+        if url == self.BASE + "main":
+            import hashlib
+            return self.json.dumps([{"type": "file", "name": n, "size": len(b),
+                                     "sha": hashlib.sha1(b).hexdigest(), "download_url": self.RAW + n}
+                                    for n, b in self.files.items()]).encode()
+        if url.startswith(self.RAW) and url[len(self.RAW):] in self.files:
+            return self.files[url[len(self.RAW):]]
+        raise self.err.HTTPError(url, 404, "Not Found", None, None)
+
+    def sync(self):
+        return self.upd.sync(fetch=self.fetch, repo="o/r")
+
+    def count(self):
+        return self.conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+
+    def test_new_set_from_github_is_downloaded_and_imported_once(self):
+        first = self.sync()                              # вбудовані набори + нічого нового на «GitHub»
+        base = self.count()
+        self.assertTrue(first["ok"])
+        self.put("extra_sources.json", self.seed(2))
+        st = self.sync()
+        self.assertEqual((st["ok"], st["branch"], st["downloaded"], st["added"]),
+                         (True, "main", ["extra_sources.json"], 2))
+        self.assertEqual(self.count(), base + 2)
+        self.assertIn("Extra source number 1", st["added_titles"])
+        self.assertTrue((self.lib.updates_dir() / "extra_sources.json").is_file())
+        self.assertEqual(list(st["sets"]), ["extra-2026-12"], "службові файли — не набори")
+        (self.lib.updates_dir() / "junk.json").write_text("[1, 2]", encoding="utf-8")
+        self.assertNotIn("seed", self.lib.import_all_seeds(self.conn), "не набір — пропускається")
+        paths = {s["path"] for s in sections.list_sections(self.conn, all_levels=True)}
+        self.assertIn("Нова стаття › Огляди", paths)
+        again = self.sync()
+        self.assertEqual((again["downloaded"], again["added"]), ([], 0), "без змін — нічого не качає й не додає")
+        self.assertEqual(self.count(), base + 2)
+        self.assertEqual(self.upd.last_status(self.conn)["added"], 0)
+
+    def test_changed_set_adds_only_new_sources_and_keeps_user_edits_and_deletions(self):
+        self.put("extra_sources.json", self.seed(2))
+        self.sync()
+        sid1 = self.lib.find_source(self.conn, "10.9999/extra.1")
+        sid2 = self.lib.find_source(self.conn, "10.9999/extra.2")
+        self.conn.execute("UPDATE sources SET title = 'Моя назва' WHERE id = ?", (sid1,))
+        self.conn.commit()
+        from fastapi.testclient import TestClient
+
+        from biobib.main import app
+        with TestClient(app) as c:                        # видаляє користувач — у бібліотеці
+            self.assertEqual(c.delete(f"/api/sources/{sid2}").status_code, 200)
+        self.put("extra_sources.json", self.seed(3))      # на GitHub закомітили нову версію набору: +1 джерело
+        st = self.sync()
+        self.assertEqual((st["downloaded"], st["added"]), (["extra_sources.json"], 1))
+        self.assertIsNotNone(self.lib.find_source(self.conn, "10.9999/extra.3"))
+        self.assertIsNone(self.lib.find_source(self.conn, "10.9999/extra.2"), "видалене не повертається")
+        self.assertEqual(self.conn.execute("SELECT title FROM sources WHERE id = ?", (sid1,)).fetchone()[0],
+                         "Моя назва", "правки користувача не перезаписуються")
+
+    def test_github_version_of_bundled_set_wins(self):
+        self.lib.import_all_seeds(self.conn)
+        base = self.count()
+        data = self.lib.load_seed()
+        data["sources"].append(self.seed(1)["sources"][0])
+        self.put(self.lib.SEED_FILE, data)
+        st = self.sync()
+        self.assertEqual(st["added"], 1)
+        self.assertEqual(len(self.lib.load_seed()["sources"]), 28, "свіжіша версія з GitHub")
+        self.assertEqual(self.count(), base + 1)
+
+    def test_bad_files_offline_and_legacy_markers(self):
+        self.put("broken.json", b"{not json")
+        self.put("notes.txt", b"hello")
+        self.put("evil.json", {"id": "x", "sources": [{"source": {}}]})
+        st = self.sync()
+        self.assertEqual(sorted(st["rejected"]), ["broken.json", "evil.json"])
+        self.assertEqual(st["downloaded"], [])
+        self.assertFalse((self.lib.updates_dir() / "notes.txt").exists())
+
+        def offline(url):
+            raise self.err.URLError("no network")
+        n = self.count()
+        st = self.upd.sync(fetch=offline, repo="o/r")
+        self.assertFalse(st["ok"])
+        self.assertIn("немає зв'язку", st["error"])
+        self.assertEqual(self.count(), n, "без мережі — бібліотека як була")
+        # позначка старої версії програми (без відбитка): набір не імпортується вдруге, лише отримує відбиток
+        self.conn.execute("UPDATE settings SET value = '{\"added\": 27}' WHERE key = 'seed_imported:endophyte-meta-2026-11'")
+        self.conn.commit()
+        self.assertTrue(self.lib.import_seed(self.conn)["skipped"])
+        row = self.conn.execute("SELECT value FROM settings WHERE key = 'seed_imported:endophyte-meta-2026-11'").fetchone()
+        self.assertEqual(self.json.loads(row[0])["sha"], self.lib.seed_digest(self.lib.load_seed()))
+
+    def test_branch_order_and_missing_branch(self):
+        os.environ["BIOBIB_SEED_BRANCH"] = "feature/x"
+        try:
+            self.assertEqual(self.upd.branches()[0], "feature/x")
+            self.assertEqual(self.upd.branches()[-1], "main")
+            self.lib.import_all_seeds(self.conn)
+            self.put("extra_sources.json", self.seed(1))
+            st = self.sync()                              # гілки feature/x немає (злили PR) — береться main
+            self.assertEqual((st["branch"], st["added"]), ("main", 1))
+            self.assertTrue(self.calls[0].endswith("ref=feature%2Fx"))
+        finally:
+            del os.environ["BIOBIB_SEED_BRANCH"]
+
+    @unittest.skipUnless(HAVE_API, "FastAPI/httpx не встановлено")
+    def test_api_status(self):
+        from fastapi.testclient import TestClient
+
+        from biobib.main import app
+        self.lib.import_all_seeds(self.conn)
+        self.put("extra_sources.json", self.seed(1))
+        self.sync()
+        with TestClient(app) as c:
+            st = c.get("/api/updates").json()
+            self.assertEqual((st["added"], st["branch"], st["running"]), (1, "main", False))
+            self.assertEqual(c.post("/api/updates/sync").status_code, 409, "у тестах оновлення вимкнено")
+
+
 class DesktopTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

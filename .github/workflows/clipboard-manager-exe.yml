@@ -43,6 +43,10 @@ jobs:
           Compress-Archive -Path dist/ClipboardMemoryDir -DestinationPath dist/ClipboardMemory-folder.zip
 
       # BioBib — окрема програма: бібліотека джерел у браузері + значок у треї
+      # Гілка, з якої зібрано BioBib.exe: звідти програма підтягує нові набори джерел (updates.py)
+      - name: Record BioBib build branch
+        run: python -c "import os; open('biobib/_build.py', 'w', encoding='utf-8').write('BRANCH = %r\nCOMMIT = %r\n' % (os.environ['GITHUB_REF_NAME'], os.environ['GITHUB_SHA']))"
+
       - name: Build BioBib exe
         run: |
           python -c "from biobib.desktop import tray_image; tray_image(256).save('biobib.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
