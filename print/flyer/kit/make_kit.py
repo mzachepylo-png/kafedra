@@ -85,6 +85,8 @@ for name in ("elodea", "fp-tubes", "invitro", "callus", "fusarium", "lab-student
 # вирізане фото рослини (PNG з прозорістю): Waithamai, CC BY 4.0
 symbols.append(f'<symbol id="photo-plant" viewBox="0 0 500 588">'
                f'<image href="{b64(KIT / "photos" / "plant-monstera.png", "image/png")}" width="500" height="588"/></symbol>')
+# логотип факультету — векторне відтворення (kit/faculty-logo.svg): #faculty-logo (білий гліф), #faculty-logo-disc (на синьому колі)
+symbols.append((KIT / "faculty-logo-symbols.svg").read_text(encoding="utf-8"))
 (KIT / "symbols.svg").write_text("\n".join(symbols), encoding="utf-8")
 
 # ---------- шрифти ----------
