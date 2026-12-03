@@ -489,7 +489,16 @@ class LibraryTests(_TmpData):
         self.assertEqual(len(art6["sources"]), 5)
         self.assertEqual(art6["parent_section"], art["parent_section"], "шоста порція — у ту саму папку статті")
         self.assertEqual(len(rep["biopesticides-article-2026-12-part6"]["added"]), 5)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0], 27 + 115 + 50 + 2 + 50 + 6 + 5)
+        art7 = self.lib.load_seed("biopesticides_article_sources_7.json")
+        self.assertEqual(len(art7["sources"]), 78, "джерела розділу 1 за порядком появи в тексті")
+        self.assertEqual(art7["parent_section"], "Стаття, розділ 1: джерела за порядком")
+        rep7 = rep["biopesticides-article-2026-12-chapter1"]
+        self.assertEqual(len(rep7["added"]), 2, "нові лише два джерела без PDF (офіційні дані про органіку)")
+        self.assertEqual(len(rep7["added"]) + len(rep7["updated"]) + len(rep7["existing"]), 78)
+        self.assertTrue(all(it["source"]["for_dissertation"].startswith("№ ") for it in art7["sources"]),
+                        "номер у списку розділу 1 — у полі «для дисертації»")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0],
+                         27 + 115 + 50 + 2 + 50 + 6 + 5 + 2)
         sid5 = self.lib.find_source(self.conn, "10.36742/2410-0919-2026-1-17")
         self.assertIsNotNone(sid5)
         paths = {s["path"]: s["count"] for s in sections.list_sections(self.conn, all_levels=True)}
