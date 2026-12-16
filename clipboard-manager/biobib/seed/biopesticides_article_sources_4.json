@@ -1,0 +1,2974 @@
+{
+ "version": 1,
+ "id": "biopesticides-article-2026-12-part4",
+ "parent_section": "Стаття: препаративні форми біопестицидів",
+ "sections": [
+  "Рідкі форми, суспензії, покриття насіння",
+  "Стабільність, УФ-захист, зберігання",
+  "Тверді та полімерні форми",
+  "Інкапсуляція, нано- та новітні носії",
+  "Хімічні препарати (для порівняння)",
+  "Безпека для нетаргетних організмів",
+  "Препаративні форми: огляди",
+  "Техніка внесення, ад'юванти, бакові суміші",
+  "Безпека коформулянтів і ад'ювантів",
+  "Ринок і регулювання",
+  "Біопестициди: значення, безпека, огляди"
+ ],
+ "sources": [
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Choudhari_2026_Liquid Pseudomonas additives shelf life.pdf",
+     "sha256": "05cd9dfdfab7970b4678dd588aef999844afb0a53243d07d9c193043a335d538"
+    }
+   ],
+   "file_name": "Choudhari_2026_Liquid Pseudomonas additives shelf life.pdf",
+   "sections": [
+    "Рідкі форми, суспензії, покриття насіння",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Optimization of additive-based liquid inoculant formulations for improved survival and storage stability of Pseudomonas fluorescens",
+    "authors": [
+     {
+      "family": "Choudhari",
+      "given_initials": "R.J."
+     },
+     {
+      "family": "Gade",
+      "given_initials": "R.M."
+     },
+     {
+      "family": "Mane",
+      "given_initials": "S.S."
+     },
+     {
+      "family": "Totawar",
+      "given_initials": "M.V."
+     },
+     {
+      "family": "Bramhnkar",
+      "given_initials": "S.S."
+     },
+     {
+      "family": "Ingle",
+      "given_initials": "Y.V."
+     },
+     {
+      "family": "Paslawar",
+      "given_initials": "A.N."
+     },
+     {
+      "family": "Ingle",
+      "given_initials": "S.T."
+     },
+     {
+      "family": "Wargane",
+      "given_initials": "V."
+     },
+     {
+      "family": "Atram",
+      "given_initials": "P."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "рідка форма",
+     "Pseudomonas",
+     "термін зберігання",
+     "протектори"
+    ],
+    "study_object": "Рідкі форми P. fluorescens (10⁸ КУО/мл) на бульйоні Кінга B з полімерними протекторами та ад'ювантами.",
+    "methods": "Зберігання 360 діб за 28 ± 2 °C, підрахунок КУО методом серійних розведень.",
+    "main_results": "Найкраще виживання дає 2 % ПВП, далі 2 % ПЕГ, 0,1 % альгінат натрію, 2 % гліцерин; з ад'ювантів 0,1 % КМЦ кращий за трегалозу й Alphox. Спільні компоненти — Tween-20 (0,5 %) і сорбат калію (0,5 %).",
+    "for_dissertation": "П. 3.1 (рідкі форми, гліцерин на схемі) і 3.3 (термін зберігання як вимога якості). Журнал невисокого рівня — цифри подавати з обережністю.",
+    "description": "Рідка форма P. fluorescens: ПВП, ПЕГ, альгінат, гліцерин і КМЦ підтримують життєздатність до 360 діб за кімнатної температури.",
+    "container_title": "Plant Archives",
+    "volume": "26",
+    "issue": "Suppl. 2",
+    "pages": "2982–2990",
+    "doi": "10.51470/PLANTARCHIVES.2026.v26.supplement-2.379"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Fernandes Junior_2009_CMC starch carriers rhizobia.pdf",
+     "sha256": "0f841a4611d84d23c251fa54b14628b356b38e9f03196378dbd6e3d2eead2f03"
+    }
+   ],
+   "file_name": "Fernandes Junior_2009_CMC starch carriers rhizobia.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Polymers as carriers for rhizobial inoculant formulations",
+    "authors": [
+     {
+      "family": "Fernandes Júnior",
+      "given_initials": "P.I."
+     },
+     {
+      "family": "Rohr",
+      "given_initials": "T.G."
+     },
+     {
+      "family": "Oliveira",
+      "given_initials": "P.J."
+     },
+     {
+      "family": "Xavier",
+      "given_initials": "G.R."
+     },
+     {
+      "family": "Rumjanek",
+      "given_initials": "N.G."
+     }
+    ],
+    "year": 2009,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "полімерні носії",
+     "КМЦ",
+     "крохмаль",
+     "термін зберігання"
+    ],
+    "study_object": "Суміші карбоксиметилцелюлози (КМЦ) з крохмалем, компатибілізовані MgO або ZnO, як носії ризобій.",
+    "methods": "Скринінг 40 композицій (30 діб), далі зберігання 165 діб; порівняння з торф'яним носієм у теплиці на вігні.",
+    "main_results": "Клітини найкраще зберігаються в сумішах із 50–60 % КМЦ; з MgO носій тримає життєздатні клітини 165 діб; нодуляція не відрізняється від торф'яного інокулянту.",
+    "for_dissertation": "Таблиця п. 3.2 (полімерний сипкий носій + тривалість зберігання). Агент — ризобії, тому подавати як приклад носія, а не біопестициду. DOI у PDF немає.",
+    "description": "КМЦ/крохмаль як полімерний носій бактерій: 165 діб зберігання, ефективність на рівні торфу.",
+    "container_title": "Pesquisa Agropecuária Brasileira",
+    "volume": "44",
+    "issue": "9",
+    "pages": "1184–1190"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Li_2017_Suspension concentrate optimization RSM.pdf",
+     "sha256": "e521ea3d9c8867ed54512a0a8a1fbae1bf96cfb28930466395fab80081d94b1d"
+    }
+   ],
+   "file_name": "Li_2017_Suspension concentrate optimization RSM.pdf",
+   "sections": [
+    "Рідкі форми, суспензії, покриття насіння",
+    "Хімічні препарати (для порівняння)"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Integrating uniform design and response surface methodology to optimize thiacloprid suspension",
+    "authors": [
+     {
+      "family": "Li",
+      "given_initials": "B.-X."
+     },
+     {
+      "family": "Wang",
+      "given_initials": "W.-C."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "X.-P."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "D.-X."
+     },
+     {
+      "family": "Mu",
+      "given_initials": "W."
+     },
+     {
+      "family": "Liu",
+      "given_initials": "F."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "суспензійний концентрат",
+     "ПАР",
+     "ксантан",
+     "методологія"
+    ],
+    "study_object": "Модельний 25 % суспензійний концентрат (SC) хімічного інсектициду тіаклоприду.",
+    "methods": "Уніформ-дизайн + методологія поверхні відгуку; чинники — диспергатори Tersperse2700 і PE1601, ксантанова камедь, вігум; відгуки — розшарування і в'язкість.",
+    "main_results": "Моделі точно передбачили розшарування (3,45 %) і в'язкість (278,8 мПа·с); підхід дає змогу цілеспрямовано підбирати кількість ад'ювантів.",
+    "for_dissertation": "П. 3.1 і 3.3: приклад того, як формалізують фізичні показники якості SC (розшарування, в'язкість, суспендованість). Препарат хімічний — брати лише методику й нормативні показники.",
+    "description": "Оптимізація суспензійного концентрату за розшаруванням і в'язкістю (уніформ-дизайн + RSM); методичний зразок для фізичних показників якості.",
+    "container_title": "Scientific Reports",
+    "volume": "7",
+    "pages": "Art. 46018",
+    "doi": "10.1038/srep46018"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Zhou_2017_Seed coat adhesives molybdate rhizobia.pdf",
+     "sha256": "ba5dda364da61da5c73ebdad1a0dc769c3af44d7206abe58906166aa65b77cf7"
+    }
+   ],
+   "file_name": "Zhou_2017_Seed coat adhesives molybdate rhizobia.pdf",
+   "sections": [
+    "Рідкі форми, суспензії, покриття насіння"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Molybdate in Rhizobial Seed-Coat Formulations Improves the Production and Nodulation of Alfalfa",
+    "authors": [
+     {
+      "family": "Zhou",
+      "given_initials": "J."
+     },
+     {
+      "family": "Deng",
+      "given_initials": "B."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Cobb",
+      "given_initials": "A.B."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "Z."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "покриття насіння",
+     "КМЦ",
+     "альгінат",
+     "мікроелементи"
+    ],
+    "study_object": "Форми для покриття насіння люцерни ризобіями з молібдатом амонію та двома клейкими основами.",
+    "methods": "Тепличний дослід: концентрації молібдату 0–0,4 %, клейкі основи — натрій-КМЦ та альгінат натрію.",
+    "main_results": "Оптимум молібдату залежить від штаму (0,1–0,2 %); самі клейкі основи (КМЦ, альгінат) на біомасу й азотфіксацію суттєво не впливали.",
+    "for_dissertation": "П. 3.1: клейкі основи й мікроелементні добавки у формах для насіння. Агент — ризобії, а обробка насіннєва, не «по зеленому листу».",
+    "description": "Клейкі основи (КМЦ, альгінат) і молібдат у формах для покриття насіння ризобіями.",
+    "container_title": "PLoS ONE",
+    "volume": "12",
+    "issue": "1",
+    "pages": "e0170179",
+    "doi": "10.1371/journal.pone.0170179"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Alvarenga_2018_Spray drying carriers Bacillus spore survival.pdf",
+     "sha256": "92d370b17ab37492a4a83dbb1552ec0e2199fb41c1c696d9d8a21fd0c4ab9edb"
+    }
+   ],
+   "file_name": "Alvarenga_2018_Spray drying carriers Bacillus spore survival.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Quantifying the Responses of Three Bacillus cereus Strains in Isothermal Conditions and During Spray Drying of Different Carrier Agents",
+    "authors": [
+     {
+      "family": "Alvarenga",
+      "given_initials": "V.O."
+     },
+     {
+      "family": "Campgnollo",
+      "given_initials": "F.B."
+     },
+     {
+      "family": "Pia",
+      "given_initials": "A.K.R."
+     },
+     {
+      "family": "Conceição",
+      "given_initials": "D.A."
+     },
+     {
+      "family": "Abud",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Sant'Anna",
+      "given_initials": "C."
+     },
+     {
+      "family": "Hubinger",
+      "given_initials": "M.D."
+     },
+     {
+      "family": "Sant'Ana",
+      "given_initials": "A.S."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "розпилювальне сушіння",
+     "тальк",
+     "носій",
+     "термостійкість"
+    ],
+    "study_object": "Спори трьох штамів Bacillus cereus у різних носіях під час розпилювального сушіння.",
+    "methods": "Ізотермічна інактивація та розпилювальне сушіння за 95, 105 і 110 °C на виході; підрахунок десяткових скорочень (γ).",
+    "main_results": "Втрати залежать від носія і штаму: найбільші втрати на тальку (носій не захищає спори), на молочних носіях — від <1 до 4 log; дрібніші частинки корелюють із вищим виживанням.",
+    "for_dissertation": "П. 3.1/3.3: тальк як дешевий, але слабко захисний носій; кількісний підхід до втрат під час сушіння. Робота харчово-мікробіологічна, агент не біопестицид.",
+    "description": "Кількісна оцінка втрат спор Bacillus під час розпилювального сушіння на різних носіях (тальк захищає найгірше).",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "9",
+    "pages": "Art. 1113",
+    "doi": "10.3389/fmicb.2018.01113"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Bansal_2025_Liquid PSB formulation trehalose CMC.pdf",
+     "sha256": "0a6b09b52419c02e6491a64187e8830f4413d91c03d361c10ebc9a141dc1e0a0"
+    }
+   ],
+   "file_name": "Bansal_2025_Liquid PSB formulation trehalose CMC.pdf",
+   "sections": [
+    "Рідкі форми, суспензії, покриття насіння",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Formulation and field performance of liquid phosphate-solubilizing bacterial biofertilizer for improved growth, yield, and nutrient content of potato",
+    "authors": [
+     {
+      "family": "Bansal",
+      "given_initials": "R."
+     },
+     {
+      "family": "Vyas",
+      "given_initials": "P."
+     },
+     {
+      "family": "Sharma",
+      "given_initials": "S."
+     }
+    ],
+    "year": 2025,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "рідка форма",
+     "трегалоза",
+     "КМЦ",
+     "термін зберігання"
+    ],
+    "study_object": "Рідка форма з Bacillus licheniformis PRPSB_10 і Pseudomonas putida PRPSB_38.",
+    "methods": "Підбір клітинних протекторів, зберігання до 1 року за звичайних умов, дворічні польові досліди на картоплі.",
+    "main_results": "0,1 % КМЦ оптимальна для B. licheniformis, 5 мМ трегалоза — для P. putida; ≈10⁸ КУО/мл утримуються протягом року. Приріст урожаю в середньому 16,2 %.",
+    "for_dissertation": "П. 3.1/3.3: протектор підбирають під конкретний штам (спороутворювач vs неспороутворювач). Препарат — біодобриво, не біопестицид.",
+    "description": "Рідка бактеріальна форма: КМЦ і трегалоза утримують 10⁸ КУО/мл протягом року; польова перевірка на картоплі.",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "16",
+    "pages": "Art. 1734471",
+    "doi": "10.3389/fmicb.2025.1734471"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Dolatabad_2026_Biochar talc trehalose glycerol carriers.pdf",
+     "sha256": "61c7b4c202cde98c99b9a83ee0809f5725435fec46e9163bd5591fcc6c78028d"
+    }
+   ],
+   "file_name": "Dolatabad_2026_Biochar talc trehalose glycerol carriers.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Інкапсуляція, нано- та новітні носії",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Multifactorial formulation for stable encapsulated plant growth promoting microorganisms",
+    "authors": [
+     {
+      "family": "Dolatabad",
+      "given_initials": "H.K."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "біовугілля",
+     "тальк",
+     "трегалоза",
+     "гліцерин",
+     "термін зберігання"
+    ],
+    "study_object": "Trichoderma harzianum I 20, Pseudomonas fluorescens P-187 і Bacillus subtilis SWRIs у 8 формах на носіях та в капсулах.",
+    "methods": "Факторний дослід: тип форми × температура зберігання (кімнатна / холодна) × тривалість до 6 місяців.",
+    "main_results": "Через 6 міс. за кімнатної температури найкраща форма «біовугілля + трегалоза + гліцерин»; для B. subtilis на холоді — «тальк + трегалоза + гліцерин» (5×10⁸ КУО/г). Гліцерин ефективніший на холоді, трегалоза — за кімнатної температури; біовугілля загалом краще за тальк.",
+    "for_dissertation": "Готові рядки для таблиці п. 3.2 (носій, складові, 6 міс. зберігання) і для п. 3.3.",
+    "description": "Порівняння 8 форм на тальку та біовугіллі з трегалозою й гліцерином за 6 місяців зберігання при двох температурах.",
+    "container_title": "Scientific Reports",
+    "volume": "16",
+    "issue": "1",
+    "pages": "Art. 4797",
+    "doi": "10.1038/s41598-026-35331-w"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Duraisamy_2023_Btk microencapsulation spray drying.pdf",
+     "sha256": "06469abd9f9d8dda298a595c3b21745967873f7ae4de888638a3eeda5c22dc1d"
+    }
+   ],
+   "file_name": "Duraisamy_2023_Btk microencapsulation spray drying.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії",
+    "Тверді та полімерні форми",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Development of a new broad-spectrum microencapsulation-based spray drying formulation of Bacillus thuringiensis subsp. kurstaki IMBL-B9 for the control of moths",
+    "authors": [
+     {
+      "family": "Duraisamy",
+      "given_initials": "K."
+     },
+     {
+      "family": "Yu",
+      "given_initials": "N.H."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "S.H."
+     },
+     {
+      "family": "Baek",
+      "given_initials": "J.H."
+     },
+     {
+      "family": "Son",
+      "given_initials": "J.Y."
+     },
+     {
+      "family": "Choi",
+      "given_initials": "E."
+     },
+     {
+      "family": "Park",
+      "given_initials": "M.G."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "J."
+     },
+     {
+      "family": "Choi",
+      "given_initials": "J.Y."
+     },
+     {
+      "family": "Sang",
+      "given_initials": "M.K."
+     },
+     {
+      "family": "Je",
+      "given_initials": "Y.H."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "J.-C."
+     }
+    ],
+    "year": 2023,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "Bt",
+     "мікрокапсулювання",
+     "розпилювальне сушіння",
+     "гуміарабік",
+     "мальтодекстрин"
+    ],
+    "study_object": "Спорово-кристалічний комплекс Btk IMBL-B9.",
+    "methods": "Мікрокапсулювання розпилювальним сушінням у гуміарабіку, мальтодекстрині та кукурудзяному крохмалі; прискорене зберігання за 54 ± 2 °C; біотести й тепличні досліди.",
+    "main_results": "Капсульована форма зберігає життєздатність і стабільність до 6 тижнів за 54 °C; проти Plutella xylostella діє на рівні комерційного Bt-препарату, проти Spodoptera frugiperda — ефективніше.",
+    "for_dissertation": "П. 3.4 (іммобілізація, новітні носії), таблиця п. 3.2, а також п. 3.3 як приклад прискореного тесту стабільності.",
+    "description": "Мікрокапсульована розпилювальним сушінням форма Btk: стабільність за 54 °C і ефективність на рівні комерційного препарату.",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "14",
+    "pages": "Art. 1273725",
+    "doi": "10.3389/fmicb.2023.1273725"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Gonzalez-Esparza_2019_Spray-dried yeast maltodextrin Botrytis.pdf",
+     "sha256": "b13d7a80109670f9131db3e9f55f03a213ad2203275c2acab8c829473d24785d"
+    }
+   ],
+   "file_name": "Gonzalez-Esparza_2019_Spray-dried yeast maltodextrin Botrytis.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Survival of Spray-Dried Rhodotorula mucilaginosa Isolated from Natural Microbiota of Murta Berries and Antagonistic Effect on Botrytis cinerea",
+    "authors": [
+     {
+      "family": "González-Esparza",
+      "given_initials": "A."
+     },
+     {
+      "family": "Gentina",
+      "given_initials": "J.C."
+     },
+     {
+      "family": "Ah-Hen",
+      "given_initials": "K.S."
+     },
+     {
+      "family": "Alvarado",
+      "given_initials": "R."
+     },
+     {
+      "family": "Stevenson",
+      "given_initials": "J."
+     },
+     {
+      "family": "Briceño",
+      "given_initials": "E."
+     },
+     {
+      "family": "Montenegro",
+      "given_initials": "O."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "розпилювальне сушіння",
+     "мальтодекстрин",
+     "дріжджі-антагоністи"
+    ],
+    "study_object": "Дріжджі Rhodotorula mucilaginosa — антагоніст сірої гнилі (Botrytis cinerea).",
+    "methods": "Розпилювальне сушіння за різних температур на вході, частки мальтодекстрину й швидкості подачі; тести антагонізму in vitro та на яблуках.",
+    "main_results": "100 % виживання за 18 % мальтодекстрину, 130 °C на вході й подачі 9,25 мл/хв; висушені клітини зберігають антагонізм, мальтодекстрин навіть посилює його in vitro.",
+    "for_dissertation": "П. 3.1/3.4: режими сушіння й інкапсулянт як чинники якості. Агент — дріжджі, поза основним фокусом на бактеріях.",
+    "description": "Режим розпилювального сушіння дріжджового антагоніста з мальтодекстрином без втрати життєздатності.",
+    "container_title": "Food Technology and Biotechnology",
+    "volume": "57",
+    "issue": "2",
+    "pages": "222–229",
+    "doi": "10.17113/ftb.57.02.19.6139"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Pazos-Rojas_2019_Desiccation VBNC Pseudomonas trehalose.pdf",
+     "sha256": "9a2c90b43381d6ff89b05d6eb8d0577b85936833a8387413cdbc445f88217b3f"
+    }
+   ],
+   "file_name": "Pazos-Rojas_2019_Desiccation VBNC Pseudomonas trehalose.pdf",
+   "sections": [
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Desiccation-induced viable but nonculturable state in Pseudomonas putida KT2440, a survival strategy",
+    "authors": [
+     {
+      "family": "Pazos-Rojas",
+      "given_initials": "L.A."
+     },
+     {
+      "family": "Muñoz-Arenas",
+      "given_initials": "L.C."
+     },
+     {
+      "family": "Rodríguez-Andrade",
+      "given_initials": "O."
+     },
+     {
+      "family": "López-Cruz",
+      "given_initials": "L.E."
+     },
+     {
+      "family": "López-Ortega",
+      "given_initials": "O."
+     },
+     {
+      "family": "Lopes-Olivares",
+      "given_initials": "F."
+     },
+     {
+      "family": "Luna-Suarez",
+      "given_initials": "S."
+     },
+     {
+      "family": "Baez",
+      "given_initials": "A."
+     },
+     {
+      "family": "Morales-García",
+      "given_initials": "Y.E."
+     },
+     {
+      "family": "Quintero-Hernández",
+      "given_initials": "V."
+     },
+     {
+      "family": "Villalobos-López",
+      "given_initials": "M.A."
+     },
+     {
+      "family": "De la Torre",
+      "given_initials": "J."
+     },
+     {
+      "family": "Muñoz-Rojas",
+      "given_initials": "J."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "висушування",
+     "VBNC",
+     "трегалоза",
+     "контроль якості"
+    ],
+    "study_object": "Виживання Pseudomonas putida KT2440 під час висушування з протекторами й без них.",
+    "methods": "Висушування 15–18 діб (30 °C, 50 % відносної вологості), фарбування LIVE/DEAD, GFP-мічений штам, ОТ-ПЛР генів.",
+    "main_results": "Без протектора КУО падають до невизначуваних, але клітини переходять у життєздатний некультивований стан (VBNC) і відновлюють культивованість після регідратації водою або кореневими екскретами; трегалоза зберігає цілісність мембран.",
+    "for_dissertation": "П. 3.3: підрахунок КУО може недооцінювати живі клітини — аргумент за додаткові методи контролю якості (LIVE/DEAD, проточна цитометрія). Також обґрунтовує трегалозу як протектор.",
+    "description": "Висушування переводить Pseudomonas у стан VBNC; трегалоза захищає мембрани — наслідки для контролю титру за КУО.",
+    "container_title": "PLoS ONE",
+    "volume": "14",
+    "issue": "7",
+    "pages": "e0219554",
+    "doi": "10.1371/journal.pone.0219554"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Attia_2026_UV protectants bioinsecticides field persistence.pdf",
+     "sha256": "a0b4d91e390b9d50482c9c79ed6bd6ce20d1284e8a1447d39be403120f546950"
+    }
+   ],
+   "file_name": "Attia_2026_UV protectants bioinsecticides field persistence.pdf",
+   "sections": [
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Synergistic activity of sunlight protectants on some biocontrol agents as a new approach to control the cotton leaf worm, Spodoptera littoralis (Boisduval)",
+    "authors": [
+     {
+      "family": "Attia",
+      "given_initials": "R.G."
+     },
+     {
+      "family": "Khidr",
+      "given_initials": "A.A."
+     },
+     {
+      "family": "Al-Ashry",
+      "given_initials": "H.A.A."
+     },
+     {
+      "family": "Yones",
+      "given_initials": "M.S."
+     },
+     {
+      "family": "Sayed",
+      "given_initials": "M."
+     },
+     {
+      "family": "Maamoun",
+      "given_initials": "S.A.M."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "УФ-протектори",
+     "Bt",
+     "польові досліди",
+     "персистентність"
+    ],
+    "study_object": "Три біоінсектициди (на основі Bt, спінозаду та ін.) з трьома УФ-протекторами: октилпальмітатом, Tinuvin P і UV-P.",
+    "methods": "Польові обробки бавовнику, облік смертності личинок 4-го віку S. littoralis протягом 15 діб, SDS-ПААГ білків личинок.",
+    "main_results": "Через 12 діб залишкова дія препаратів без протекторів майже зникає; з УФ-протекторами частина ефекту тримається до 15 діб (12–32 % смертності залежно від протектора).",
+    "for_dissertation": "Розділ 4 «Перспективи» (УФ-протектори як нова складова) і п. 3.3 (стійкість на листі після обробки «по зеленому листу»).",
+    "description": "Польова перевірка трьох УФ-протекторів у баковій суміші з біоінсектицидами: персистентність зростає з 12 до 15 діб.",
+    "container_title": "Scientific Reports",
+    "volume": "16",
+    "issue": "1",
+    "pages": "Art. 4809",
+    "doi": "10.1038/s41598-026-35601-7"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Maghsoudi_2017_Graphene oxide olive oil UV protection Bt.pdf",
+     "sha256": "df63d1dbcbdd9ee4e7a810fe4428d1f4827cc756e5dd4ae63fd46d0febcb3706"
+    }
+   ],
+   "file_name": "Maghsoudi_2017_Graphene oxide olive oil UV protection Bt.pdf",
+   "sections": [
+    "Стабільність, УФ-захист, зберігання",
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Noble UV protective agent for Bacillus thuringiensis based on a combination of graphene oxide and olive oil",
+    "authors": [
+     {
+      "family": "Maghsoudi",
+      "given_initials": "S."
+     },
+     {
+      "family": "Jalali",
+      "given_initials": "E."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "УФ-протектори",
+     "Bt",
+     "оксид графену",
+     "олія"
+    ],
+    "study_object": "Спори Bt subsp. kurstaki у формах з оксидом графену, оливковою олією та їх комбінацією.",
+    "methods": "УФ-опромінення до 96 год, облік життєздатності спор, біотест на личинках Ephestia kuehniella.",
+    "main_results": "Життєздатність після 96 год УФ: вільні спори 32,5 %, олія 37,2 %, оксид графену 45,2 %, комбінація 50,6 %; смертність личинок відповідно 40 %, 46,7 %, 56 % і 68,9 %.",
+    "for_dissertation": "Розділ 4 (нові УФ-протектори) і п. 3.4 (наноматеріали в препаративних формах).",
+    "description": "Оксид графену з оливковою олією як УФ-протектор Bt: життєздатність спор після 96 год УФ зростає з 32 до 51 %.",
+    "container_title": "Scientific Reports",
+    "volume": "7",
+    "issue": "1",
+    "pages": "Art. 11019",
+    "doi": "10.1038/s41598-017-11080-9"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Sansinenea_2015_Melanin-producing UV tolerant Bt strain.pdf",
+     "sha256": "d76a0a710bcd92b7673f4aa8e10e9afe5a477020e5eb52273d3469a3a5cb48f5"
+    }
+   ],
+   "file_name": "Sansinenea_2015_Melanin-producing UV tolerant Bt strain.pdf",
+   "sections": [
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "An Ultra-Violet Tolerant Wild-Type Strain of Melanin-Producing Bacillus thuringiensis",
+    "authors": [
+     {
+      "family": "Sansinenea",
+      "given_initials": "E."
+     },
+     {
+      "family": "Salazar",
+      "given_initials": "F."
+     },
+     {
+      "family": "Ramirez",
+      "given_initials": "M."
+     },
+     {
+      "family": "Ortiz",
+      "given_initials": "A."
+     }
+    ],
+    "year": 2015,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "УФ-захист",
+     "меланін",
+     "Bt",
+     "штам"
+    ],
+    "study_object": "Природний штам B. thuringiensis ELI52, що синтезує меланін.",
+    "methods": "Виділення штамів із ґрунтів Мексики, екстракція й хімічна характеристика пігменту, УФ-опромінення, аналіз Cry-білків.",
+    "main_results": "Дикий штам ELI52 природно утворює меланін і L-ДОФА; після УФ-опромінення зберігає більше життєздатних колоній, ніж немеланіновий штам; виявляє антагонізм до супутніх бактерій.",
+    "for_dissertation": "П. 3.3 і розділ 4: альтернатива УФ-фільтрам у складі препарату — вибір самого агента, стійкого до УФ.",
+    "description": "Дикий меланін-продукуючий штам Bt як природна альтернатива УФ-протекторам у складі препарату.",
+    "container_title": "Jundishapur Journal of Microbiology",
+    "volume": "8",
+    "issue": "7",
+    "pages": "e20910",
+    "doi": "10.5812/jjm.20910v2"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Yang_2018_HmgA mutation melanin production Bt.pdf",
+     "sha256": "3bc6fb657f5f182498628f3b7a643e0c9ae7e5899fadcbe9df0dd8408dfd4cdb"
+    }
+   ],
+   "file_name": "Yang_2018_HmgA mutation melanin production Bt.pdf",
+   "sections": [
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Single Amino Acid Substitution in Homogentisate Dioxygenase Affects Melanin Production in Bacillus thuringiensis",
+    "authors": [
+     {
+      "family": "Yang",
+      "given_initials": "W."
+     },
+     {
+      "family": "Ruan",
+      "given_initials": "L."
+     },
+     {
+      "family": "Tao",
+      "given_initials": "J."
+     },
+     {
+      "family": "Peng",
+      "given_initials": "D."
+     },
+     {
+      "family": "Zheng",
+      "given_initials": "J."
+     },
+     {
+      "family": "Sun",
+      "given_initials": "M."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "меланін",
+     "УФ-захист",
+     "Bt",
+     "генетика"
+    ],
+    "study_object": "Гомогентизатдіоксигеназа (HmgA) B. thuringiensis і її роль у синтезі меланіну.",
+    "methods": "Порівняльна геноміка, точкові мутації гена hmgA, оцінка утворення меланіну.",
+    "main_results": "Заміна одної амінокислоти в HmgA вмикає синтез меланіну; описано молекулярний механізм, на якому ґрунтується створення УФ-стійких штамів.",
+    "for_dissertation": "Допоміжне джерело до п. 3.3 і розділу 4 (механізм УФ-стійкості агента). Молекулярна робота, у статті потрібна лише одним реченням.",
+    "description": "Молекулярна основа меланіногенезу в Bt: заміна амінокислоти в HmgA вмикає синтез УФ-захисного пігменту.",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "9",
+    "pages": "Art. 2242",
+    "doi": "10.3389/fmicb.2018.02242"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Zhang_2016_Bt alginate hollow beads UV sustained release.pdf",
+     "sha256": "e86c5091c1d478b178b2bcbb1c06f656916232eecdf486a9a8be3ce6ec351a3a"
+    }
+   ],
+   "file_name": "Zhang_2016_Bt alginate hollow beads UV sustained release.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "A new formulation of Bacillus thuringiensis: UV protection and sustained release mosquito larvae studies",
+    "authors": [
+     {
+      "family": "Zhang",
+      "given_initials": "L."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "X."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Wu",
+      "given_initials": "S."
+     },
+     {
+      "family": "Gelbič",
+      "given_initials": "I."
+     },
+     {
+      "family": "Xu",
+      "given_initials": "L."
+     },
+     {
+      "family": "Guan",
+      "given_initials": "X."
+     }
+    ],
+    "year": 2016,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "альгінат",
+     "контрольоване вивільнення",
+     "УФ-захист",
+     "меланін",
+     "Bt"
+    ],
+    "study_object": "УФ-стійкий штам Bt LLP29-M19 у формі з альгінатом натрію, CaCl₂ і порожнистими скляними мікросферами.",
+    "methods": "Однофакторні досліди, план Плакетта–Бермана й методологія поверхні відгуку; облік пролонгованої ларвіцидної дії на комарів.",
+    "main_results": "Оптимум: альгінат 0,78 %, CaCl₂ 4,52 %, порожнисті мікросфери 3,12 %, бакпорошок 3 %, меланін 0,015 %, бензоат натрію 0,2 %; пролонгована віруленість зросла у 6 разів порівняно з базовою формою.",
+    "for_dissertation": "П. 3.4 (іммобілізація в альгінаті, контрольоване вивільнення) і таблиця п. 3.2. Цільовий об'єкт — комарі, тобто не «зелений лист».",
+    "description": "Альгінатна форма Bt із порожнистими мікросферами й меланіном: УФ-захист і пролонговане вивільнення.",
+    "container_title": "Scientific Reports",
+    "volume": "6",
+    "pages": "Art. 39425",
+    "doi": "10.1038/srep39425"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Zhu_2022_CRISPR melanin UV tolerant industrial Bt.pdf",
+     "sha256": "e48713dc652a653761171b0f8320557996d09eb6b71a947fb091c34c0ff4a28a"
+    }
+   ],
+   "file_name": "Zhu_2022_CRISPR melanin UV tolerant industrial Bt.pdf",
+   "sections": [
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Creation of an Industrial Bacillus thuringiensis Strain With High Melanin Production and UV Tolerance by Gene Editing",
+    "authors": [
+     {
+      "family": "Zhu",
+      "given_initials": "L."
+     },
+     {
+      "family": "Chu",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "B."
+     },
+     {
+      "family": "Yuan",
+      "given_initials": "X."
+     },
+     {
+      "family": "Wang",
+      "given_initials": "K."
+     },
+     {
+      "family": "Liu",
+      "given_initials": "Z."
+     },
+     {
+      "family": "Sun",
+      "given_initials": "M."
+     }
+    ],
+    "year": 2022,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "меланін",
+     "УФ-захист",
+     "CRISPR",
+     "Bt",
+     "промисловий штам"
+    ],
+    "study_object": "Промисловий штам B. thuringiensis HD-1 з нокаутом гена hmgA (CRISPR/Cas9).",
+    "methods": "Редагування генома, вимірювання виходу меланіну, УФ-опромінення, біотест на Helicoverpa armigera.",
+    "main_results": "Мутант дає 3,60 мг/мл меланіну; після 3 год УФ зберігає 80 % інсектицидної активності проти H. armigera, тоді як контроль — близько 20 %.",
+    "for_dissertation": "Розділ 4 «Перспективи»: УФ-стійкість можна закладати в агента, а не лише в препаративну форму. Для статті важливо згадати регуляторний бік ГМО-штамів.",
+    "description": "Редагований меланіновий штам Bt зберігає 80 % активності після 3 год УФ (контроль — 20 %).",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "13",
+    "pages": "Art. 913715",
+    "doi": "10.3389/fmicb.2022.913715"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kang_2025_Bacillus velezensis WP and liquid formulations rice.pdf",
+     "sha256": "29e3cc44c3a89e2f455b3ae17ad1e3a88dabe0f1c8c38f48ae176d607fe40542"
+    }
+   ],
+   "file_name": "Kang_2025_Bacillus velezensis WP and liquid formulations rice.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Рідкі форми, суспензії, покриття насіння",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Biocontrol of Bacterial Seedling Rot in Rice Plants Using Bacillus velezensis JBCS608 and Its Formulated Products",
+    "authors": [
+     {
+      "family": "Kang",
+      "given_initials": "J.A."
+     },
+     {
+      "family": "Lee",
+      "given_initials": "Y.H."
+     }
+    ],
+    "year": 2025,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "тальк",
+     "рідка форма",
+     "гумат",
+     "термін зберігання"
+    ],
+    "study_object": "Bacillus velezensis JBCS608 проти Burkholderia glumae (бактеріальна гниль сходів рису).",
+    "methods": "Підбір титру, спектр антагонізму, виготовлення двох форм — змочуваного порошку на тальку й рідкої на молясі з гуміновою кислотою; зберігання понад 6 місяців.",
+    "main_results": "За титру 1×10⁸ КУО/мл ефективність до 68,9 %; обидві форми діяли на рівні свіжої культури і зберігали високу життєздатність понад 6 міс. за холодного зберігання.",
+    "for_dissertation": "Таблиця п. 3.2 (тальк + 6 міс.) і п. 3.1 (рідка форма на молясі з гуматом). Порівняння «тверда vs рідка форма одного штаму» — зручний приклад.",
+    "description": "Дві форми одного штаму B. velezensis (тальковий ЗП і рідка на молясі з гуматом): однакова ефективність, 6 міс. зберігання.",
+    "container_title": "The Plant Pathology Journal",
+    "volume": "41",
+    "issue": "6",
+    "pages": "790–799",
+    "doi": "10.5423/PPJ.OA.08.2025.0101"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Mo_2021_Lignin nanocarrier UV shielding slow release.pdf",
+     "sha256": "fb41372d5448cc8925adf5a2e8b42898c75ffb96ad044bde08ab24c87e85579a"
+    }
+   ],
+   "file_name": "Mo_2021_Lignin nanocarrier UV shielding slow release.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії",
+    "Хімічні препарати (для порівняння)"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Fabrication and evaluation of slow-release lignin-based avermectin nano-delivery system with UV-shielding property",
+    "authors": [
+     {
+      "family": "Mo",
+      "given_initials": "D."
+     },
+     {
+      "family": "Li",
+      "given_initials": "X."
+     },
+     {
+      "family": "Chen",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Jiang",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Gan",
+      "given_initials": "C."
+     },
+     {
+      "family": "Zhang",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Li",
+      "given_initials": "W."
+     },
+     {
+      "family": "Huang",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Cui",
+      "given_initials": "J."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "лігнін",
+     "наноносій",
+     "УФ-захист",
+     "контрольоване вивільнення"
+    ],
+    "study_object": "Наносистема доставки авермектину на основі лігносульфонату натрію (80–150 нм).",
+    "methods": "Високошвидкісне емульгування й ультразвукове диспергування, зшивання діазонієвою сіллю; СЕМ, ТЕМ, динамічне світлорозсіювання; тести вивільнення й фотостабільності.",
+    "main_results": "Лігнінова оболонка дає пролонговане вивільнення й екранує УФ, знижуючи фоторозклад діючої речовини.",
+    "for_dissertation": "П. 3.4 і розділ 4: лігнін як дешевий біополімерний УФ-екран, перспективний і для мікробних препаратів. Діюча речовина тут — авермектин (продукт біосинтезу, не живий агент).",
+    "description": "Лігніновий наноносій з УФ-екрануванням і пролонгованим вивільненням (авермектин) — модель для біополімерних УФ-екранів.",
+    "container_title": "Scientific Reports",
+    "volume": "11",
+    "issue": "1",
+    "pages": "Art. 23207",
+    "doi": "10.1038/s41598-021-02664-7"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Nam_2018_Pseudomonas chlororaphis wettable powder foliar.pdf",
+     "sha256": "95fe1158978757d570e0fe8fbcfb768cabd0da867119739d79a12d017c356e75"
+    }
+   ],
+   "file_name": "Nam_2018_Pseudomonas chlororaphis wettable powder foliar.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Biocontrol Efficacy of Formulated Pseudomonas chlororaphis O6 against Plant Diseases and Root-Knot Nematodes",
+    "authors": [
+     {
+      "family": "Nam",
+      "given_initials": "H.S."
+     },
+     {
+      "family": "Anderson",
+      "given_initials": "A.J."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "Y.C."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "Pseudomonas",
+     "обробка по листу",
+     "термін зберігання"
+    ],
+    "study_object": "Змочуваний порошок на основі Pseudomonas chlororaphis O6.",
+    "methods": "Зберігання порошку 6 міс. за 25 °C; обробка по листу томата (альтернаріоз, сіра гниль) і досліди проти галових нематод на томаті й дині.",
+    "main_results": "Після 6 міс. за 25 °C титр утримувався вище 1×10⁸ КУО/г; обробка по листу стримувала хвороби, а проти нематод ефект був на рівні стандартного хімічного нематициду.",
+    "for_dissertation": "Ключове джерело для п. 3.2 і 3.3: неспороутворювальна бактерія у твердій формі, 6 міс. за кімнатної температури + обробка саме «по зеленому листу».",
+    "description": "Змочуваний порошок Pseudomonas chlororaphis O6: 10⁸ КУО/г після 6 міс. за 25 °C, ефективний по листу і проти нематод.",
+    "container_title": "The Plant Pathology Journal",
+    "volume": "34",
+    "issue": "3",
+    "pages": "241–249",
+    "doi": "10.5423/PPJ.NT.12.2017.0264"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Nasir_2023_Cordyceps wettable powder oil palm.pdf",
+     "sha256": "4408efad309cb61253ab33eb3045f10836dc0ab15ed4f1a3e3d7719afe156f7c"
+    }
+   ],
+   "file_name": "Nasir_2023_Cordyceps wettable powder oil palm.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Безпека для нетаргетних організмів"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Effectiveness of Cordyceps fumosorosea Wettable Powder Formulation against Metisa plana (Walker) and Its Side Effects on Elaeidobius kamerunicus in Oil palm Plantation",
+    "authors": [
+     {
+      "family": "Nasir",
+      "given_initials": "A.A."
+     },
+     {
+      "family": "Syarif",
+      "given_initials": "N.Y."
+     },
+     {
+      "family": "Omar",
+      "given_initials": "D."
+     },
+     {
+      "family": "Asib",
+      "given_initials": "N."
+     }
+    ],
+    "year": 2023,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "мікроміцет",
+     "змочуваність",
+     "суспендованість",
+     "нетаргетні організми"
+    ],
+    "study_object": "Три змочувані порошки мікоінсектициду на основі Cordyceps fumosorosea (SS6, SS7, SS8) з диспергаторами й змочувачами.",
+    "methods": "Фізичні показники (змочуваність, суспендованість, диспергованість), життєздатність після 3 міс. зберігання, польові обліки на олійній палмі, оцінка впливу на запилювача.",
+    "main_results": "SS8 — найкращі фізичні показники, життєздатність 10⁷ КУО/мл після 3 міс.; SS7 знижував популяцію шкідника понад 95 %; смертність запилювача Elaeidobius kamerunicus суттєво не зростала.",
+    "for_dissertation": "Приклад для п. 3.2 і 3.3: найкраща за фізичними показниками форма не обов'язково найефективніша. Також аргумент до безпеки для нецільових видів.",
+    "description": "Три змочувані порошки мікоінсектициду: фізичні показники, 3 міс. зберігання, >95 % контролю шкідника й безпека для запилювача.",
+    "container_title": "Journal of Pesticide Science",
+    "volume": "48",
+    "issue": "2",
+    "pages": "54–60",
+    "doi": "10.1584/jpestics.D22-072"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Tayade_2026_Four Bt formulation types dust WP MC SC.pdf",
+     "sha256": "fcb9421e7d46f0856ad1048cd252152b5615401c12bad55b31ebe2ed2177cc6a"
+    }
+   ],
+   "file_name": "Tayade_2026_Four Bt formulation types dust WP MC SC.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Препаративні форми: огляди"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Development and standardisation of different formulations from indigenous Bacillus thuringiensis isolates",
+    "authors": [
+     {
+      "family": "Tayade",
+      "given_initials": "M."
+     },
+     {
+      "family": "Undirwade",
+      "given_initials": "D.B."
+     },
+     {
+      "family": "Kulkarni",
+      "given_initials": "U.S."
+     },
+     {
+      "family": "Moharil",
+      "given_initials": "M.P."
+     },
+     {
+      "family": "Kamble",
+      "given_initials": "G.A."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "Bt",
+     "дуст",
+     "змочуваний порошок",
+     "мікрокапсули",
+     "суспензійний концентрат"
+    ],
+    "study_object": "Одинадцять місцевих ізолятів Bt і стандарт HD-1 у чотирьох формах: тальковий дуст, змочуваний порошок, мікрокапсули, суспензійний концентрат.",
+    "methods": "Ферментація на дешевому середовищі (кукурудзяний екстракт, меляса, мінеральні солі), осадження спорово-кристалічного комплексу, виготовлення форм з носіями, змочувачами, диспергаторами, УФ-протекторами й стабілізаторами.",
+    "main_results": "Усі чотири форми виготовлено й охарактеризовано; показано інсектицидну активність проти Helicoverpa armigera, покращену стабільність і подовжений термін зберігання.",
+    "for_dissertation": "Зручна рамка для п. 3.1: один агент — чотири типові форми з переліком функціональних складових. Журнал невисокого рівня, конкретні цифри перевіряти за іншими джерелами.",
+    "description": "Порівняння чотирьох форм (дуст, ЗП, мікрокапсули, СК) з місцевих ізолятів Bt та їх складових.",
+    "container_title": "International Journal of Advanced Biochemistry Research",
+    "volume": "10",
+    "issue": "8 (Spec.)",
+    "pages": "2404–2409",
+    "doi": "10.33545/26174693.2026.v10.i8Saa.9763"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Zeng_2021_Nano-SiO2 wettable powder quality parameters.pdf",
+     "sha256": "c2bb8a2bacb99aec12815233fa2e3488d98624b0e6a3298080f3cc8230122274"
+    }
+   ],
+   "file_name": "Zeng_2021_Nano-SiO2 wettable powder quality parameters.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Інкапсуляція, нано- та новітні носії",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Preparation of Nanomaterial Wettable Powder Formulations of Antagonistic Bacteria from Phellodendron chinense and the Biological Control of Brown Leaf Spot Disease",
+    "authors": [
+     {
+      "family": "Zeng",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Liu",
+      "given_initials": "H."
+     },
+     {
+      "family": "Zhu",
+      "given_initials": "T."
+     },
+     {
+      "family": "Han",
+      "given_initials": "S."
+     },
+     {
+      "family": "Li",
+      "given_initials": "S."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "нано-SiO2",
+     "каолін",
+     "показники якості",
+     "УФ-стійкість"
+    ],
+    "study_object": "Bacillus megaterium JKB05 — антагоніст Nigrospora guilinensis, у змочуваному порошку з нано-SiO₂.",
+    "methods": "Оптимізація середовища й умов ферментації, додавання 0,1 % нано-SiO₂, підбір складу порошку; повний набір показників якості; вегетаційний дослід.",
+    "main_results": "Нано-SiO₂ підвищив термостабільність на 16 %, кислотно-лужну стійкість на 12 %, УФ-стійкість на 38,9 %. Оптимальний склад: 35 % каоліну, 4 % ПЕГ, 8 % Tween, 2 % гумінової кислоти; час змочування 87 с, суспендованість 80,3 %, рН 7,2, тонкість 95,8 %, втрати при сушінні 1,47 %, стабільність при зберіганні ≥83,5 %; ефективність у вегетаційному досліді до 94 %.",
+    "for_dissertation": "Одне з найкорисніших джерел для п. 3.2 і 3.3: повний перелік нормованих показників якості змочуваного порошку з конкретними значеннями.",
+    "description": "Змочуваний порошок антагоніста з нано-SiO₂: повний набір показників якості (змочування, суспендованість, УФ-стійкість +38,9 %).",
+    "container_title": "The Plant Pathology Journal",
+    "volume": "37",
+    "issue": "3",
+    "pages": "215–231",
+    "doi": "10.5423/PPJ.OA.02.2021.0020"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Demirkurt_2025_Surfactant HLB cuticle penetration (preprint).pdf",
+     "sha256": "8ab079620b98dd865211852389d9bb6a48401dde38ae7ff53145f7b2bbe80d1a"
+    }
+   ],
+   "file_name": "Demirkurt_2025_Surfactant HLB cuticle penetration (preprint).pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Influence of surfactant HLB values and commercial adjuvants on pesticide penetration through plant cuticles",
+    "authors": [
+     {
+      "family": "Demirkurt",
+      "given_initials": "B."
+     }
+    ],
+    "year": 2025,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ПАР",
+     "ГЛБ",
+     "кутикула",
+     "ад'юванти",
+     "препринт"
+    ],
+    "study_object": "Проникнення двох модельних речовин (гідрофільного родаміну В і ліпофільного Nile Red) через кутикулу листків цибулі.",
+    "methods": "Конфокальна лазерна сканувальна мікроскопія; ПАР із різними значеннями ГЛБ і сім комерційних ад'ювантів.",
+    "main_results": "ПАР з високим ГЛБ посилюють проникнення гідрофільної речовини, з низьким — ліпофільної, середні значення майже не діють; із семи комерційних ад'ювантів помітно працював лише один.",
+    "for_dissertation": "П. 3.1 і розділ 4: вибір ПАР за ГЛБ під властивості діючої основи. Увага: це препринт без рецензування — у статті або посилатися з позначкою, або знайти опубліковану версію.",
+    "description": "Препринт: ГЛБ поверхнево-активної речовини визначає, яка речовина краще проникає через кутикулу листка.",
+    "container_title": "bioRxiv (препринт)",
+    "pages": "Препринт 2025.04.21.649273",
+    "doi": "10.1101/2025.04.21.649273"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Jangir_2021_WDG Bacillus Trichoderma CIPAC Fusarium.pdf",
+     "sha256": "4141e58192d9a00e9aaf5235f06965d4c1b5ced50b5deeafd1f10b55b76e32c6"
+    }
+   ],
+   "file_name": "Jangir_2021_WDG Bacillus Trichoderma CIPAC Fusarium.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Препаративні форми: огляди"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Development of next-generation formulation against Fusarium oxysporum and unraveling bioactive antifungal metabolites of biocontrol agents",
+    "authors": [
+     {
+      "family": "Jangir",
+      "given_initials": "M."
+     },
+     {
+      "family": "Sharma",
+      "given_initials": "S."
+     },
+     {
+      "family": "Sharma",
+      "given_initials": "S."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "водорозчинні гранули",
+     "тальк",
+     "альгінова кислота",
+     "гуміарабік",
+     "CIPAC"
+    ],
+    "study_object": "Водорозчинні гранули (WDG) з Bacillus subtilis MTCC 2274 і Trichoderma harzianum MTCC 3928 проти фузаріозного в'янення томата.",
+    "methods": "Методологія поверхні відгуку для складу гранул; фізичні показники за рекомендаціями CIPAC; порівняння з іншими формами; ГХ-МС метаболітів.",
+    "main_results": "Склад «тальк + альгінова кислота (диспергатор) + гуміарабік (змочувач)» дав суспендованість 82,2 %, час змочування 2,5 хв, час диспергування 10,1 хв — відповідає вимогам CIPAC; WDG B. subtilis знижував хворобу на 44 %, T. harzianum — на 42 %.",
+    "for_dissertation": "Найкраще джерело для п. 3.3: показує, як вимоги CIPAC перекладаються у конкретні показники форми. Також рядок у таблицю п. 3.2.",
+    "description": "Водорозчинні гранули з Bacillus і Trichoderma, що відповідають вимогам CIPAC за суспендованістю й часом змочування.",
+    "container_title": "Scientific Reports",
+    "volume": "11",
+    "issue": "1",
+    "pages": "Art. 22895",
+    "doi": "10.1038/s41598-021-02284-1"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Santos_2019_Adjuvants physical chemical Bt spray mixture.pdf",
+     "sha256": "b1c45b75745566727958464c133af806b543ac8ffd0ff3f5457e1abdfce7440f"
+    }
+   ],
+   "file_name": "Santos_2019_Adjuvants physical chemical Bt spray mixture.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Effect of addition of adjuvants on physical and chemical characteristics of Bt bioinsecticide mixture",
+    "authors": [
+     {
+      "family": "Santos",
+      "given_initials": "C.A.M."
+     },
+     {
+      "family": "Santos",
+      "given_initials": "R.T.S."
+     },
+     {
+      "family": "Della'Vechia",
+      "given_initials": "J.F."
+     },
+     {
+      "family": "Griesang",
+      "given_initials": "F."
+     },
+     {
+      "family": "Polanczyk",
+      "given_initials": "R.A."
+     },
+     {
+      "family": "Ferreira",
+      "given_initials": "M.C."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ад'юванти",
+     "розмір крапель",
+     "знесення",
+     "поверхневий натяг",
+     "рН"
+    ],
+    "study_object": "Бакові суміші Bt-біоінсектицидів у формах суспензійного концентрату й змочуваного порошку з різними ад'ювантами.",
+    "methods": "Вимірювання медіанного діаметра крапель, коефіцієнта однорідності (SPAN), частки крапель <100 мкм, кута контакту, поверхневого натягу, рН і електропровідності.",
+    "main_results": "Змочуваний порошок давав більші краплі й менший потенціал знесення; мінеральна олія й ПАР знижували кут контакту й поверхневий натяг, покращуючи розтікання по листку; лецитинові та пропіоновокислі ад'юванти знижували рН обох форм.",
+    "for_dissertation": "Головне джерело для п. 3.1 і 3.3 у зв'язці «форма — якість обприскування»: показує, що тип форми й ад'ювант змінюють спектр крапель і покриття листка.",
+    "description": "Вплив ад'ювантів на спектр крапель, поверхневий натяг і рН бакової суміші Bt у двох препаративних формах.",
+    "container_title": "Scientific Reports",
+    "volume": "9",
+    "issue": "1",
+    "pages": "Art. 12525",
+    "doi": "10.1038/s41598-019-48939-y"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Villavicencio-Vasquez_2026_Fengycin essential oil emulsions.pdf",
+     "sha256": "4a2ae96ae4fb29bb1eacd4c0a4f44c61f29750514572bfadf3bec316cb73604e"
+    }
+   ],
+   "file_name": "Villavicencio-Vasquez_2026_Fengycin essential oil emulsions.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії",
+    "Рідкі форми, суспензії, покриття насіння"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Fengycin–essential oil emulsions as sustainable biocontrol formulations against Moniliophthora roreri, the cacao frosty pod rot pathogen",
+    "authors": [
+     {
+      "family": "Villavicencio-Vásquez",
+      "given_initials": "M."
+     },
+     {
+      "family": "Espinoza-Lozano",
+      "given_initials": "F."
+     },
+     {
+      "family": "Chóez-Guaranda",
+      "given_initials": "I."
+     },
+     {
+      "family": "Cos-Farias",
+      "given_initials": "V."
+     },
+     {
+      "family": "Coronel-León",
+      "given_initials": "J."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "емульсія",
+     "ліпопептиди",
+     "фенгіцин",
+     "ефірні олії",
+     "колоїдна стабільність"
+    ],
+    "study_object": "Емульсії з фенгіцином (ліпопептид Bacillus subtilis DS03) та ефірними оліями кориці й перцевої мʼяти.",
+    "methods": "Ідентифікація ізоформ фенгіцину мас-спектрометрією, тести інгібування, індекси FIC для синергізму, оцінка колоїдної стабільності за ζ-потенціалом.",
+    "main_results": "Комбінації фенгіцину з ефірними оліями діяли синергічно проти M. roreri; емульсії зберігали колоїдну стабільність.",
+    "for_dissertation": "П. 3.4 і розділ 4: форма на основі метаболітів агента, а не живих клітин, — межовий випадок для предмета огляду (варто або згадати як окремий тип, або прямо виключити).",
+    "description": "Емульсії ліпопептиду фенгіцину з ефірними оліями: синергізм проти фітопатогена й колоїдна стабільність.",
+    "container_title": "Frontiers in Plant Science",
+    "volume": "16",
+    "pages": "Art. 1731535",
+    "doi": "10.3389/fpls.2025.1731535"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Zhou_2017_Droplet evaporation surfactant rice leaves.pdf",
+     "sha256": "e6a02658a2f8c785766929c087e95afdf9907590fd3e77a11ac6e997e92ca1cf"
+    }
+   ],
+   "file_name": "Zhou_2017_Droplet evaporation surfactant rice leaves.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Evaporation kinetics of surfactant solution droplets on rice (Oryza sativa) leaves",
+    "authors": [
+     {
+      "family": "Zhou",
+      "given_initials": "Z.-L."
+     },
+     {
+      "family": "Cao",
+      "given_initials": "C."
+     },
+     {
+      "family": "Cao",
+      "given_initials": "L.-D."
+     },
+     {
+      "family": "Zheng",
+      "given_initials": "L."
+     },
+     {
+      "family": "Xu",
+      "given_initials": "J."
+     },
+     {
+      "family": "Li",
+      "given_initials": "F.-M."
+     },
+     {
+      "family": "Huang",
+      "given_initials": "Q.-L."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ПАР",
+     "випаровування крапель",
+     "кут контакту",
+     "листкова поверхня"
+    ],
+    "study_object": "Випаровування осілих крапель розчинів ПАР на листках рису.",
+    "methods": "Вимірювання кута контакту, діаметра й висоти краплі, динаміки обʼєму за різних концентрацій ПАР.",
+    "main_results": "Нижче критичної концентрації міцелоутворення краплі випаровуються значно довше; гідрофобність поверхні листка й концентрація ПАР разом визначають час існування краплі.",
+    "for_dissertation": "П. 3.3 і розділ 4: час висихання краплі безпосередньо визначає, скільки живі клітини перебувають у краплі, а не на сухому листку. Фізико-хімічна робота без мікроорганізмів — цитувати як механізм.",
+    "description": "Концентрація ПАР і гідрофобність листка визначають час випаровування краплі — критичний чинник для виживання клітин.",
+    "container_title": "PLoS ONE",
+    "volume": "12",
+    "issue": "5",
+    "pages": "e0176870",
+    "doi": "10.1371/journal.pone.0176870"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Huertas_2026_Biopolymer seed biopriming endophytes tomato.pdf",
+     "sha256": "8fa8384eef33046c32fada2737967830bd10f7125804c556343c9671bb4e9c4a"
+    }
+   ],
+   "file_name": "Huertas_2026_Biopolymer seed biopriming endophytes tomato.pdf",
+   "sections": [
+    "Рідкі форми, суспензії, покриття насіння",
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Biopolymer-based seed biopriming with fungal endophytes suppresses Fusarium wilt and modulates growth in tomato",
+    "authors": [
+     {
+      "family": "Huertas",
+      "given_initials": "V."
+     },
+     {
+      "family": "Gómez-Herrera",
+      "given_initials": "M.D."
+     },
+     {
+      "family": "Diánez",
+      "given_initials": "F."
+     },
+     {
+      "family": "Santos",
+      "given_initials": "M."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "біополімери",
+     "обробка насіння",
+     "ендофіти",
+     "альгінат"
+    ],
+    "study_object": "Обробка насіння томата грибними ендофітами в біополімерних носіях проти фузаріозного вʼянення.",
+    "methods": "Порівняння біополімерних покриттів насіння, облік хвороби й параметрів росту рослин.",
+    "main_results": "Біополімерне біопраймування пригнічувало фузаріоз і впливало на ростові параметри томата; ефект залежав від поєднання «ендофіт — полімер».",
+    "for_dissertation": "П. 3.4 (біополімерні носії) як приклад; обробка насіннєва, тобто поза межами обробки «по зеленому листу».",
+    "description": "Біополімерні покриття насіння з грибними ендофітами проти фузаріозу томата.",
+    "container_title": "Frontiers in Plant Science",
+    "volume": "17",
+    "pages": "Art. 1931116",
+    "doi": "10.3389/fpls.2026.1931116"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kimmelshue_2019_Polymer seed coatings bacteriophages maize.pdf",
+     "sha256": "4cfaa7a08db2882da21264bae32abf89f9321b0725ad2863f5ea351e5940f215"
+    }
+   ],
+   "file_name": "Kimmelshue_2019_Polymer seed coatings bacteriophages maize.pdf",
+   "sections": [
+    "Рідкі форми, суспензії, покриття насіння",
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "The use of biological seed coatings based on bacteriophages and polymers against Clavibacter michiganensis subsp. nebraskensis in maize seeds",
+    "authors": [
+     {
+      "family": "Kimmelshue",
+      "given_initials": "C."
+     },
+     {
+      "family": "Goggi",
+      "given_initials": "A.S."
+     },
+     {
+      "family": "Cademartiri",
+      "given_initials": "R."
+     }
+    ],
+    "year": 2019,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "бактеріофаги",
+     "полівінілові полімери",
+     "покриття насіння",
+     "стабілізатори"
+    ],
+    "study_object": "Бактеріофаги проти Clavibacter michiganensis у полівінілових полімерах (спиртових, етерних, піролідонових) на насінні кукурудзи.",
+    "methods": "Оцінка полімерів і стабілізаторів щодо збереження активності фагів у покритті та після зберігання.",
+    "main_results": "Полімерна матриця й стабілізатори визначають, чи зберігають фаги активність у покритті; функціональні групи полімеру впливають істотно.",
+    "for_dissertation": "П. 3.4: перелік полімерних носіїв і їхніх функціональних груп. Агент — фаги, тобто поза предметом огляду (бактерії й мікроміцети), згадувати лише як носії.",
+    "description": "Полівінілові полімери й стабілізатори в покриттях насіння для збереження активності біоагента (фагів).",
+    "container_title": "Scientific Reports",
+    "volume": "9",
+    "issue": "1",
+    "pages": "Art. 17950",
+    "doi": "10.1038/s41598-019-54068-3"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Lee_2026_Review microbial seed coating pelleting.pdf",
+     "sha256": "12d1767372ef25333e0b2105054f4a1c6a8cdb4d15f491937a61aa660188d933"
+    }
+   ],
+   "file_name": "Lee_2026_Review microbial seed coating pelleting.pdf",
+   "sections": [
+    "Препаративні форми: огляди",
+    "Рідкі форми, суспензії, покриття насіння",
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Microbial Seed Coating and Pelleting: Benefits for Field Performance",
+    "authors": [
+     {
+      "family": "Lee",
+      "given_initials": "J.H."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "S.H."
+     },
+     {
+      "family": "Anderson",
+      "given_initials": "A.J."
+     },
+     {
+      "family": "Kim",
+      "given_initials": "Y.C."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "огляд",
+     "покриття насіння",
+     "звʼязувальні полімери",
+     "протектори",
+     "наповнювачі"
+    ],
+    "study_object": "Технології мікробного покриття й дражування насіння як спосіб доставки корисних мікроорганізмів.",
+    "methods": "Огляд: матеріали й процеси формуляції, польові досліди на сої, кукурудзі й томаті, регуляторні та комерційні перешкоди.",
+    "main_results": "Систематизовано звʼязувальні полімери, протектори, стабілізатори й неорганічні наповнювачі. Ключова теза: неспороутворювальні агенти (зокрема ефективні псевдомонади) потребують значно сильнішого захисту в покритті, ніж спороутворювачі. Окреслено прогалини досліджень.",
+    "for_dissertation": "Свіжий огляд 2026 р. для п. 3.1 і 3.4; теза «спороутворювачі vs неспороутворювачі» прямо потрібна в п. 3.3.",
+    "description": "Огляд 2026 р. про мікробне покриття й дражування насіння: матеріали, польові результати, регуляторні перешкоди.",
+    "container_title": "The Plant Pathology Journal",
+    "volume": "42",
+    "issue": "6",
+    "pages": "796–815",
+    "doi": "10.5423/PPJ.RW.06.2026.0087"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Moradi-Pour_2021_Alginate gelatin nanoparticle encapsulation.pdf",
+     "sha256": "e5c7f19db095ecae4636b05f2c1e257fe51984f9eb92d51662e054709e071fb5"
+    }
+   ],
+   "file_name": "Moradi-Pour_2021_Alginate gelatin nanoparticle encapsulation.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Evaluation of Bacillus velezensis for Biological Control of Rhizoctonia solani in Bean by Alginate/Gelatin Encapsulation Supplemented with Nanoparticles",
+    "authors": [
+     {
+      "family": "Moradi-Pour",
+      "given_initials": "M."
+     },
+     {
+      "family": "Saberi-Riseh",
+      "given_initials": "R."
+     },
+     {
+      "family": "Esmaeilzadeh-Salestani",
+      "given_initials": "K."
+     },
+     {
+      "family": "Mohammadinejad",
+      "given_initials": "R."
+     },
+     {
+      "family": "Loit",
+      "given_initials": "E."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "альгінат",
+     "желатин",
+     "наночастинки",
+     "інкапсуляція",
+     "вивільнення"
+    ],
+    "study_object": "Bacillus velezensis VRU1 у капсулах альгінат/желатин з наночастинками проти Rhizoctonia solani на квасолі.",
+    "methods": "Виготовлення капсул за різних концентрацій желатину, СЕМ, оцінка ефективності інкапсуляції, ступеня набрякання й вивільнення клітин; дослід на рослинах.",
+    "main_results": "Оптимальна концентрація желатину — 1,5 % (максимальні ефективність інкапсуляції й вивільнення); капсули з наночастинками забезпечували контроль R. solani.",
+    "for_dissertation": "П. 3.4 (іммобілізовані препарати) і таблиця п. 3.2. Ґрунтове застосування, не по листу.",
+    "description": "Капсули альгінат/желатин з наночастинками для B. velezensis: оптимізація складу та вивільнення клітин.",
+    "container_title": "Journal of Microbiology and Biotechnology",
+    "volume": "31",
+    "issue": "10",
+    "pages": "1373–1382",
+    "doi": "10.4014/jmb.2105.05001"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Saberi Riseh_2026_Multilayer biopolymer capsules PGPR 6 months.pdf",
+     "sha256": "79a772deb80227fea17dbbb4e60006679768d798b6731ead385f038ba68989e0"
+    }
+   ],
+   "file_name": "Saberi Riseh_2026_Multilayer biopolymer capsules PGPR 6 months.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Biopolymer-based multilayer capsules for protection and controlled release of Pseudomonas fluorescens T17-4 and Bacillus velezensis VRU1",
+    "authors": [
+     {
+      "family": "Saberi Riseh",
+      "given_initials": "R."
+     },
+     {
+      "family": "Fathi",
+      "given_initials": "F."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "багатошарові капсули",
+     "альгінат",
+     "сироваткові білки",
+     "пектин",
+     "мезопористий силікат"
+    ],
+    "study_object": "Pseudomonas fluorescens T17-4 і Bacillus velezensis VRU1 у двошарових і багатошарових капсулах.",
+    "methods": "Ядро альгінат + ізолят сироваткового білка, зовнішні шари абрикосової камеді й пектину, армування мезопористими наночастинками кремнезему; оцінка стабільності й вивільнення.",
+    "main_results": "Багатошарова система перевершила двошарову: цілісність структури, понад 90 % життєздатності після 6 місяців і більш контрольоване вивільнення.",
+    "for_dissertation": "Найсвіжіший приклад для п. 3.4 і рядок у таблицю п. 3.2 (понад 90 % життєздатності за 6 міс.), зокрема для неспороутворювальної Pseudomonas.",
+    "description": "Багатошарові капсули (альгінат, сироватковий білок, камедь, пектин) утримують >90 % життєздатності PGPR за 6 місяців.",
+    "container_title": "Scientific Reports",
+    "volume": "16",
+    "issue": "1",
+    "pages": "Art. 4066",
+    "doi": "10.1038/s41598-026-38691-5"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Suarez_2011_Microencapsulated Bacillus subtilis tomato.pdf",
+     "sha256": "9584fb131db5027eb0f1946ad7d7eca5b23fac905add9cc028b99e199730247b"
+    }
+   ],
+   "file_name": "Suarez_2011_Microencapsulated Bacillus subtilis tomato.pdf",
+   "sections": [
+    "Інкапсуляція, нано- та новітні носії"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Biocontrol of Soil Fungi in Tomato with Microencapsulates Containing Bacillus subtilis",
+    "authors": [
+     {
+      "family": "Suárez-Estrella",
+      "given_initials": "F."
+     }
+    ],
+    "year": 2011,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "мікрокапсули",
+     "Bacillus subtilis",
+     "біополімерна матриця"
+    ],
+    "study_object": "Штами Bacillus subtilis (B1, J1, M2) та їх суміш, мікрокапсульовані в біополімерній матриці.",
+    "methods": "Адаптація обладнання й методики виготовлення мікрокапсул; оцінка антагонізму до ґрунтових патогенів і впливу на ріст томата в теплиці.",
+    "main_results": "Мікрокапсульовані штами зберігали антагоністичну активність і стимулювали ріст томата.",
+    "for_dissertation": "Ранній приклад мікрокапсулювання B. subtilis для п. 3.4. Журнал невисокого рівня, DOI у PDF не вказано (знайдений у тексті належить іншій роботі) — вихідні дані перед цитуванням перевірити.",
+    "description": "Ранній приклад мікрокапсулювання B. subtilis у біополімерній матриці для контролю ґрунтових патогенів томата.",
+    "container_title": "American Journal of Agricultural and Biological Sciences",
+    "volume": "6",
+    "issue": "2",
+    "pages": "189–195"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/DesJardins_2023_Inert co-formulants honey bee learning.pdf",
+     "sha256": "dc6fa67092562ee91ca26bf45709369904dee53dacf926afeaf8b8f28fcf9678"
+    }
+   ],
+   "file_name": "DesJardins_2023_Inert co-formulants honey bee learning.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Безпека для нетаргетних організмів"
+   ],
+   "source": {
+    "type": "article",
+    "title": "'Inert' co-formulants of a fungicide mediate acute effects on honey bee learning performance",
+    "authors": [
+     {
+      "family": "DesJardins",
+      "given_initials": "N.S."
+     },
+     {
+      "family": "Macias",
+      "given_initials": "J."
+     },
+     {
+      "family": "Soto Soto",
+      "given_initials": "D."
+     },
+     {
+      "family": "Harrison",
+      "given_initials": "J.F."
+     },
+     {
+      "family": "Smith",
+      "given_initials": "B.H."
+     }
+    ],
+    "year": 2023,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "коформулянти",
+     "бджоли",
+     "субклінічні ефекти",
+     "безпека"
+    ],
+    "study_object": "Комерційна форма фунгіциду (боскалід + піраклостробін) і окремо її діючі речовини у дослідах на медоносній бджолі.",
+    "methods": "Тест умовного рефлексу витягування хоботка (PER) після гострої експозиції; порівняння повної форми та діючих речовин.",
+    "main_results": "Повна форма погіршувала навчання й пам'ять бджіл, а самі діючі речовини — ні. Отже, саме «інертні інші компоненти» зумовили ефект.",
+    "for_dissertation": "Ключовий аргумент для п. 3.3 і вступу: безпека препарату визначається не лише агентом, а й допоміжними речовинами форми, які зазвичай не оцінюють.",
+    "description": "«Інертні» коформулянти фунгіциду, а не діючі речовини, погіршували навчання бджіл.",
+    "container_title": "Scientific Reports",
+    "volume": "13",
+    "issue": "1",
+    "pages": "Art. 19458",
+    "doi": "10.1038/s41598-023-46948-6"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kannan_2025_Sodium alginate drift-reducing adjuvant bees.pdf",
+     "sha256": "00e5abe4a697447e83e60f86af0af300d504d910b70c8b56c19948b7334f678c"
+    }
+   ],
+   "file_name": "Kannan_2025_Sodium alginate drift-reducing adjuvant bees.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Investigation of an algae-derived polymer as a pollinator-friendly pesticide adjuvant",
+    "authors": [
+     {
+      "family": "Kannan",
+      "given_initials": "N."
+     },
+     {
+      "family": "Zhu",
+      "given_initials": "Y.-C."
+     }
+    ],
+    "year": 2025,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "альгінат натрію",
+     "протизнесенні ад'юванти",
+     "поліакриламід",
+     "бджоли"
+    ],
+    "study_object": "Альгінат натрію як протизнесенний ад'ювант проти промислового стандарту — поліакриламіду.",
+    "methods": "Біотести токсичності на робочих бджолах у садках, обробка в розпилювальній башті Поттера, інсектициди імідаклоприд і біфентрин у трьох концентраціях.",
+    "main_results": "Альгінат натрію виявився менш токсичним для бджіл, ніж поліакриламід, і придатним як протизнесенний ад'ювант.",
+    "for_dissertation": "Розділ 4 і п. 3.3: той самий альгінат, що служить носієм у біопрепаратах, може виконувати роль безпечного протизнесенного ад'юванта — зручний міст між розділами про носії й про безпеку.",
+    "description": "Альгінат натрію як протизнесенний ад'ювант, безпечніший для бджіл за поліакриламід.",
+    "container_title": "Scientific Reports",
+    "volume": "15",
+    "issue": "1",
+    "pages": "Art. 25559",
+    "doi": "10.1038/s41598-025-10558-1"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Makame_2025_Genotoxicity glyphosate co-formulants micronucleus.pdf",
+     "sha256": "69706091d8a672ee29cc53788bbc74f74b8702ef77d5462d069da0d3c87209bf"
+    }
+   ],
+   "file_name": "Makame_2025_Genotoxicity glyphosate co-formulants micronucleus.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Хімічні препарати (для порівняння)"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Genotoxic activity of glyphosate and co-formulants in glyphosate-based herbicides assessed by the micronucleus test in human mononuclear white blood cells",
+    "authors": [
+     {
+      "family": "Makame",
+      "given_initials": "K.R."
+     },
+     {
+      "family": "Aljaber",
+      "given_initials": "Y."
+     },
+     {
+      "family": "Sherif",
+      "given_initials": "M."
+     },
+     {
+      "family": "Ádám",
+      "given_initials": "B."
+     },
+     {
+      "family": "Nagy",
+      "given_initials": "K."
+     }
+    ],
+    "year": 2025,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "коформулянти",
+     "генотоксичність",
+     "мікроядерний тест",
+     "гербіциди"
+    ],
+    "study_object": "Гліфосат, комерційні гліфосатні гербіциди та окремі коформулянти в культурі мононуклеарних лейкоцитів людини.",
+    "methods": "Мікроядерний тест in vitro.",
+    "main_results": "Комерційні форми й окремі коформулянти показали вищу генотоксичну активність, ніж чистий гліфосат.",
+    "for_dissertation": "Для вступу й п. 3.3 — як контраст: допоміжні речовини хімічних препаратів можуть бути токсичнішими за діючу речовину, тому склад форми біопрепарату теж потребує оцінки. Об'єкт — гербіцид, не біопестицид.",
+    "description": "Коформулянти гліфосатних гербіцидів генотоксичніші за саму діючу речовину (мікроядерний тест на клітинах людини).",
+    "container_title": "Toxicology Reports",
+    "volume": "14",
+    "pages": "Art. 102063",
+    "doi": "10.1016/j.toxrep.2025.102063"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Mesnage_2018_Adjuvant toxicity safety profile review.pdf",
+     "sha256": "d844e6d399b57b1dfa9dea5305413da64130e0c3c059daa685ba9d0cbc856afe"
+    }
+   ],
+   "file_name": "Mesnage_2018_Adjuvant toxicity safety profile review.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Ринок і регулювання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Ignoring Adjuvant Toxicity Falsifies the Safety Profile of Commercial Pesticides",
+    "authors": [
+     {
+      "family": "Mesnage",
+      "given_initials": "R."
+     },
+     {
+      "family": "Antoniou",
+      "given_initials": "M.N."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "огляд",
+     "ад'юванти",
+     "регулювання",
+     "оцінка ризику"
+    ],
+    "study_object": "Регуляторна оцінка ризику пестицидів щодо допоміжних речовин («інших компонентів») у ЄС і США.",
+    "methods": "Огляд нормативної практики й токсикологічних даних.",
+    "main_results": "Оцінка ризику зосереджена майже винятково на діючій речовині, тоді як ад'юванти регулюються інакше, а їхню токсичність зазвичай ігнорують; це спотворює профіль безпеки комерційного препарату.",
+    "for_dissertation": "Опорне джерело для п. 3.3 і розділу про регулювання: обґрунтовує, чому склад препаративної форми — питання безпеки, а не лише технології.",
+    "description": "Огляд: ігнорування токсичності ад'ювантів спотворює офіційний профіль безпеки комерційних пестицидів.",
+    "container_title": "Frontiers in Public Health",
+    "volume": "5",
+    "pages": "Art. 361",
+    "doi": "10.3389/fpubh.2017.00361"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Mullin_2016_Organosilicone surfactants toxicological risks.pdf",
+     "sha256": "154a5b89fc8c672164dd9d85ad7a84c0cdf2cac6e67e99a7f8369ab6bb603f14"
+    }
+   ],
+   "file_name": "Mullin_2016_Organosilicone surfactants toxicological risks.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Toxicological Risks of Agrochemical Spray Adjuvants: Organosilicone Surfactants May Not Be Safe",
+    "authors": [
+     {
+      "family": "Mullin",
+      "given_initials": "C.A."
+     },
+     {
+      "family": "Fine",
+      "given_initials": "J.D."
+     },
+     {
+      "family": "Reynolds",
+      "given_initials": "R.D."
+     },
+     {
+      "family": "Frazier",
+      "given_initials": "M.T."
+     }
+    ],
+    "year": 2016,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "органосиліконові ПАР",
+     "ад'юванти",
+     "бджоли",
+     "огляд"
+    ],
+    "study_object": "Органосиліконові поверхнево-активні речовини як найпотужніші суперзмочувачі в бакових сумішах.",
+    "methods": "Міні-огляд з аналізом даних про обробки мигдалю в Каліфорнії.",
+    "main_results": "Органосиліконові ПАР не є біологічно інертними й шкодять корисним організмам; відсутність розкриття складу й методів аналізу ускладнює оцінку сумарного хімічного навантаження.",
+    "for_dissertation": "П. 3.1/3.3: застереження щодо суперзмочувачів, які часто рекомендують у баковій суміші з біопрепаратами для кращого покриття листка.",
+    "description": "Органосиліконові суперзмочувачі не інертні: ризики для корисних організмів і проблема нерозкритого складу.",
+    "container_title": "Frontiers in Public Health",
+    "volume": "4",
+    "pages": "Art. 92",
+    "doi": "10.3389/fpubh.2016.00092"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Sherif_2026_Cytotoxicity genotoxicity formulations co-formulants.pdf",
+     "sha256": "f74905e39214b3bd04a22a96dcd6c749c96246202f0109979c34d352f8bf01f8"
+    }
+   ],
+   "file_name": "Sherif_2026_Cytotoxicity genotoxicity formulations co-formulants.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Хімічні препарати (для порівняння)"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Comparative cytotoxicity and genotoxicity of commercial glyphosate-based herbicide formulations and co-formulants in human leukocyte and hepatocyte cell lines",
+    "authors": [
+     {
+      "family": "Sherif",
+      "given_initials": "M."
+     },
+     {
+      "family": "Nemmar",
+      "given_initials": "A."
+     },
+     {
+      "family": "Ali",
+      "given_initials": "B.R."
+     },
+     {
+      "family": "Makame",
+      "given_initials": "K."
+     },
+     {
+      "family": "Nagy",
+      "given_initials": "K."
+     },
+     {
+      "family": "Ádám",
+      "given_initials": "B."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "коформулянти",
+     "цитотоксичність",
+     "генотоксичність",
+     "клітинні лінії"
+    ],
+    "study_object": "Комерційні гліфосатні препарати та їхні коформулянти на клітинних лініях лейкоцитів і гепатоцитів людини.",
+    "methods": "Порівняльні тести цитотоксичності й генотоксичності in vitro.",
+    "main_results": "Комерційні форми й окремі коформулянти показали вищу цито- й генотоксичність, ніж діюча речовина окремо.",
+    "for_dissertation": "Разом із Makame 2025 — свіжа доказова база для тези п. 3.3 про потребу оцінювати повний склад форми. Поза межами біопестицидів, тому в статті достатньо одного посилання з цієї пари.",
+    "description": "Комерційні гліфосатні форми й коформулянти токсичніші за діючу речовину (клітини людини, 2026 р.).",
+    "container_title": "Frontiers in Toxicology",
+    "volume": "8",
+    "pages": "Art. 1770738",
+    "doi": "10.3389/ftox.2026.1770738"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Wu_2023_Pesticide adjuvant combinations bee olfaction.pdf",
+     "sha256": "90ab193e6697e0412b0ad758615c438dd0550866828e703dee246933394ed9ba"
+    }
+   ],
+   "file_name": "Wu_2023_Pesticide adjuvant combinations bee olfaction.pdf",
+   "sections": [
+    "Безпека коформулянтів і ад'ювантів",
+    "Безпека для нетаргетних організмів"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Effects of pesticide-adjuvant combinations used in almond orchards on olfactory responses to social signals in honey bees (Apis mellifera)",
+    "authors": [
+     {
+      "family": "Wu",
+      "given_initials": "W.-Y."
+     },
+     {
+      "family": "Liao",
+      "given_initials": "L.-H."
+     },
+     {
+      "family": "Lin",
+      "given_initials": "C.-H."
+     },
+     {
+      "family": "Johnson",
+      "given_initials": "R.M."
+     },
+     {
+      "family": "Berenbaum",
+      "given_initials": "M.R."
+     }
+    ],
+    "year": 2023,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ад'юванти",
+     "бакові суміші",
+     "бджоли",
+     "нюхові реакції"
+    ],
+    "study_object": "Комбінації ад'юванта Dyne-Amic з фунгіцидом і інсектицидом, типові для обробок мигдалю.",
+    "methods": "Електроантенографія: реакції бджіл на феромон розплоду, β-оцимен і 2-гептанон.",
+    "main_results": "Поєднання ад'юванта з фунгіцидом та інсектицидом змінювало нюхові реакції бджіл, тоді як ад'ювант окремо або суміш пестицидів без нього — майже ні.",
+    "for_dissertation": "П. 3.3: ефекти бакової суміші не зводяться до суми компонентів — важливо для рекомендацій щодо сумісності біопрепаратів з ад'ювантами.",
+    "description": "Ад'ювант у суміші з пестицидами змінює нюхові реакції бджіл, хоч сам по собі майже не діє.",
+    "container_title": "Scientific Reports",
+    "volume": "13",
+    "issue": "1",
+    "pages": "Art. 15577",
+    "doi": "10.1038/s41598-023-41818-7"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Arain_2022_Trichoderma fungicide compatibility EC50.pdf",
+     "sha256": "5668bdb1dc6a99c6dcdfd303d9a14e7d9dab4d9d4cac6b9f915e1c296e88af19"
+    }
+   ],
+   "file_name": "Arain_2022_Trichoderma fungicide compatibility EC50.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Compatibility of myco-fungicide isolate (Trichoderma harzianum Rifai) with fungicides and their in-vitro synergism assessment",
+    "authors": [
+     {
+      "family": "Arain",
+      "given_initials": "U."
+     },
+     {
+      "family": "Dars",
+      "given_initials": "M.J."
+     },
+     {
+      "family": "Ujjan",
+      "given_initials": "A.A."
+     },
+     {
+      "family": "Bozdar",
+      "given_initials": "H.B."
+     },
+     {
+      "family": "Rajput",
+      "given_initials": "A.Q."
+     },
+     {
+      "family": "Shahzad",
+      "given_initials": "S."
+     }
+    ],
+    "year": 2022,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "Trichoderma",
+     "фунгіциди",
+     "EC50"
+    ],
+    "study_object": "Сумісність Trichoderma harzianum із сімома комерційними фунгіцидами.",
+    "methods": "Метод отруєного середовища в парних культурах, розрахунок EC₅₀.",
+    "main_results": "Найвища толерантність до сірчаних препаратів (EC₅₀ 753 ppm) і манкоцебу з металаксилом (469 ppm); дуже чутливий до дифеноконазолу (13,2 ppm) і карбендазиму (2,5 ppm). Мідний препарат у низькій дозі навіть посилював антагонізм.",
+    "for_dissertation": "П. 3.3 і розділ про бакові суміші: конкретні EC₅₀ для сумісності мікроміцета з фунгіцидами. Агент грибний — якщо огляд обмежиться бактеріями, джерело стане допоміжним.",
+    "description": "EC₅₀ сумісності T. harzianum із сімома фунгіцидами: толерантність до сірки й манкоцебу, чутливість до триазолів і карбендазиму.",
+    "container_title": "Pakistan Journal of Phytopathology",
+    "volume": "34",
+    "issue": "2",
+    "pages": "147–155",
+    "doi": "10.33866/phytopathol.034.02.0763"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Archana_2012_Azoxystrobin compatibility biocontrol agents.pdf",
+     "sha256": "a7b0ec8eba9a478ce2243b5a3d59d11df5aac2f4b4684ae05bc6c1abba35a2b8"
+    }
+   ],
+   "file_name": "Archana_2012_Azoxystrobin compatibility biocontrol agents.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Compatibility of Azoxystrobin 23 SC with Biocontrol Agents and Insecticides",
+    "authors": [
+     {
+      "family": "Archana",
+      "given_initials": "S."
+     },
+     {
+      "family": "Hubballi",
+      "given_initials": "M."
+     },
+     {
+      "family": "Prema Ranjitham",
+      "given_initials": "T."
+     },
+     {
+      "family": "Prabakar",
+      "given_initials": "K."
+     },
+     {
+      "family": "Raguchander",
+      "given_initials": "T."
+     }
+    ],
+    "year": 2012,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "азоксистробін",
+     "Pseudomonas",
+     "Bacillus",
+     "Trichoderma"
+    ],
+    "study_object": "Сумісність азоксистробіну 23 % SC з бактеріальними й грибними агентами біоконтролю та інсектицидами.",
+    "methods": "Досліди in vitro (сумісність) і в теплиці; концентрації до 300 ppm.",
+    "main_results": "Pseudomonas fluorescens і Bacillus subtilis сумісні з азоксистробіном навіть за 300 ppm, тоді як Trichoderma viride пригнічувався вже понад 15 ppm.",
+    "for_dissertation": "П. 3.3: бактеріальні агенти значно толерантніші до фунгіцидів, ніж грибні — аргумент на користь обмеження огляду бактеріями. Старіша стаття в регіональному журналі.",
+    "description": "Бактеріальні агенти сумісні з азоксистробіном до 300 ppm, Trichoderma viride пригнічується вже за 15 ppm.",
+    "container_title": "Madras Agricultural Journal",
+    "volume": "99",
+    "issue": "4–6",
+    "pages": "374–377",
+    "doi": "10.29321/MAJ.10.100091"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Dos Santos_2021_Bt adjuvant compatibility Spodoptera.pdf",
+     "sha256": "448e8037f78f8815bdea81e1f487edf12b55d839336a9f671fc105546d10142e"
+    }
+   ],
+   "file_name": "Dos Santos_2021_Bt adjuvant compatibility Spodoptera.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Compatibility of Bt biopesticides and adjuvants for Spodoptera frugiperda control",
+    "authors": [
+     {
+      "family": "Dos Santos",
+      "given_initials": "C.A.M."
+     },
+     {
+      "family": "Nascimento",
+      "given_initials": "J."
+     },
+     {
+      "family": "Gonçalves",
+      "given_initials": "K.C."
+     },
+     {
+      "family": "Smaniotto",
+      "given_initials": "G."
+     },
+     {
+      "family": "Zechin",
+      "given_initials": "L.F."
+     },
+     {
+      "family": "Ferreira",
+      "given_initials": "M.C."
+     },
+     {
+      "family": "Polanczyk",
+      "given_initials": "R.A."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "ад'юванти",
+     "Bt",
+     "спороутворення"
+    ],
+    "study_object": "Бакові суміші Bt-препаратів (суспензійний концентрат і змочуваний порошок) з ад'ювантами проти Spodoptera frugiperda.",
+    "methods": "Тести сумісності, облік росту й спороутворення Bt у суміші, біотести смертності за титрів 10⁶ і 3×10⁸ спор/мл.",
+    "main_results": "Лише один ад'ювант (LI) підвищував ріст і спороутворення, тобто був сумісним; інші ад'юванти пригнічували Bt. Ефективними проти шкідника були лише суміш з LI та Bt без ад'юванта.",
+    "for_dissertation": "Найважливіше джерело для п. 3.3 щодо бакових сумішей: більшість «покращувачів» обприскування шкодять живому агенту. Та сама група, що й Santos 2019 — зручна пара «фізика суміші + біологія агента».",
+    "description": "Більшість ад'ювантів пригнічували ріст і спороутворення Bt у баковій суміші; сумісним виявився лише один.",
+    "container_title": "Scientific Reports",
+    "volume": "11",
+    "issue": "1",
+    "pages": "Art. 5271",
+    "doi": "10.1038/s41598-021-84871-w"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Kuldybayev_2024_Biopreparation pesticide compatibility surfactants.pdf",
+     "sha256": "b25f5f58e4b892b4d9ce61fa0d5120f90c4eeb96a2b6f94ad6f319f2be5308dc"
+    }
+   ],
+   "file_name": "Kuldybayev_2024_Biopreparation pesticide compatibility surfactants.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Compatibility of biological products with chemical pesticides against fire blight of fruit crops",
+    "authors": [
+     {
+      "family": "Kuldybayev",
+      "given_initials": "N.M."
+     },
+     {
+      "family": "Ismailova",
+      "given_initials": "E.T."
+     },
+     {
+      "family": "Shemshura",
+      "given_initials": "O.N."
+     },
+     {
+      "family": "Turlybayeva",
+      "given_initials": "Z.Zh."
+     },
+     {
+      "family": "Tleubekova",
+      "given_initials": "D.A."
+     },
+     {
+      "family": "Molzhigitova",
+      "given_initials": "A.E."
+     },
+     {
+      "family": "Yelubayeva",
+      "given_initials": "A.E."
+     },
+     {
+      "family": "Drenova",
+      "given_initials": "N.V."
+     },
+     {
+      "family": "Myrzabek",
+      "given_initials": "K.A."
+     }
+    ],
+    "year": 2024,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "сумісність",
+     "ПАР",
+     "Tween-80",
+     "бакові суміші",
+     "Erwinia amylovora"
+    ],
+    "study_object": "Біопрепарати на основі лактобактерій у сумішах із хімічними та біологічними пестицидами проти збудника бактеріального опіку (Erwinia amylovora).",
+    "methods": "Оцінка зон пригнічення для різних варіантів сумішей; додавання різних ПАР до робочого розчину.",
+    "main_results": "Додавання ПАР підвищувало інгібіторну активність біопрепаратів, максимум — за Tween-80 (150 мл/га). Без лактобактерій зона пригнічення зʼявлялася лише в біоінсектицидів (15–19 мм) і фунгіциду (15–23 мм).",
+    "for_dissertation": "П. 3.3 і бакові суміші: приклад ПАР, який підсилює, а не пригнічує бактеріальний агент. Журнал регіональний, дані орієнтовні.",
+    "description": "ПАР (найкраще Tween-80) підсилювали дію бактеріальних біопрепаратів у суміші з пестицидами проти бактеріального опіку.",
+    "container_title": "Microbiology and Virology (Казахстан)",
+    "issue": "3 (46)",
+    "pages": "Розд. 68.03.07",
+    "doi": "10.53729/MV-AS.2024.03.08"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Pizzi_2026_Grapevine endophytes copper fungicide tolerance.pdf",
+     "sha256": "133600f3963fb4405a44e01839c319f0686198f81ad21085464da049d4156b82"
+    }
+   ],
+   "file_name": "Pizzi_2026_Grapevine endophytes copper fungicide tolerance.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Безпека для нетаргетних організмів"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Study of grapevine endophytes' interaction with the host and their potential as biocontrol agents as sustainable alternative to agrochemicals",
+    "authors": [
+     {
+      "family": "Pizzi",
+      "given_initials": "S."
+     },
+     {
+      "family": "Di Canito",
+      "given_initials": "A."
+     },
+     {
+      "family": "Palencia Mulero",
+      "given_initials": "E."
+     },
+     {
+      "family": "Bezerra",
+      "given_initials": "C.C.O.N."
+     },
+     {
+      "family": "Ricciardi",
+      "given_initials": "V."
+     },
+     {
+      "family": "Maddalena",
+      "given_initials": "G."
+     },
+     {
+      "family": "Maluleke",
+      "given_initials": "E."
+     },
+     {
+      "family": "Foschino",
+      "given_initials": "R.C."
+     },
+     {
+      "family": "Toffolatti",
+      "given_initials": "S.L."
+     },
+     {
+      "family": "Fracassetti",
+      "given_initials": "D."
+     },
+     {
+      "family": "De Lorenzis",
+      "given_initials": "G."
+     },
+     {
+      "family": "Cordero-Bueso",
+      "given_initials": "G."
+     },
+     {
+      "family": "Setati",
+      "given_initials": "M.E."
+     },
+     {
+      "family": "Vigentini",
+      "given_initials": "I."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "ендофіти",
+     "мідь",
+     "сумісність",
+     "Botrytis",
+     "леткі сполуки"
+    ],
+    "study_object": "Ендофіти винограду (Aureobasidium pullulans, Bacillus velezensis та ін.) як агенти біоконтролю Botrytis cinerea.",
+    "methods": "Тести антагонізму in vitro, аналіз летких сполук, оцінка росту на середовищі з наростаючими концентраціями міді, комерційного фунгіциду та діоксиду сірки.",
+    "main_results": "Bacillus velezensis ED163 найсильніше пригнічував патоген; штами різнилися за здатністю рости в присутності міді й фунгіцидів, що визначає їх придатність до інтегрованих схем.",
+    "for_dissertation": "П. 3.3: толерантність до міді як критерій відбору агента для бакових сумішей. Основна частина роботи — скринінг штамів, не препаративні форми.",
+    "description": "Скринінг ендофітів винограду, зокрема їх толерантності до міді й фунгіцидів для інтегрованих схем захисту.",
+    "container_title": "Frontiers in Microbiology",
+    "volume": "17",
+    "pages": "Art. 1758446",
+    "doi": "10.3389/fmicb.2026.1758446"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Bekircan Eski_2026_Spray-dried dual microbial wettable powder.pdf",
+     "sha256": "5af484f988492689ab719dc41f55caea0eea16c40b1513f8bdfdaa30efeffb69"
+    }
+   ],
+   "file_name": "Bekircan Eski_2026_Spray-dried dual microbial wettable powder.pdf",
+   "sections": [
+    "Тверді та полімерні форми",
+    "Інкапсуляція, нано- та новітні носії",
+    "Стабільність, УФ-захист, зберігання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "A spray-dried dual microbial wettable powder formulation: optimization and greenhouse efficacy against Western flower thrips",
+    "authors": [
+     {
+      "family": "Bekircan Eski",
+      "given_initials": "D."
+     },
+     {
+      "family": "Güllü",
+      "given_initials": "M."
+     },
+     {
+      "family": "Demir",
+      "given_initials": "İ."
+     },
+     {
+      "family": "Eski",
+      "given_initials": "A."
+     }
+    ],
+    "year": 2026,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "змочуваний порошок",
+     "розпилювальне сушіння",
+     "дві культури",
+     "показники якості",
+     "теплиця"
+    ],
+    "study_object": "Змочуваний порошок, що містить одночасно бактерію Serratia marcescens і гриб Metarhizium flavoviride, проти західного квіткового трипса.",
+    "methods": "Оптимізація складу за планом Тагучі (максимум життєздатних клітин за прийнятних фізико-хімічних показників); тести термостабільності; лабораторні біотести; тепличні досліди у двох локаціях.",
+    "main_results": "Оптимальна форма: 3,18×10¹² КУО/г, суспендованість 79,4 %, час змочування 27,4 с, розмір частинок 11,54 мкм, вологість 7,43 %; добра термостабільність. У теплиці до 92,6 % контролю — на рівні комерційного препарату.",
+    "for_dissertation": "Одне з найкращих джерел для п. 3.2 і 3.3: свіжа (2026) форма з повним набором показників якості й двома агентами одночасно. Том і сторінки ще не присвоєні — у списку літератури вказати онлайн-публікацію й DOI.",
+    "description": "Змочуваний порошок 2026 р. з бактерією і грибом одночасно: оптимізація за Тагучі, повний набір показників якості, 92,6 % контролю в теплиці.",
+    "container_title": "Pest Management Science",
+    "pages": "Онлайн-публікація 22.08.2026",
+    "doi": "10.1002/ps.71229"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Preininger_2018_Foliar spray microbial inoculants review.pdf",
+     "sha256": "9bd17119ca792b2f1c246abfdc1b10b2e17320f3fa6be4b77b67dc6b7b7a01fc"
+    }
+   ],
+   "file_name": "Preininger_2018_Foliar spray microbial inoculants review.pdf",
+   "sections": [
+    "Препаративні форми: огляди",
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Ринок і регулювання"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Concepts and applications of foliar spray for microbial inoculants",
+    "authors": [
+     {
+      "family": "Preininger",
+      "given_initials": "C."
+     },
+     {
+      "family": "Sauer",
+      "given_initials": "U."
+     },
+     {
+      "family": "Bejarano",
+      "given_initials": "A."
+     },
+     {
+      "family": "Berninger",
+      "given_initials": "T."
+     }
+    ],
+    "year": 2018,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "огляд",
+     "обробка по листу",
+     "обладнання для обприскування",
+     "ад'юванти",
+     "регулювання"
+    ],
+    "study_object": "Мікробні інокулянти (бактерії, грибі, віруси) для обробки «по зеленому листу» — від розробки до польового застосування.",
+    "methods": "Міні-огляд: обладнання для обприскування, класифікація форм і ад'ювантів, регуляторні аспекти, зведення наукових і комерційних продуктів.",
+    "main_results": "Систематизовано чинники успіху обробки по листу: тип агента, механізм дії, взаємодія з поверхнею листка, розмір крапель у зв'язку з концентрацією клітин і покриттям, погодні умови під час обприскування; підкреслено критичну роль своєчасності обробки та погодних моделей.",
+    "for_dissertation": "Центральне джерело для предмета огляду — саме обробка «по зеленому листу». Основа для п. 3.1 (класифікація форм і ад'ювантів) і для розділу про техніку внесення; містить також регуляторну частину.",
+    "description": "Базовий огляд обробки мікробними інокулянтами по листу: обладнання, препаративні форми, ад'юванти, регулювання, своєчасність.",
+    "container_title": "Applied Microbiology and Biotechnology",
+    "volume": "102",
+    "issue": "17",
+    "pages": "7265–7282",
+    "doi": "10.1007/s00253-018-9173-4"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Bejarano_2017_Workflow microbial spray formulations talc.pdf",
+     "sha256": "f5037beb1aec8277a1e252ae6e3721fa12c5abcb4b0c387c640abd865e5346ed"
+    }
+   ],
+   "file_name": "Bejarano_2017_Workflow microbial spray formulations talc.pdf",
+   "sections": [
+    "Препаративні форми: огляди",
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Тверді та полімерні форми"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Design and development of a workflow for microbial spray formulations including decision criteria",
+    "authors": [
+     {
+      "family": "Bejarano",
+      "given_initials": "A."
+     },
+     {
+      "family": "Sauer",
+      "given_initials": "U."
+     },
+     {
+      "family": "Preininger",
+      "given_initials": "C."
+     }
+    ],
+    "year": 2017,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "методологія",
+     "тальк",
+     "змочування",
+     "адгезія",
+     "фітотоксичність",
+     "29 добавок"
+    ],
+    "study_object": "Тальковий мікробний інокулянт для обприскування по листу з ендофітом Paraburkholderia phytofirmans PsJN; 29 добавок — полісахариди, білки, поліоли, глікозиди, олії, воски, ПАР.",
+    "methods": "Чотирикроковий алгоритм із критеріями прийняття рішень: змочування молодого листка кукурудзи (кут контакту, індекс розтікання) → адгезія на рослині → сумісність з біологічною системою (біосумісність, фітотоксичність, життєздатність) → вибір згущувача для стабільності дисперсії.",
+    "main_results": "Змочування гідрофобного листка кукурудзи найкраще покращували 5 % Geloil, 1 % рамноліпід та їх поєднання — на рівні комерційних змочувачів. Geloil, Nurture Yield S 2002 і Trifolio S Forte повністю підтримували ріст бактерій (1–5 %), тоді як рамноліпід і Prev B2 — ні; рамноліпід виявляв дозозалежну фітотоксичність. Найкраща форма: PsJN + тальк + ксантан + Geloil.",
+    "for_dissertation": "Готова методична рамка для п. 3.1 і п. 3.3: показує, за якими критеріями добирають кожну складову форми для обприскування по листу. Разом із Preininger 2018 — опорна пара для предмета огляду.",
+    "description": "Алгоритм розробки мікробних форм для обприскування по листу: 29 добавок, критерії змочування, адгезії, біосумісності й фітотоксичності.",
+    "container_title": "Applied Microbiology and Biotechnology",
+    "volume": "101",
+    "issue": "19",
+    "pages": "7335–7346",
+    "doi": "10.1007/s00253-017-8447-6"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "01_Наукові статті та огляди/Berrie_2021_Biopesticide-based programmes strawberry mildew.pdf",
+     "sha256": "37b99cbbc0f8602020b76852bfc3af437e7be1243b619626de619cf4b35cb84e"
+    }
+   ],
+   "file_name": "Berrie_2021_Biopesticide-based programmes strawberry mildew.pdf",
+   "sections": [
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Біопестициди: значення, безпека, огляди"
+   ],
+   "source": {
+    "type": "article",
+    "title": "Developing biopesticide-based programmes for managing powdery mildew in protected strawberries in the UK",
+    "authors": [
+     {
+      "family": "Berrie",
+      "given_initials": "A."
+     },
+     {
+      "family": "Xu",
+      "given_initials": "X."
+     }
+    ],
+    "year": 2021,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "польові досліди",
+     "бакові суміші",
+     "чергування",
+     "Bacillus",
+     "борошниста роса"
+    ],
+    "study_object": "Схеми захисту суниці закритого ґрунту від борошнистої роси (Podosphaera aphanis) з біопрепаратами на основі Bacillus pumilus і Ampelomyces quisqualis.",
+    "methods": "Серія польових дослідів 2015–2017 рр.: біопрепарати окремо, у чергуванні та в бакових сумішах із фунгіцидами; у 2017 р. — три програми на ремонтантному сорті з урахуванням прогнозу ризику.",
+    "main_results": "Біопрепарати працювали не гірше (а іноді краще) при самостійному застосуванні, ніж у чергуванні чи баковій суміші з фунгіцидами. У програмах на основі B. pumilus ураження плодів не перевищувало 3 % (контроль >90 %), а врожайність не відрізнялася від стандартної фунгіцидної схеми.",
+    "for_dissertation": "Важливий практичний аргумент для п. 3.3 і вступу: бакова суміш із фунгіцидом може погіршувати дію біопрепарату, а правильно побудована програма дає рівень захисту хімічної схеми.",
+    "description": "Польові програми захисту суниці: біопрепарати ефективніші окремо, ніж у суміші з фунгіцидами; врожай на рівні хімічної схеми.",
+    "container_title": "Crop Protection",
+    "volume": "149",
+    "pages": "Art. 105766",
+    "doi": "10.1016/j.cropro.2021.105766"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "02_Книги, посібники, збірники/Lacey_Kaya_2007_Field Manual of Techniques in Invertebrate Pathology (текст).txt",
+     "sha256": "bcbec6f4f6fb7dda99434860ac64775161225974f3271db1f5af5463c339d05d"
+    }
+   ],
+   "file_name": "Lacey_Kaya_2007_Field Manual of Techniques in Invertebrate Pathology (текст).txt",
+   "sections": [
+    "Препаративні форми: огляди",
+    "Техніка внесення, ад'юванти, бакові суміші",
+    "Безпека для нетаргетних організмів"
+   ],
+   "source": {
+    "type": "book",
+    "title": "Field Manual of Techniques in Invertebrate Pathology: Application and Evaluation of Pathogens for Control of Insects and other Invertebrate Pests",
+    "authors": [
+     {
+      "family": "Lacey",
+      "given_initials": "L.A."
+     },
+     {
+      "family": "Kaya",
+      "given_initials": "H.K."
+     }
+    ],
+    "year": 2007,
+    "language": "en",
+    "status": "unread",
+    "tags": [
+     "монографія",
+     "техніка внесення",
+     "обладнання",
+     "методики обліку",
+     "нетаргетні організми"
+    ],
+    "study_object": "Застосування й оцінювання патогенів комах (бактерій, грибів, вірусів, мікроспоридій, нематод) у полі.",
+    "methods": "Колективний довідник (2-ге вид., Springer): 10 частин, понад 40 розділів — обладнання й теорія внесення, статистика дослідів, методики по групах патогенів і по культурах, оцінка впливу на нетаргетні організми.",
+    "main_results": "Розд. I-2 — теорія і практика внесення мікробних інсектицидів; розд. III-1 і III-2 — наземне й авіаційне обладнання; розд. IV-2 і IV-4 — бактерії й грибі; розд. IX-1 — резистентність; розд. X-1 — методичні вказівки з оцінки впливу на нетаргетні організми.",
+    "for_dissertation": "Опорне джерело для розділу про техніку внесення й для п. 3.3. Увага: прикріплено лише текстовий файл (OCR), не PDF; видання 2007 р., тому як джерело даних про нові форми не годиться — лише щодо методик і обладнання.",
+    "description": "Довідник Springer (2007) з методик застосування й оцінювання мікробних засобів захисту: обладнання, внесення, обліки, нетаргетні організми.",
+    "pages": "868 с."
+   }
+  }
+ ],
+ "dropped": [
+  {
+   "file": "4.1_Luo_2024_Screening_of_Antagonistic_Bacillus_again_PMC10850532.pdf",
+   "reason": "дублікат: уже є в бібліотеці як 01_Наукові статті та огляди/Luo_2024_Bacillus siamensis bacterial suspension bamboo.pdf (той самий DOI 10.5423/PPJ.OA.07.2023.0107)"
+  },
+  {
+   "file": "4.3_Wilson_2020_A_novel_formulation_technology_for_bacul_PMC7411030.pdf",
+   "reason": "дублікат: уже є як 01_Наукові статті та огляди/s41598-020-70293-7.pdf (DOI 10.1038/s41598-020-70293-7)"
+  },
+  {
+   "file": "4.5_A_2025_Environment_friendly_pesticide_formulati_PMC11717941.pdf",
+   "reason": "дублікат: уже є як 01_Наукові статті та огляди/Saad_2025_Adjuvants nanoemulsion against Sitophilus.pdf (DOI 10.1038/s41598-024-83922-2)"
+  },
+  {
+   "file": "4.2_Woodcock_2021_Trehalose_and_glucan_mediate_distinct_ab_PMC8084333.pdf",
+   "reason": "не за темою: молекулярна генетика стресових відповідей Pseudomonas aeruginosa (клінічний патоген), препаративних форм не стосується"
+  },
+  {
+   "file": "4.4_Setha_2016_Bacterial_Larvicide_Bacillus_thuringiens_PMC5023181.pdf",
+   "reason": "не за темою: епідеміологія денге й боротьба з комарами у водних резервуарах; про саму форму Bti WG даних немає"
+  },
+  {
+   "file": "4.5_Kintl_2022_Potential_effect_of_wetting_agents_added_W4229442012.pdf",
+   "reason": "не за темою: вплив змочувачів на стабільність ґрунтових агрегатів; до того ж нерецензований препринт"
+  },
+  {
+   "file": "4.6_Rehman_2026_Microencapsulation_of_Lactobacillus_plan_PMC13079046.pdf",
+   "reason": "не за темою: інкапсуляція пробіотиків для травного тракту (харчова галузь), не засоби захисту рослин"
+  },
+  {
+   "file": "4.8_Author_2016_Compatibility_of_Entomopathogenic_Nemato_W2909764048.pdf",
+   "reason": "низька якість: у PDF не вказано авторів, журнал сумнівного рівня (IJRES); агент — нематоди, поза предметом огляду"
+  },
+  {
+   "file": "4.8_Singh_2021_In_vitro_compatibility_of_Trichoderma_ha_W3133663611.pdf",
+   "reason": "дублює за змістом Arain 2022 (сумісність T. harzianum з фунгіцидами), але з меншою кількістю даних і в журналі нижчого рівня"
+  }
+ ]
+}
