@@ -32,7 +32,15 @@ jobs:
       - name: Build (minify)
         run: |
           mkdir dist
-          cp -r index.html about lab konspekt modeling microscope qr assets dist/
+          cp -r index.html lab konspekt modeling microscope qr assets dist/
+          # Розділ «Про кафедру» (колектив, історія, PhD, контакти) тимчасово закритий: сторінки лишаються в репозиторії,
+          # але не публікуються; старі адреси переадресовують на головну, фото викладачів і аспірантів не викладаємо.
+          for d in about about/phd; do
+            mkdir -p "dist/$d"
+            R=$( [ "$d" = about ] && echo "../" || echo "../../" )
+            printf '<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=%s"><link rel="canonical" href="%s"><title>Кафедра ФБРтаБ</title></head><body><p><a href="%s">На головну</a></p></body></html>' "$R" "$R" "$R" > "dist/$d/index.html"
+          done
+          rm -rf dist/assets/img/staff dist/assets/img/phd
           cd dist
           # версія до CSS/JS, щоб після оновлення браузер не брав старі файли з кешу
           V="${GITHUB_SHA::8}"

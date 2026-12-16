@@ -989,3 +989,14 @@ abbr[title]{text-decoration:underline dotted;text-decoration-thickness:1px;text-
 .phd-empty { display: flex; align-items: center; gap: 16px; padding: 28px; border: 2px dashed var(--green-200); border-radius: var(--radius); background: var(--green-50); color: var(--ink-soft); }
 .phd-empty svg { width: 40px; height: 40px; flex: none; color: var(--green-700, #2e6b35); opacity: .7; }
 .phd-empty p { margin: 0; }
+
+/* Головна без блоку викладачів (розділ «Про кафедру» тимчасово закритий) */
+@media (min-width: 1240px) {
+  .hero--solo .container { width: min(100% - 48px, 1240px); grid-template-columns: 1.1fr .9fr; gap: 48px; }
+}
+.hero--solo { min-height: calc(100dvh - var(--header-h, 68px) - 160px); display: flex; align-items: center; }
+.hero--solo > .container { flex: 1; }
+/* Футер лишився з однією колонкою посилань: розкладаємо її на кілька стовпців */
+@media (min-width: 761px) { .footer__grid { grid-template-columns: 1.4fr 2fr; } }
+@media (min-width: 761px) { .footer__col ul { display: block; columns: 2; column-gap: 28px; } .footer__col li { break-inside: avoid; margin-bottom: 6px; } }
+@media (min-width: 1100px) { .footer__col ul { columns: 3; } }
