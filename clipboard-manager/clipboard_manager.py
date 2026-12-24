@@ -8163,6 +8163,9 @@ class App:
             if int(str(card.body.cget("wraplength"))) != wrap_px:
                 card.body.configure(wraplength=wrap_px)
             card.sync(it)
+            tile_w = getattr(self, "_rec_tile_w", 10)
+            if card.tile and card.frame.cget("width") != tile_w:      # одразу потрібна ширина — малюється один раз
+                _ctk_resize(card.frame, tile_w)
             card.set_tile_h(self._rec_tile_h)
             card.set_checked(it["id"] in self.checked)
             card.set_selected(it["id"] == self.sel_id)
