@@ -54,6 +54,8 @@ from formats import (APPENDERS, MAX_FILL_QUEUE, ctor_compose, clean_fill_item, s
                      user_link, user_links, v2_compose, clean_style, remap_style, style_html, cf_html,
                      style_runs_from_chars, ctor_to_clip, ctor_from_clip, ctor_merge, count_label, fill_from_history,
                      CTOR_CLIP_MARK, FILL_SOURCES, clean_fill_plan, fill_by_plan, fill_plan_label)
+from formats import (VARIANT_VIEWS, ctor_node_to_variant, ctor_to_v2, default_view, v2_to_ctor, variant_node_to_ctor,
+                     variant_title)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
                    default_data_dir, history_path, open_startup_preset)
 from winsys import (work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
@@ -863,8 +865,12 @@ class SnippetDialog(_Dialog):
     папка, аппенди v.2 / конструктор. Результат: (текст, id папки, v2, ctor, style) або None."""
 
     def __init__(self, app: "App", title: str, text: str = "", category: str | None = None, v2: dict | None = None,
-                 ctor: dict | None = None, style: dict | None = None, fill_plan: dict | None = None):
+                 ctor: dict | None = None, style: dict | None = None, fill_plan: dict | None = None,
+                 view: str | None = None, record_id: str | None = None):
         super().__init__(app, title, 680, 660)
+        self.view = view if view in VARIANT_VIEWS else None     # вигляд вибору варіантів (None — типовий)
+        self.record_id = record_id
+        self.share_links: dict[str, set] = {}                  # спільні варіанти з вкладених редакторів
         self.fill_plan = clean_fill_plan(fill_plan)     # система ______ цього запису (None — як у загальних ⚙)
         self.plan_changed = False
         self.v2 = copy.deepcopy(v2) if v2 else None
@@ -924,6 +930,10 @@ class SnippetDialog(_Dialog):
         self.v2_btn = ctk.CTkButton(v2row, text="Аппенди…", width=130, height=36, corner_radius=10, fg_color=BTN2,
                                     hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.edit_v2)
         self.v2_btn.pack(side="right")
+        # аппенди ⇄ конструктор: перенести варіанти в іншу систему без втрат
+        self.conv_btn = ctk.CTkButton(v2row, text="⇅", width=40, height=36, corner_radius=10, fg_color=BTN2,
+                                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.convert)
+        self.conv_btn.pack(side="right", padx=6)
         crow = ctk.CTkFrame(card, fg_color="transparent")
         crow.pack(fill="x", padx=20, pady=(10, 0))
         self.ctor_var = tk.BooleanVar(value=bool(self.ctor) and not self.v2)
@@ -933,6 +943,9 @@ class SnippetDialog(_Dialog):
         self.ctor_btn = ctk.CTkButton(crow, text="Конструкти…", width=130, height=36, corner_radius=10, fg_color=BTN2,
                                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.edit_ctor)
         self.ctor_btn.pack(side="right")
+        self.view_btn = ctk.CTkButton(crow, text="", width=130, height=36, corner_radius=10, fg_color=BTN2,
+                                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body, command=self.toggle_view)
+        self.view_btn.pack(side="right", padx=6)
         self._sync_v2()
         self.text.bind("<Control-Return>", lambda e: (self.ok(), "break")[1])
         self.text.bind("<Control-a>", lambda e: (self.text.tag_add("sel", "1.0", "end-1c"), "break")[1])
@@ -1094,9 +1107,42 @@ class SnippetDialog(_Dialog):
         n = ctor_count(self.ctor)
         self.ctor_btn.configure(state="normal" if on else "disabled",
                                 text=f"Конструкти… ({n})" if on and n else "Конструкти…")
+        self.view_btn.configure(text="Вибір: " + ("список" if self.cur_view() == "list" else "плитки"))
+        has = (self.v2_var.get() and self.v2) or (self.ctor_var.get() and self.ctor)
+        self.conv_btn.configure(state="normal" if has else "disabled")
+
+    def cur_view(self) -> str:
+        if self.view:
+            return self.view
+        return "list" if self.v2_var.get() and not self.ctor_var.get() else "tiles"
+
+    def toggle_view(self) -> None:
+        """Вигляд вікна вибору цього запису: плитки ⇄ список (як аппенди)."""
+        self.view = "tiles" if self.cur_view() == "list" else "list"
+        self._sync_v2("none")
+
+    def convert(self) -> None:
+        """«⇅»: аппенди → конструктор або конструктор → аппенди (без втрат; вигляд вибору не змінюється)."""
+        text = self.text.get("1.0", "end-1c")
+        self.view = self.cur_view()
+        if self.v2_var.get() and self.v2:
+            self.ctor, self.v2 = v2_to_ctor(text, self.v2), None
+            self.ctor_var.set(True)
+            self._sync_v2("ctor")
+        elif self.ctor_var.get() and self.ctor:
+            self.v2, self.ctor = ctor_to_v2(text, self.ctor), None
+            self.v2_var.set(True)
+            self._sync_v2("v2")
+
+    def _take(self, dlg) -> None:
+        """Вигляд і спільні варіанти з вкладеного редактора."""
+        if getattr(dlg, "view_changed", False):
+            self.view = dlg.view
+        self.share_links.update(getattr(dlg, "share_links", {}) or {})
 
     def edit_ctor(self) -> None:
-        dlg = CtorEditDialog(self.app, self.text.get("1.0", "end-1c"), self.ctor, fill_plan=self.fill_plan)
+        dlg = CtorEditDialog(self.app, self.text.get("1.0", "end-1c"), self.ctor, fill_plan=self.fill_plan,
+                             view=self.cur_view(), record_id=self.record_id)
         res = dlg.run()
         try:
             self.grab_set()
@@ -1106,16 +1152,20 @@ class SnippetDialog(_Dialog):
             self.fill_plan, self.plan_changed = dlg.fill_plan, True
         if res is not None:
             self.ctor = res or None
+            self._take(dlg)
         self._sync_v2("none")
 
     def edit_v2(self) -> None:
-        res = V2OptionsDialog(self.app, self.v2).run()
+        dlg = V2OptionsDialog(self.app, self.v2, main=self.text.get("1.0", "end-1c"), view=self.cur_view(),
+                              record_id=self.record_id)
+        res = dlg.run()
         try:
             self.grab_set()                         # після вкладеного діалогу повертаємо захоплення собі
         except tk.TclError:
             pass
         if res is not None:
             self.v2 = res or None
+            self._take(dlg)
         self._sync_v2()
 
     def _focus(self) -> None:
@@ -1134,7 +1184,7 @@ class SnippetDialog(_Dialog):
         self.destroy()
 
 
-V2_KIND_LABELS = {"end": "●  Кінцевий", "group": "▶  Підгрупа", "addon": "◆  Додатковий"}
+V2_KIND_LABELS = {"end": "●  Кінцевий", "group": "▶  Підгрупа", "addon": "◆  Додатковий", "folder": "■  Папка"}
 V2_KIND_BY_LABEL = {v: k for k, v in V2_KIND_LABELS.items()}
 V2_COLORS = {"end": "#22a559", "group": "#ff8a1f", "addon": "#e81123"}     # зелений · помаранчевий · червоний (як на малюнку)
 
@@ -1143,10 +1193,20 @@ class V2OptionsDialog(_Dialog):
     """Редактор аппендів копіпасти v.2: список варіантів одного рівня; «▶ Підгрупа» має власний вкладений список.
     Типи: ● кінцевий (клік додає текст і завершує вибір) · ▶ підгрупа (клік відкриває наступну групу; галочка
     «додавати текст» — чи додається текст самої підгрупи) · ◆ додатковий (у вікні вибору — галочка; «увімк.» — чи
-    стоїть вона за замовчуванням). Результат: нормалізований {"options": [...]} (порожній {} — без аппендів) або None."""
+    стоїть вона за замовчуванням) · ■ папка (на першому кроці: обраний у ній шлях дописується, вибір — знову).
+    Як у конструктора: колір і фігура (●), «⋯» — підпис у виборі, тег, повний текст; «⇄» — спільний
+    (крос-копіпастний) варіант; «⧉ / ⎘» — варіанти через буфер (сумісні з конструктором); вигляд вибору.
+    Результат: нормалізований {"options": [...]} (порожній {} — без аппендів) або None. Обрані записи для спільних
+    варіантів — share_links, вигляд — view (застосовує той, хто відкрив)."""
 
-    def __init__(self, app: "App", v2: dict | None):
-        super().__init__(app, "Аппенди копіпасти (v.2)", 800, 640)
+    def __init__(self, app: "App", v2: dict | None, main: str = "", view: str | None = None,
+                 record_id: str | None = None):
+        super().__init__(app, "Аппенди копіпасти (v.2)", 920, 660)
+        self.main = (main or "").strip()
+        self.view = view if view in VARIANT_VIEWS else "list"
+        self.record_id = record_id
+        self.share_links: dict[str, set] = {}
+        self.view_changed = False
         self.root_opts: list[dict] = copy.deepcopy((v2 or {}).get("options", []))
         self.path: list[dict] = []                         # вузли-підгрупи, в які ми зайшли
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
@@ -1156,14 +1216,28 @@ class V2OptionsDialog(_Dialog):
         self.back_btn = ctk.CTkButton(top, text="◀ Назад", width=96, height=34, corner_radius=10, fg_color=BTN2,
                                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.up)
         self.crumb = ctk.CTkLabel(top, text="", anchor="w", text_color=TEXT, font=app.f.dlg_bold)
+        self.view_btn = ctk.CTkButton(top, text="", width=150, height=34, corner_radius=10, fg_color=BTN2,
+                                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.toggle_view)
+        self.view_btn.pack(side="right")
+        self.lib_btn = ctk.CTkButton(top, text="⇄ Спільний ▾", width=130, height=34, corner_radius=10, fg_color=BTN2,
+                                     hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.library)
+        self.lib_btn.pack(side="right", padx=8)
         self.crumb.pack(side="left", fill="x", expand=True)
         self.list = ScrollFrame(card, fg_color="transparent", corner_radius=0,
                                            scrollbar_button_color=SCROLL, scrollbar_button_hover_color=SCROLL_HOVER)
         self.list.pack(fill="both", expand=True, padx=10, pady=4)
+        self.note = ctk.CTkLabel(card, text="", anchor="w", text_color=MUTED, font=app.f.body)
+        self.note.pack(fill="x", padx=20)
         bottom = ctk.CTkFrame(card, fg_color="transparent")
         bottom.pack(fill="x", padx=18, pady=(6, 16))
         ctk.CTkButton(bottom, text="＋ Додати аппенд", width=170, height=40, corner_radius=12, fg_color=BTN2,
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg_bold, command=self.add).pack(side="left")
+        ctk.CTkButton(bottom, text="⧉ Копіювати варіанти", width=170, height=40, corner_radius=12, fg_color=BTN2,
+                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.copy_variants
+                      ).pack(side="left", padx=(10, 0))
+        ctk.CTkButton(bottom, text="⎘ Вставити варіанти", width=160, height=40, corner_radius=12, fg_color=BTN2,
+                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.paste_variants
+                      ).pack(side="left", padx=(10, 0))
         ctk.CTkButton(bottom, text="Готово", width=112, height=40, corner_radius=12, fg_color=ACCENT,
                       hover_color=ACCENT_HOVER, font=app.f.dlg_bold, command=self.accept).pack(side="right")
         ctk.CTkButton(bottom, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
@@ -1173,6 +1247,25 @@ class V2OptionsDialog(_Dialog):
     # -- поточний рівень ---------------------------------------------------------------
     def current(self) -> list[dict]:
         return self.path[-1].setdefault("children", []) if self.path else self.root_opts
+
+    def stem(self) -> str:
+        """Повний текст до поточного рівня (основний текст + шматки підгруп) — для варіантів через буфер."""
+        st = self.main
+        for n in self.path:
+            if n.get("folder"):
+                st = ""
+            elif n.get("full"):
+                st = (n.get("text") or "").strip()
+            elif n.get("join", True):
+                t = (n.get("text") or "").strip()
+                st = f"{st} {t}".strip() if t else st
+        return st
+
+    def _regrab(self) -> None:
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
 
     def add(self) -> None:
         self.current().append({"id": uuid.uuid4().hex, "text": "", "kind": "end"})
@@ -1188,6 +1281,52 @@ class V2OptionsDialog(_Dialog):
         self.path.append(node)
         self.rebuild()
 
+    def toggle_view(self) -> None:
+        self.view = "tiles" if self.view == "list" else "list"
+        self.view_changed = True
+        self.view_btn.configure(text="Вигляд: " + ("список" if self.view == "list" else "плитки"))
+
+    def copy_variants(self) -> None:
+        """Варіанти поточного рівня → буфер (у форматі конструктора: вставляються і в аппенди, і в конструктор)."""
+        st, depth = self.stem(), len(self.path)
+        ctor = clean_ctor({"options": [c for c in (variant_node_to_ctor(n, st, depth) for n in
+                                                   (clean_v2({"options": self.current()}) or {}).get("options", []))
+                                       if c]})
+        data = ctor_to_clip(ctor, st)
+        if not data:
+            self.note.configure(text="Немає варіантів для копіювання — спершу додайте аппенди", text_color=DANGER)
+            return
+        self.app.copy_to_clipboard(data)
+        self.note.configure(text=f"✓ Скопійовано варіантів: {ctor_count(ctor)}. Вставляються в аппенди й у "
+                                 "конструктор іншого запису («⎘ Вставити варіанти»)", text_color=COPIED)
+
+    def paste_variants(self) -> None:
+        try:
+            raw = self.clipboard_get()
+        except tk.TclError:
+            raw = ""
+        st, depth = self.stem(), len(self.path)
+        got = ctor_from_clip(raw, st)
+        if not got:
+            self.note.configure(text="У буфері немає скопійованих варіантів («⧉ Копіювати варіанти»)", text_color=DANGER)
+            return
+        new = [v for v in (ctor_node_to_variant(n, st, depth) for n in got["options"]) if v]
+        self.current().extend(new)
+        self.rebuild()
+        self.note.configure(text=f"✓ Вставлено варіантів: {ctor_count(got)}", text_color=COPIED)
+
+    def library(self) -> None:
+        """«⇄ Спільний ▾»: додати на цей рівень спільний варіант з бібліотеки пресета."""
+        def add(e):
+            node = copy.deepcopy(e["node"])
+            node["shared"] = e["id"]
+            if self.path:
+                node.pop("folder", None)
+            self.current().append(node)
+            self.rebuild()
+        w = self.lib_btn
+        _library_menu(self, _tree_sids(self.root_opts), add).tk_popup(w.winfo_rootx(), w.winfo_rooty() + w.winfo_height())
+
     def rebuild(self, focus_last: bool = False) -> None:
         for w in self.list.winfo_children():
             w.destroy()
@@ -1195,6 +1334,7 @@ class V2OptionsDialog(_Dialog):
             self.back_btn.pack(side="left", padx=(0, 10), before=self.crumb)
         else:
             self.back_btn.pack_forget()
+        self.view_btn.configure(text="Вигляд: " + ("список" if self.view == "list" else "плитки"))
         names = ["Основний текст"] + [clip(n.get("text") or "…", 24) for n in self.path]
         self.crumb.configure(text="  ›  ".join(names) + ("   — вкладена група" if self.path else "   — перший рівень"))
         items = self.current()
@@ -1210,24 +1350,29 @@ class V2OptionsDialog(_Dialog):
     def _row(self, items: list[dict], i: int, node: dict):
         app = self.app
         kind = node.get("kind", "end")
-        color = V2_COLORS[kind]
-        row = ctk.CTkFrame(self.list, corner_radius=12, fg_color=tint(color, 0.16, 0.26), border_width=1,
-                           border_color=(blend(color, CARD_BORDER[0], 0.5), blend(color, CARD_BORDER[1], 0.55)))
+        color = node.get("color") or V2_COLORS[kind]
+        shared = bool(node.get("shared"))
+        row = ctk.CTkFrame(self.list, corner_radius=12, fg_color=tint(color, 0.16, 0.26),
+                           border_width=2 if shared else 1,
+                           border_color=ACCENT if shared else (blend(color, CARD_BORDER[0], 0.5),
+                                                               blend(color, CARD_BORDER[1], 0.55)))
         row.pack(fill="x", padx=4, pady=4)
-        menu = ctk.CTkOptionMenu(row, values=list(V2_KIND_BY_LABEL), width=150, height=36, corner_radius=10,
+        kinds = [k for k in V2_KIND_LABELS if k != "folder" or not self.path]
+        menu = ctk.CTkOptionMenu(row, values=[V2_KIND_LABELS[k] for k in kinds], width=150, height=36, corner_radius=10,
                                  fg_color=BTN2, button_color=BTN2_HOVER, button_hover_color=BTN2_HOVER,
                                  text_color=TEXT, font=app.f.dlg, dropdown_font=app.f.dlg,
                                  command=lambda label, n=node: self._set_kind(n, V2_KIND_BY_LABEL[label]))
-        menu.set(V2_KIND_LABELS[kind])
+        menu.set(V2_KIND_LABELS["folder" if node.get("folder") else kind])
         menu.grid(row=0, column=0, padx=(10, 8), pady=10)
         var = tk.StringVar(value=node.get("text", ""))
         var.trace_add("write", lambda *a, n=node, v=var: n.__setitem__("text", v.get()))
         entry = ctk.CTkEntry(row, textvariable=var, height=36, corner_radius=10, fg_color=INPUT,
-                             border_color=PANEL_BORDER, text_color=TEXT, font=app.f.dlg, placeholder_text="Текст аппенду")
+                             border_color=PANEL_BORDER, text_color=TEXT, font=app.f.dlg,
+                             placeholder_text="Назва папки" if node.get("folder") else "Текст аппенду")
         entry.grid(row=0, column=1, sticky="ew", padx=4)
         row.grid_columnconfigure(1, weight=1)
         col = 2
-        if kind in ("group", "addon"):
+        if kind in ("group", "addon") and not node.get("folder"):
             key, label = ("join", "додавати текст") if kind == "group" else ("on", "увімк.")
             flag = tk.BooleanVar(value=bool(node.get(key, kind == "group")))
             ctk.CTkCheckBox(row, text=label, variable=flag, font=app.f.body, text_color=TEXT, checkbox_width=22,
@@ -1238,10 +1383,31 @@ class V2OptionsDialog(_Dialog):
             col += 1
         if kind == "group":
             n_ch = len(node.get("children", []))
-            ctk.CTkButton(row, text=f"Підгрупа ▸ ({n_ch})", width=130, height=36, corner_radius=10, fg_color=ACCENT,
+            ctk.CTkButton(row, text=(f"Папка ▸ ({n_ch})" if node.get("folder") else f"Підгрупа ▸ ({n_ch})"),
+                          width=120, height=36, corner_radius=10, fg_color=ACCENT,
                           hover_color=ACCENT_HOVER, font=app.f.dlg, command=lambda n=node: self.open_group(n)
                           ).grid(row=0, column=col, padx=6)
             col += 1
+        own = node.get("color")                         # колір і фігура (як у конструкта)
+        ctk.CTkButton(row, text=shape_for_color(own) if own else "●", width=34, height=34, corner_radius=9,
+                      text_color="#ffffff" if own else TEXT, fg_color=own or BTN2,
+                      hover_color=blend(own, "#000000", 0.2) if own else BTN2_HOVER, font=app.f.icon,
+                      command=lambda n=node: self.pick_color(n)).grid(row=0, column=col, padx=2)
+        col += 1
+        inside = any(p.get("shared") for p in self.path)
+        sh = ctk.CTkButton(row, text="⇄", width=34, height=34, corner_radius=9, text_color="#ffffff" if shared else TEXT,
+                           fg_color=ACCENT if shared else BTN2, hover_color=ACCENT_HOVER if shared else BTN2_HOVER,
+                           font=app.f.body)
+        sh.configure(command=lambda n=node, w=sh: _share_menu(self, n, inside, self.rebuild).tk_popup(
+            w.winfo_rootx(), w.winfo_rooty() + w.winfo_height()))
+        sh.grid(row=0, column=col, padx=2)
+        col += 1
+        more = ctk.CTkButton(row, text="⋯", width=34, height=34, corner_radius=9, fg_color=BTN2, hover_color=BTN2_HOVER,
+                             text_color=TEXT, font=app.f.body)
+        more.configure(command=lambda n=node, e=entry, w=more: self._more(n, e).tk_popup(
+            w.winfo_rootx(), w.winfo_rooty() + w.winfo_height()))
+        more.grid(row=0, column=col, padx=2)
+        col += 1
         for text, delta in (("▲", -1), ("▼", 1)):
             ctk.CTkButton(row, text=text, width=34, height=34, corner_radius=9, fg_color=BTN2, hover_color=BTN2_HOVER,
                           text_color=TEXT, font=app.f.body, command=lambda d=delta, n=node: self._move(n, d)
@@ -1250,11 +1416,74 @@ class V2OptionsDialog(_Dialog):
         ctk.CTkButton(row, text="✕", width=34, height=34, corner_radius=9, fg_color="transparent", hover_color=DANGER_SOFT,
                       text_color=DANGER, font=app.f.body, command=lambda n=node: self._delete(n)
                       ).grid(row=0, column=col, padx=(2, 10))
+        if node.get("label") or node.get("full"):
+            info = (("У виборі: «" + clip(node["label"], 60) + "»") if node.get("label") else "") + \
+                   ("   · повний текст (замінює побудоване до нього)" if node.get("full") else "")
+            ctk.CTkLabel(row, text=info.strip(" ·"), anchor="w", text_color=ink(tint(color, 0.16, 0.26), "muted"),
+                         font=app.f.small).grid(row=1, column=1, columnspan=col, sticky="w", padx=4, pady=(0, 6))
         return entry
 
+    def _more(self, node: dict, entry) -> tk.Menu:
+        """«⋯» аппенду: підпис у виборі, тег, повний текст."""
+        m = tk.Menu(self, tearoff=0, font=self.app.f.dlg)
+        m.add_command(label="Підпис у виборі…" + (f"  («{clip(node['label'], 24)}»)" if node.get("label") else ""),
+                      command=lambda: self._label(node))
+
+        def insert(ref, e=entry):
+            e.insert("insert", ref)
+            e.focus_set()
+        m.add_command(label="{ } Вставити тег…", command=lambda: _tag_menu(
+            self, self.app, insert, lambda: self._new_tag(insert)).tk_popup(self.winfo_pointerx(), self.winfo_pointery()))
+        if node.get("kind") != "addon" and not node.get("folder"):
+            m.add_command(label=("✓ " if node.get("full") else "") + "Повний текст — замінює побудоване до нього",
+                          command=lambda: self._toggle_full(node))
+        return m
+
+    def _new_tag(self, insert) -> None:
+        tag = TagDialog(self.app, None).run()
+        self._regrab()
+        if tag and tag.get("name"):
+            insert(tag_ref(tag["name"]))
+
+    def _label(self, node: dict) -> None:
+        res = TextDialog(self.app, "Підпис у виборі", "Як показувати у вікні вибору (порожньо — текст):",
+                         node.get("label", "")).run()
+        self._regrab()
+        if res is None:
+            return
+        if res.strip():
+            node["label"] = res.strip()
+        else:
+            node.pop("label", None)
+        self.rebuild()
+
+    def _toggle_full(self, node: dict) -> None:
+        if node.get("full"):
+            node.pop("full")
+        else:
+            node["full"] = True
+        self.rebuild()
+
+    def pick_color(self, node: dict) -> None:
+        res = ColorDialog(self.app, "Колір аппенду", node.get("color"), allow_reset=True,
+                          reset_label="Без кольору").run()
+        self._regrab()
+        if not res:
+            return
+        if res[0] == "set":
+            node["color"] = res[1]
+        else:
+            node.pop("color", None)
+        self.rebuild()
+
     def _set_kind(self, node: dict, kind: str) -> None:
-        node["kind"] = kind
-        if kind == "group":
+        if kind == "folder":
+            node.update(kind="group", folder=True, join=False)
+            node.pop("full", None)
+        else:
+            node.pop("folder", None)
+            node["kind"] = kind
+        if node["kind"] == "group":
             node.setdefault("join", True)
             node.setdefault("children", [])
         self.rebuild()
@@ -1273,197 +1502,8 @@ class V2OptionsDialog(_Dialog):
 
     def accept(self) -> None:
         self.result = clean_v2({"options": self.root_opts}) or {}
-        self.destroy()
-
-
-class V2Dialog(_Dialog):
-    """Вікно вибору аппендів копіпасти v.2. Зверху — живий перегляд результату, нижче — аппенди поточної групи.
-    ▶ підгрупа: клік додає її текст (якщо ввімкнено) і відкриває наступну групу; ● кінцевий: додає текст і копіює;
-    ◆ додатковий — галочка (додається в кінець). «Копіювати зараз» копіює поточний результат без подальшого вибору,
-    «Назад» повертає на рівень вище. Alt + клік по кінцевому / «Копіювати зараз» — ще й ховає вікно програми.
-    Результат: {"text": ..., "hide": bool} або None."""
-
-    def __init__(self, app: "App", main: str, v2: dict, uid: str | None = None, link_on: bool = False,
-                 on_edit=None, filler=None):
-        super().__init__(app, "Копіпаста з варіантами", 640, 700)
-        self.main = main
-        self.uid = uid
-        self.on_edit = on_edit
-        self.filler = filler                   # заповнення заглушок з історії (email, користувачі по черзі)
-        self.stack: list[tuple[list[dict], bool]] = [(v2["options"], False)]   # (аппенди рівня, чи додано крок при вході)
-        self.steps: list[str] = []
-        self.ticked: dict[str, bool] = {}                                    # id додаткового → стан галочки
-        self.addons: list[dict] = []                                         # додаткові з усіх відвіданих рівнів
-        card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
-        card.pack(fill="both", expand=True, padx=14, pady=14)
-        ctk.CTkLabel(card, text="РЕЗУЛЬТАТ", anchor="w", text_color=MUTED, font=app.f.caps).pack(
-            fill="x", padx=20, pady=(14, 2))
-        self.preview = ctk.CTkTextbox(card, height=110, wrap="word", corner_radius=12, border_width=1,
-                                      border_color=PANEL_BORDER, fg_color=INPUT, text_color=TEXT, font=app.f.dlg_bold)
-        self.preview.pack(fill="x", padx=18)
-        self.level = ctk.CTkLabel(card, text="", anchor="w", text_color=MUTED, font=app.f.body)
-        self.level.pack(fill="x", padx=20, pady=(10, 2))
-        self.list = ScrollFrame(card, fg_color="transparent", corner_radius=0,
-                                           scrollbar_button_color=SCROLL, scrollbar_button_hover_color=SCROLL_HOVER)
-        self.list.pack(fill="both", expand=True, padx=10, pady=2)
-        # нижче — галочка «in {LINK:USER:…:E}» (останній користувач з історії буфера) і редагування пунктів
-        extra = ctk.CTkFrame(card, fg_color="transparent")
-        extra.pack(fill="x", padx=18, pady=(6, 0))
-        self.link_var = tk.BooleanVar(value=bool(link_on and uid))
-        self.link_cb = ctk.CTkCheckBox(
-            extra, text=f"Append  in {clip(user_links(uid) if isinstance(uid, list) else user_link(uid), 70)}" if uid else "Append  in {LINK:USER:…:E} — у історії немає користувача",
-            variable=self.link_var, font=app.f.dlg, text_color=TEXT, checkbox_width=24, checkbox_height=24,
-            corner_radius=7, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-            state="normal" if uid else "disabled", command=self.refresh_preview)
-        self.link_cb.pack(side="left")
-        if on_edit is not None:
-            ctk.CTkButton(extra, text="✎ Пункти…", width=120, height=36, corner_radius=10, fg_color=BTN2,
-                          hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.edit_options
-                          ).pack(side="right")
-        bottom = ctk.CTkFrame(card, fg_color="transparent")
-        bottom.pack(fill="x", padx=18, pady=(10, 16))
-        self.back_btn = ctk.CTkButton(bottom, text="◀ Назад", width=104, height=42, corner_radius=12, fg_color=BTN2,
-                                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.back)
-        self.back_btn.pack(side="left")
-        self.now_btn = ctk.CTkButton(bottom, text="Копіювати зараз", width=170, height=42, corner_radius=12,
-                                     fg_color=ACCENT, hover_color=ACCENT_HOVER, font=app.f.dlg_bold)
-        self.now_btn.pack(side="left", padx=10)
-        for w in (self.now_btn._canvas, getattr(self.now_btn, "_text_label", None)):   # Alt+клік → ще й сховати вікно
-            if w is not None:
-                w.bind("<ButtonPress-1>", lambda e: setattr(self, "_ctrl", bool(e.state & ALT_MASK)), add="+")
-        self.now_btn.configure(command=lambda: self.finish(self.compose(), getattr(self, "_ctrl", False)))
-        ctk.CTkButton(bottom, text="Скасувати", width=104, height=42, corner_radius=12, fg_color=BTN2,
-                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel).pack(side="right")
-        self._ctrl = False
-        self.bind("<Escape>", lambda e: self.step_back())
-        self.bind("<Alt-KeyPress>", self._alt_key)
-        self.render_level()
-        self.after(120, self._focus_self)
-
-    def _focus_self(self) -> None:
-        try:
-            if self.winfo_exists():
-                self.focus_set()
-        except tk.TclError:
-            pass
-
-    def _alt_key(self, e):
-        k = self.app._nav_key(e)
-        if k == "a":
-            self.step_back()
-        elif k == "space":
-            self.alt_space()
-        else:
-            return None
-        return "break"
-
-    def alt_space(self) -> None:
-        """Alt+Space — «Копіювати зараз» і сховати програму."""
-        self.finish(self.compose(), True)
-
-    def step_back(self) -> None:
-        if len(self.stack) > 1:
-            self.back()
-        else:
-            self.cancel()
-
-    def compose(self) -> str:
-        extras = [a["text"] for a in self.addons if self.ticked.get(a["id"])]
-        out = v2_compose(self.main, self.steps, extras)
-        if self.filler is not None:
-            return self.filler(out, self.link_var.get())
-        return apply_user_link(out, self.uid) if self.link_var.get() else out
-
-    def edit_options(self) -> None:
-        """«✎ Пункти…»: додати / прибрати / змінити пункти просто з вікна вибору (зберігаються в записі)."""
-        new = self.on_edit()
-        try:
-            self.grab_set()
-        except tk.TclError:
-            pass
-        if not new or not new.get("options"):
-            if new is not None:                       # усі пункти прибрано — вибору більше немає
-                self.cancel()
-            return
-        self.stack = [(new["options"], False)]
-        self.steps, self.ticked, self.addons = [], {}, []
-        self.render_level()
-
-    def refresh_preview(self) -> None:
-        self.preview.configure(state="normal")
-        self.preview.delete("1.0", "end")
-        self.preview.insert("1.0", self.compose())
-        self.preview.configure(state="disabled")
-
-    def render_level(self) -> None:
-        for w in self.list.winfo_children():
-            w.destroy()
-        opts = self.stack[-1][0]
-        depth = len(self.stack) - 1
-        self.level.configure(text="Оберіть аппенд:" if not depth else f"Група {depth + 1} — оберіть аппенд:")
-        if depth:
-            self.back_btn.configure(state="normal")
-        else:
-            self.back_btn.configure(state="disabled")
-        for node in opts:
-            if node["kind"] == "addon":
-                if node["id"] not in self.ticked:
-                    self.ticked[node["id"]] = bool(node.get("on"))
-                    self.addons.append(node)
-            self._option(node)
-        self.refresh_preview()
-
-    def _option(self, node: dict) -> None:
-        kind = node["kind"]
-        color = V2_COLORS[kind]
-        base, hover = tint(color, 0.22, 0.34), tint(color, 0.38, 0.5)
-        fr = tk.Frame(self.list, bg=self.app.col(base), cursor="hand2")
-        fr.pack(fill="x", padx=6, pady=5)
-        if kind == "addon":
-            var = tk.BooleanVar(value=self.ticked.get(node["id"], False))
-            cb = ctk.CTkCheckBox(fr, text="", variable=var, width=30, checkbox_width=28, checkbox_height=28,
-                                 corner_radius=8, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER, bg_color=base,
-                                 command=lambda n=node, v=var: self._tick(n, v))
-            cb.pack(side="left", padx=(12, 4), pady=12)
-            lbl = tk.Label(fr, text=f"◆  {node['text']}", font=self.app.pf.phrase, anchor="w", justify="left",
-                           bg=self.app.col(base), fg=self.app.col(TEXT), wraplength=int(480 * self.app.scaling()), pady=12)
-            lbl.pack(side="left", fill="x", expand=True, padx=(4, 12))
-            lbl.bind("<Button-1>", lambda e, c=cb: c.toggle())
-        else:
-            mark = "▶" if kind == "group" else "●"
-            lbl = tk.Label(fr, text=f"{mark}  {node['text']}", font=self.app.pf.phrase, anchor="w", justify="left",
-                           bg=self.app.col(base), fg=self.app.col(TEXT), wraplength=int(540 * self.app.scaling()),
-                           padx=14, pady=14, cursor="hand2")
-            lbl.pack(fill="x")
-            lbl.bind("<Button-1>", lambda e, n=node: self.pick(n, bool(e.state & ALT_MASK)))
-        for w in (fr, lbl):
-            w.bind("<Enter>", lambda e, f=fr, l=lbl, h=hover: (f.configure(bg=self.app.col(h)), l.configure(bg=self.app.col(h))))
-            w.bind("<Leave>", lambda e, f=fr, l=lbl, b=base: (f.configure(bg=self.app.col(b)), l.configure(bg=self.app.col(b))))
-
-    def _tick(self, node: dict, var: tk.BooleanVar) -> None:
-        self.ticked[node["id"]] = var.get()
-        self.refresh_preview()
-
-    def pick(self, node: dict, ctrl: bool) -> None:
-        if node["kind"] == "group" and node.get("children"):
-            joined = bool(node.get("join", True))
-            if joined:
-                self.steps.append(node["text"])
-            self.stack.append((node["children"], joined))
-            self.render_level()
-            return
-        self.steps.append(node["text"])          # кінцевий (або підгрупа без вкладених): додає текст і копіює
-        self.finish(self.compose(), ctrl)
-
-    def back(self) -> None:
-        if len(self.stack) > 1:
-            _opts, joined = self.stack.pop()
-            if joined and self.steps:
-                self.steps.pop()
-            self.render_level()
-
-    def finish(self, text: str, hide: bool) -> None:
-        self.result = {"text": text, "hide": bool(hide)}
+        sids = _tree_sids(self.result.get("options"))
+        self.share_links = {k: v for k, v in self.share_links.items() if k in sids}
         self.destroy()
 
 
@@ -1590,16 +1630,217 @@ class TagDialog(_Dialog):
         self.destroy()
 
 
+# --------------------------------------------------------------------------- #
+#  Спільні (крос-копіпастні) варіанти: позначити в редакторі, обрати записи, бібліотека пресета
+# --------------------------------------------------------------------------- #
+def _tree_sids(items) -> set:
+    """id спільних варіантів у дереві (аппендів чи конструктора)."""
+    out = set()
+    for n in items or []:
+        if n.get("shared"):
+            out.add(n["shared"])
+        out |= _tree_sids(n.get("children"))
+    return out
+
+
+class SharedLinkDialog(_Dialog):
+    """З якими записами спільний варіант: галочки по записах, згруповані за папками (галочка папки — усі її
+    записи). Поточний запис завжди позначений. Результат: множина id записів або None (скасовано)."""
+
+    def __init__(self, app: "App", title: str, selected, current_id: str | None = None):
+        super().__init__(app, "Спільний варіант — записи", 640, 640)
+        self.current_id = current_id
+        self.vars: dict[str, tk.BooleanVar] = {}
+        card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
+        card.pack(fill="both", expand=True, padx=14, pady=14)
+        ctk.CTkLabel(card, text="«" + clip(title, 60) + "» — у цих записах (змінюєте в одному — змінюється в усіх):",
+                     anchor="w", justify="left", wraplength=560, text_color=TEXT, font=app.f.dlg_bold).pack(
+            fill="x", padx=20, pady=(14, 6))
+        self.list = ScrollFrame(card, fg_color="transparent", corner_radius=0,
+                                scrollbar_button_color=SCROLL, scrollbar_button_hover_color=SCROLL_HOVER)
+        self.list.pack(fill="both", expand=True, padx=10, pady=4)
+        sel = set(selected or ()) | ({current_id} if current_id else set())
+        for cat in app.preset.categories:
+            if not cat["snippets"]:
+                continue
+            fvar = tk.BooleanVar(value=all(s["id"] in sel for s in cat["snippets"]))
+            ctk.CTkCheckBox(self.list, text=cat["name"], variable=fvar, font=app.f.dlg_bold, text_color=TEXT,
+                            checkbox_width=22, checkbox_height=22, corner_radius=6, border_width=2, fg_color=ACCENT,
+                            hover_color=ACCENT_HOVER, command=lambda c=cat, v=fvar: self._folder(c, v.get())
+                            ).pack(anchor="w", padx=8, pady=(10, 2))
+            for sn in cat["snippets"]:
+                var = tk.BooleanVar(value=sn["id"] in sel)
+                self.vars[sn["id"]] = var
+                ctk.CTkCheckBox(self.list, text=clip(sn["text"].replace("\n", " "), 70), variable=var,
+                                font=app.f.body, text_color=TEXT, checkbox_width=20, checkbox_height=20,
+                                corner_radius=6, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+                                state="disabled" if sn["id"] == current_id else "normal").pack(anchor="w", padx=(36, 8),
+                                                                                              pady=1)
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(fill="x", padx=20, pady=14)
+        ctk.CTkButton(row, text="Зберегти", width=112, height=40, corner_radius=12, fg_color=ACCENT,
+                      hover_color=ACCENT_HOVER, command=self.ok, font=app.f.dlg_bold).pack(side="right")
+        ctk.CTkButton(row, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
+                      hover_color=BTN2_HOVER, text_color=TEXT, command=self.cancel, font=app.f.dlg).pack(side="right",
+                                                                                                        padx=10)
+
+    def _folder(self, cat: dict, on: bool) -> None:
+        for sn in cat["snippets"]:
+            if sn["id"] != self.current_id:
+                self.vars[sn["id"]].set(on)
+
+    def chosen(self) -> set:
+        return {k for k, v in self.vars.items() if v.get()} | ({self.current_id} if self.current_id else set())
+
+    def ok(self) -> None:
+        self.result = self.chosen()
+        self.destroy()
+
+
+def _share_menu(dlg, node: dict, inside_shared: bool, rebuild) -> tk.Menu:
+    """Меню кнопки «⇄» вузла в редакторі аппендів / конструктора. Обрані записи — у dlg.share_links (застосовуються
+    після «Готово»); позначка "shared" — у самому вузлі."""
+    app = dlg.app
+    m = tk.Menu(dlg, tearoff=0, font=app.f.dlg)
+    if inside_shared:
+        m.add_command(label="Входить до спільного варіанта вище — змінюйте його (зміни підуть в усі записи)",
+                      state="disabled")
+        return m
+
+    def pick():
+        sid = node.get("shared")
+        fresh = not sid
+        if fresh:
+            sid = node["shared"] = uuid.uuid4().hex
+        have = dlg.share_links.get(sid)
+        if have is None:
+            have = set(app.preset.shared_usage(sid))
+        res = SharedLinkDialog(app, variant_title(node), have, getattr(dlg, "record_id", None)).run()
+        try:
+            dlg.grab_set()
+        except tk.TclError:
+            pass
+        if res is None:
+            if fresh:
+                node.pop("shared", None)
+            return
+        dlg.share_links[sid] = res
+        rebuild()
+
+    def unlink():
+        sid = node.pop("shared", None)
+        dlg.share_links.pop(sid, None)
+        rebuild()
+    if node.get("shared"):
+        n = len(dlg.share_links.get(node["shared"]) or app.preset.shared_usage(node["shared"]) or [1])
+        m.add_command(label=f"Спільний варіант: у записах — {n}. Обрати записи…", command=pick)
+        m.add_command(label="Від'єднати тут (зробити звичайним; в інших записах лишається)", command=unlink)
+    else:
+        m.add_command(label="Зробити спільним (крос-копіпастним) і обрати записи…", command=pick)
+    return m
+
+
+def _library_menu(dlg, present: set, add) -> tk.Menu:
+    """Підменю «Спільний з бібліотеки»: варіанти пресета, яких ще немає в цьому дереві."""
+    m = tk.Menu(dlg, tearoff=0, font=dlg.app.f.dlg)
+    avail = [e for e in dlg.app.preset.shared_variants if e["id"] not in present]
+    for e in avail:
+        m.add_command(label="⇄  " + clip(variant_title(e["node"]), 60), command=lambda e=e: add(e))
+    if not avail:
+        m.add_command(label="Бібліотека порожня — позначте варіант кнопкою «⇄»" if not dlg.app.preset.shared_variants
+                      else "Усі спільні варіанти вже тут", state="disabled")
+    return m
+
+
+class SharedLibraryDialog(_Dialog):
+    """«⋯» → «Спільні варіанти» → «Бібліотека…»: усі спільні варіанти пресета — у скількох записах, «Записи…»
+    (додати / прибрати з записів), «Видалити» (з усіх записів і з бібліотеки)."""
+
+    def __init__(self, app: "App"):
+        super().__init__(app, "Спільні варіанти пресета", 700, 600)
+        card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
+        card.pack(fill="both", expand=True, padx=14, pady=14)
+        ctk.CTkLabel(card, text="Спільний варіант (аппенд чи конструкт разом із продовженнями) однаковий у всіх своїх "
+                                "записах: змініть чи доповніть його в будь-якому — зміниться всюди. Позначити варіант "
+                                "спільним — кнопка «⇄» у редакторі аппендів або конструктора.",
+                     anchor="w", justify="left", wraplength=620, text_color=MUTED, font=app.f.body).pack(
+            fill="x", padx=20, pady=(14, 6))
+        self.list = ScrollFrame(card, fg_color="transparent", corner_radius=0,
+                                scrollbar_button_color=SCROLL, scrollbar_button_hover_color=SCROLL_HOVER)
+        self.list.pack(fill="both", expand=True, padx=10, pady=4)
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(fill="x", padx=20, pady=14)
+        ctk.CTkButton(row, text="Готово", width=112, height=40, corner_radius=12, fg_color=ACCENT,
+                      hover_color=ACCENT_HOVER, command=self.ok, font=app.f.dlg_bold).pack(side="right")
+        self.changed = False
+        self.rebuild()
+
+    def rebuild(self) -> None:
+        for w in self.list.winfo_children():
+            w.destroy()
+        lib = self.app.preset.shared_variants
+        if not lib:
+            ctk.CTkLabel(self.list, text="Поки немає спільних варіантів.", text_color=MUTED,
+                         font=self.app.f.body).pack(pady=40)
+        for e in lib:
+            fr = ctk.CTkFrame(self.list, corner_radius=12, fg_color=tint(V2_COLORS["end"], 0.16, 0.26))
+            fr.pack(fill="x", padx=4, pady=4)
+            n = len(self.app.preset.shared_usage(e["id"]))
+            kids = len(e["node"].get("children") or [])
+            ctk.CTkLabel(fr, text=f"⇄  {clip(variant_title(e['node']), 60)}" + (f"   ▸ {kids}" if kids else ""),
+                         anchor="w", text_color=TEXT, font=self.app.f.dlg).pack(side="left", padx=12, pady=10,
+                                                                               fill="x", expand=True)
+            ctk.CTkButton(fr, text="✕", width=34, height=34, corner_radius=9, fg_color="transparent",
+                          hover_color=DANGER_SOFT, text_color=DANGER, font=self.app.f.body,
+                          command=lambda e=e: self.delete(e["id"])).pack(side="right", padx=(2, 10))
+            ctk.CTkButton(fr, text=f"Записи… ({n})", width=120, height=34, corner_radius=9, fg_color=BTN2,
+                          hover_color=BTN2_HOVER, text_color=TEXT, font=self.app.f.body,
+                          command=lambda e=e: self.links(e)).pack(side="right", padx=2)
+
+    def links(self, e: dict) -> None:
+        usage = self.app.preset.shared_usage(e["id"])
+        res = SharedLinkDialog(self.app, variant_title(e["node"]), usage).run()
+        try:
+            self.grab_set()
+        except tk.TclError:
+            pass
+        if res is None:
+            return
+        kind = "ctor"
+        for sid in usage:
+            found = self.app.preset.find_snippet(sid)
+            if found and found[1].get("v2") and not found[1].get("ctor"):
+                kind = "v2"
+                break
+        self.app.preset.link_shared(e["id"], res, kind)
+        self.changed = True
+        self.rebuild()
+
+    def delete(self, sid: str) -> None:
+        self.app.preset.delete_shared(sid)
+        self.changed = True
+        self.rebuild()
+
+    def ok(self) -> None:
+        self.result = self.changed
+        self.destroy()
+
+
 class CtorEditDialog(_Dialog):
     """Редактор конструктора: дерево продовжень. Кожен конструкт — ПОВНИЙ текст (новий одразу містить текст батька),
     у вікні вибору показується лише нова частина. «Продовження ▸» — конструкти наступного кроку для цього конструкту.
     «{ } Тег» вставляє тег ({{user}} — користувачі з буфера, або власний). Результат: {"options": [...]} ({} — без
     конструкторів) або None (скасовано)."""
 
-    def __init__(self, app: "App", root_text: str, ctor: dict | None, fill_plan: dict | None = None):
+    def __init__(self, app: "App", root_text: str, ctor: dict | None, fill_plan: dict | None = None,
+                 view: str | None = None, record_id: str | None = None):
         super().__init__(app, "Конструктор копіпасти", 1040, 760)
         self.fill_plan = clean_fill_plan(fill_plan)
         self.plan_changed = False
+        self.view = view if view in VARIANT_VIEWS else "tiles"     # вигляд вікна вибору (застосовує той, хто відкрив)
+        self.record_id = record_id
+        self.share_links: dict[str, set] = {}      # спільні варіанти: id → записи (застосовуються після «Готово»)
+        self.view_changed = False
         self.root_text = (root_text or "").strip()
         self.root_opts: list[dict] = copy.deepcopy((ctor or {}).get("options", []))
         self.path: list[dict] = []
@@ -1610,6 +1851,14 @@ class CtorEditDialog(_Dialog):
         self.back_btn = ctk.CTkButton(top, text="◀ Назад", width=96, height=34, corner_radius=10, fg_color=BTN2,
                                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.up)
         self.crumb = ctk.CTkLabel(top, text="", anchor="w", text_color=TEXT, font=app.f.dlg_bold)
+        # вигляд вибору (плитки / список як аппенди) і особливі конструкти (як в аппендах) — праворуч угорі
+        self.view_btn = ctk.CTkButton(top, text="", width=150, height=34, corner_radius=10, fg_color=BTN2,
+                                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.toggle_view)
+        self.view_btn.pack(side="right")
+        self.special_btn = ctk.CTkButton(top, text="＋ Особливий ▾", width=150, height=34, corner_radius=10,
+                                         fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg,
+                                         command=self.special)
+        self.special_btn.pack(side="right", padx=8)
         self.crumb.pack(side="left", fill="x", expand=True)
         self.parent_lbl = ctk.CTkLabel(card, text="", anchor="w", justify="left", text_color=MUTED, font=app.f.body,
                                        wraplength=960)
@@ -1643,10 +1892,42 @@ class CtorEditDialog(_Dialog):
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel).pack(side="right", padx=10)
         self.rebuild()
 
+    def stems(self) -> list[str]:
+        """Текст, від якого пишуться конструкти кожного рівня шляху: стовбур; у папці — порожньо (окремі шматки);
+        у прохідній групі — як у її батька (її назва не додається)."""
+        out = [self.root_text]
+        for n in self.path:
+            out.append("" if n.get("folder") else out[-1] if n.get("pass") else n["text"])
+        return out
+
     def parent_text(self) -> str:
-        if self.path and self.path[-1].get("folder"):
-            return ""                                # у папці — окремі шматки, без стовбура запису
-        return (self.path[-1]["text"] if self.path else self.root_text).strip()
+        return (self.stems()[-1] or "").strip()
+
+    def toggle_view(self) -> None:
+        self.view = "list" if self.view == "tiles" else "tiles"
+        self.view_changed = True
+        self.view_btn.configure(text="Вигляд: " + ("список" if self.view == "list" else "плитки"))
+
+    def special(self) -> None:
+        """«＋ Особливий ▾»: додатковий (галочка), прохідна група, папка, спільний варіант з бібліотеки."""
+        m = tk.Menu(self, tearoff=0, font=self.app.f.dlg)
+        m.add_command(label="◆ Додатковий — у виборі галочка, шматок дописується в кінець",
+                      command=lambda: self.add("addon"))
+        m.add_command(label="▶ Прохідна група — лише відкриває продовження (без свого тексту)",
+                      command=lambda: self.add("pass"))
+        if not self.path:
+            m.add_command(label="■ Папка — шлях з неї дописується, потім вибір знову", command=lambda: self.add("folder"))
+        m.add_separator()
+
+        def add_shared(e):
+            node = variant_node_to_ctor(e["node"], self.parent_text(), len(self.path))
+            node["shared"] = e["id"]
+            self.current().append(node)
+            self.rebuild()
+        m.add_cascade(label="⇄ Спільний варіант з бібліотеки", menu=_library_menu(self, _tree_sids(self.root_opts),
+                                                                                  add_shared))
+        w = self.special_btn
+        m.tk_popup(w.winfo_rootx(), w.winfo_rooty() + w.winfo_height())
 
     def in_folder(self) -> bool:
         return any(n.get("folder") for n in self.path)
@@ -1692,6 +1973,14 @@ class CtorEditDialog(_Dialog):
             return
         if kind == "folder" and not self.path:
             self.current().append({"id": uuid.uuid4().hex, "folder": True, "text": "Нова папка"})
+            self.rebuild(focus_last=True)
+            return
+        if kind == "addon":
+            self.current().append({"id": uuid.uuid4().hex, "addon": True, "text": ""})
+            self.rebuild(focus_last=True)
+            return
+        if kind == "pass":
+            self.current().append({"id": uuid.uuid4().hex, "pass": True, "text": "Нова група"})
             self.rebuild(focus_last=True)
             return
         base = self.parent_text()
@@ -1748,8 +2037,10 @@ class CtorEditDialog(_Dialog):
             self.back_btn.pack(side="left", padx=(0, 10), before=self.crumb)
         else:
             self.back_btn.pack_forget()
-        parents = [self.root_text] + ["" if n.get("folder") else n["text"] for n in self.path]
+        self.view_btn.configure(text="Вигляд: " + ("список" if self.view == "list" else "плитки"))
+        parents = self.stems()
         names = ["Стовбур"] + [("Папка «" + clip(n["text"], 18) + "»") if n.get("folder") else
+                               ("Група «" + clip(n["text"], 18) + "»") if n.get("pass") else
                                clip(ctor_display(parents[i], n), 22) for i, n in enumerate(self.path)]
         self.crumb.configure(text="  ›  ".join(names) + (f"   — крок {len(self.path) + 1}"))
         base = self.parent_text()
@@ -1781,9 +2072,11 @@ class CtorEditDialog(_Dialog):
     def _row(self, items: list[dict], node: dict, base: str, index: int = 0):
         app = self.app
         own = node.get("color")
-        fill, _hover, border = card_colors(own or CTOR_DEFAULT, which=4)
-        row = ctk.CTkFrame(self.list, corner_radius=14, fg_color=fill, border_width=border_width(bool(own)),
-                           border_color=border, width=self.TILE, height=self.TILE + 40)   # + поле «У виборі»
+        fill, _hover, border = card_colors(own or (V2_COLORS["addon"] if node.get("addon") else CTOR_DEFAULT), which=4)
+        shared = bool(node.get("shared"))
+        row = ctk.CTkFrame(self.list, corner_radius=14, fg_color=fill,
+                           border_width=max(2, border_width(bool(own))) if shared else border_width(bool(own)),
+                           border_color=ACCENT if shared else border, width=self.TILE, height=self.TILE + 40)
         muted = ink(fill, "muted")
         row.grid(row=index // self.COLS, column=index % self.COLS, padx=6, pady=6, sticky="nsew")
         row.grid_propagate(False)
@@ -1818,6 +2111,12 @@ class CtorEditDialog(_Dialog):
             if n.get("folder"):
                 h.configure(text=("Папка «" + clip(t, 60) + "» — у виборі плитка з цією назвою") if t else
                             "Папка без назви не збережеться", text_color=muted)
+            elif n.get("addon"):
+                h.configure(text=("◆ Додатковий: у виборі — галочка; «" + clip(t, 50) + "» дописується в кінець")
+                            if t else "◆ Додатковий: впишіть шматок, що дописується в кінець", text_color=muted)
+            elif n.get("pass"):
+                h.configure(text=("▶ Прохідна група «" + clip(t, 40) + "»: її назва не додається, продовження — від "
+                                  "попереднього тексту") if t else "Група без назви не збережеться", text_color=muted)
             elif not t:
                 h.configure(text="Порожній конструкт не збережеться", text_color=muted)
             elif own:
@@ -1843,13 +2142,31 @@ class CtorEditDialog(_Dialog):
             b.focus_set()
         n_ch = len(node.get("children", []))
         sh = shape_for_color(own) if own else "●"
-        ctk.CTkButton(row, text=sh, width=40, height=34, corner_radius=9, text_color="#ffffff" if own else TEXT,
+        btns = ctk.CTkFrame(row, fg_color="transparent")          # колір / фігура і «⇄ спільний»
+        btns.grid(row=3, column=0, sticky="w", padx=(10, 4), pady=(0, 6))
+        ctk.CTkButton(btns, text=sh, width=40, height=34, corner_radius=9, text_color="#ffffff" if own else TEXT,
                       fg_color=own or BTN2, hover_color=blend(own, "#000000", 0.2) if own else BTN2_HOVER,
-                      font=app.f.icon, command=lambda n=node: self.pick_color(n)
-                      ).grid(row=3, column=0, sticky="w", padx=(10, 4), pady=(0, 6))
-        ctk.CTkButton(row, text=(f"Відкрити папку ▸ ({n_ch})" if is_folder else f"Продовження ▸ ({n_ch})"), height=34, corner_radius=9, fg_color=ACCENT,
-                      hover_color=ACCENT_HOVER, font=app.f.body, command=lambda n=node: self.open_node(n)
-                      ).grid(row=3, column=1, columnspan=3, sticky="ew", padx=(0, 10), pady=(0, 6))
+                      font=app.f.icon, command=lambda n=node: self.pick_color(n)).pack(side="left")
+        inside = any(p.get("shared") for p in self.path)
+        shb = ctk.CTkButton(btns, text="⇄", width=34, height=34, corner_radius=9,
+                            text_color="#ffffff" if shared else TEXT, fg_color=ACCENT if shared else BTN2,
+                            hover_color=ACCENT_HOVER if shared else BTN2_HOVER, font=app.f.body)
+        shb.configure(command=lambda n=node, w=shb: _share_menu(self, n, inside, self.rebuild).tk_popup(
+            w.winfo_rootx(), w.winfo_rooty() + w.winfo_height()))
+        shb.pack(side="left", padx=(4, 0))
+        if node.get("addon"):                     # додатковий: галочка за замовчуванням замість продовжень
+            on = tk.BooleanVar(value=bool(node.get("on")))
+            ctk.CTkCheckBox(row, text="увімкнено за замовч.", variable=on, font=app.f.body, text_color=TEXT,
+                            checkbox_width=22, checkbox_height=22, corner_radius=6, border_width=2, fg_color=ACCENT,
+                            hover_color=ACCENT_HOVER,
+                            command=lambda n=node, v=on: n.__setitem__("on", True) if v.get() else n.pop("on", None)
+                            ).grid(row=3, column=1, columnspan=3, sticky="w", padx=(0, 10), pady=(0, 6))
+        else:
+            ctk.CTkButton(row, text=(f"Відкрити папку ▸ ({n_ch})" if is_folder else f"Відкрити групу ▸ ({n_ch})"
+                                     if node.get("pass") else f"Продовження ▸ ({n_ch})"), height=34, corner_radius=9,
+                          fg_color=ACCENT, hover_color=ACCENT_HOVER, font=app.f.body,
+                          command=lambda n=node: self.open_node(n)
+                          ).grid(row=3, column=1, columnspan=3, sticky="ew", padx=(0, 10), pady=(0, 6))
         tag_btn = ctk.CTkButton(row, text="{ } Тег", width=80, height=34, corner_radius=9, fg_color=BTN2,
                                 hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.body)
         tag_btn.configure(command=lambda i=insert, w=tag_btn: _tag_menu(
@@ -1893,22 +2210,35 @@ class CtorEditDialog(_Dialog):
 
     def accept(self) -> None:
         self.result = clean_ctor({"options": self.root_opts}) or {}
+        sids = _tree_sids(self.result.get("options"))
+        self.share_links = {k: v for k, v in self.share_links.items() if k in sids}
         self.destroy()
 
 
-class CtorDialog(_Dialog):
-    """Вибір конструкта: зверху — уже побудований текст, нижче — продовження поточного кроку (лише нова частина)
-    і завжди останнім «None» — скопіювати побудоване й сховати програму. Конструкт без продовжень одразу копіюється;
-    з продовженнями — відкриває наступний крок. Продовження — квадратні плитки свого кольору (з фігурою кольору).
-    Клавіші: стрілки або Alt+W/S/D — по плитках, Enter / Space — обрати, Alt+Space / Alt+Enter — обрати й сховати,
-    цифри 1–9, 0 — None, Alt+A / Backspace / Esc — крок назад (з першого кроку — закрити).
-    Результат: {"text": готовий текст} або None."""
+VIEW_LABELS = {"tiles": "Плитки", "list": "Список (як аппенди)"}
 
-    def __init__(self, app: "App", root_text: str, ctor: dict, finalize, on_edit=None):
-        super().__init__(app, "Конструктор", 800, 760)
+
+class CtorDialog(_Dialog):
+    """Вибір варіантів продовження — спільний рушій конструктора й аппендів. Зверху — уже побудований текст, нижче —
+    продовження поточного кроку (лише нова частина). Два вигляди (на вибір для кожного запису): «Плитки» — квадратні
+    плитки свого кольору й останньою «None» (скопіювати побудоване); «Список (як аппенди)» — рядки на всю ширину з
+    позначкою ● / ▶ / ◆. Конструкт без продовжень одразу копіюється; з продовженнями — відкриває наступний крок;
+    прохідна група — відкриває продовження, не додаючи свого тексту; ◆ додатковий — галочка (його шматок дописується
+    в кінець); папка — шлях з неї дописується, і вибір відкривається знову.
+    Клавіші: стрілки або Alt+W/S/D — по пунктах, Enter / Space — обрати, Alt+Space / Alt+Enter — обрати й сховати,
+    цифри 1–9, 0 — None («Копіювати зараз»), Alt+A / Backspace / Esc — крок назад (з першого кроку — закрити).
+    ПКМ по пункту — скопіювати й згорнути. Результат: {"text": готовий текст, "hide": bool} або None."""
+
+    def __init__(self, app: "App", root_text: str, ctor: dict, finalize, on_edit=None, display: str = "tiles",
+                 on_view=None, title: str = "Конструктор", edit_label: str = "✎ Конструкти…", link: dict | None = None):
+        super().__init__(app, title, 800, 760)
         self.finalize = finalize               # текст → (готовий текст з тегами/користувачами, попередження або "")
         self.on_edit = on_edit
+        self.on_view = on_view                 # вигляд змінено кнопкою у вікні → зберегти в записі
         self.root_text = root_text
+        self.display = display if display in VARIANT_VIEWS else "tiles"
+        if self.display == "list":
+            self.COLS = 1                      # список: ↑/↓ — по рядках
         # рівні вибору: (текст конструкту, його продовження, стовбур, назва папки або None). Побудоване — self.acc:
         # стовбур запису + шматки, дописані з папок конструктів (після кожного шляху з папки вибір відкривається знову)
         self.acc = root_text
@@ -1916,6 +2246,9 @@ class CtorDialog(_Dialog):
         self.stack: list[tuple] = [(root_text, ctor["options"], root_text, None)]
         self.hl = 0
         self.rows: list[tuple[tk.Frame, tk.Label, tuple, tuple]] = []
+        self.row_nodes: list[dict | None] = []
+        self.ticked: dict[str, bool] = {}      # id додаткового → стан галочки
+        self.addons: list[dict] = []           # додаткові з усіх відвіданих кроків (у порядку появи)
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
         card.pack(fill="both", expand=True, padx=14, pady=14)
         ctk.CTkLabel(card, text="ПОБУДОВАНО", anchor="w", text_color=MUTED, font=app.f.caps).pack(
@@ -1930,17 +2263,42 @@ class CtorDialog(_Dialog):
         self.list = ScrollFrame(card, fg_color="transparent", corner_radius=0,
                                            scrollbar_button_color=SCROLL, scrollbar_button_hover_color=SCROLL_HOVER)
         self.list.pack(fill="both", expand=True, padx=10, pady=2)
+        # галочка «Append in {LINK:USER:…:E}» (останній користувач з історії буфера) — як у вікні аппендів
+        self.link_var = tk.BooleanVar(value=bool(link and link.get("on")))
+        self.link_cb = None
+        if link is not None:
+            extra = ctk.CTkFrame(card, fg_color="transparent")
+            extra.pack(fill="x", padx=18, pady=(6, 0))
+            self.link_cb = ctk.CTkCheckBox(
+                extra, text=link.get("text", ""), variable=self.link_var, font=app.f.dlg, text_color=TEXT,
+                checkbox_width=24, checkbox_height=24, corner_radius=7, border_width=2, fg_color=ACCENT,
+                hover_color=ACCENT_HOVER, state="normal" if link.get("enabled", True) else "disabled",
+                command=self._refresh_preview)
+            self.link_cb.pack(side="left")
         bottom = ctk.CTkFrame(card, fg_color="transparent")
         bottom.pack(fill="x", padx=18, pady=(10, 16))
-        self.back_btn = ctk.CTkButton(bottom, text="◀ Назад", width=104, height=42, corner_radius=12, fg_color=BTN2,
+        self.back_btn = ctk.CTkButton(bottom, text="◀ Назад", width=96, height=42, corner_radius=12, fg_color=BTN2,
                                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.back)
         self.back_btn.pack(side="left")
+        # «Копіювати зараз» — те саме, що «None»: побудоване без подальшого вибору (Alt + клік — ще й сховати)
+        self.now_btn = ctk.CTkButton(bottom, text="Копіювати зараз", width=150, height=42, corner_radius=12,
+                                     fg_color=ACCENT, hover_color=ACCENT_HOVER, font=app.f.dlg_bold)
+        self.now_btn.pack(side="left", padx=(8, 0))
+        for w in (self.now_btn._canvas, getattr(self.now_btn, "_text_label", None)):
+            if w is not None:
+                w.bind("<ButtonPress-1>", lambda e: setattr(self, "_ctrl", bool(e.state & ALT_MASK)), add="+")
+        self._ctrl = False
+        self.now_btn.configure(command=lambda: self.finish(self.current_text(), getattr(self, "_ctrl", False)))
         if on_edit is not None:
-            ctk.CTkButton(bottom, text="✎ Конструкти…", width=150, height=42, corner_radius=12, fg_color=BTN2,
+            ctk.CTkButton(bottom, text=edit_label, width=130, height=42, corner_radius=12, fg_color=BTN2,
                           hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.edit
-                          ).pack(side="left", padx=10)
-        ctk.CTkButton(bottom, text="Скасувати", width=104, height=42, corner_radius=12, fg_color=BTN2,
+                          ).pack(side="left", padx=(8, 0))
+        ctk.CTkButton(bottom, text="Скасувати", width=96, height=42, corner_radius=12, fg_color=BTN2,
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel).pack(side="right")
+        # вигляд вибору (плитки / список як аппенди) — перемикається тут і запам'ятовується для запису
+        self.view_btn = ctk.CTkButton(bottom, text="", width=150, height=42, corner_radius=12, fg_color=BTN2,
+                                      hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.toggle_view)
+        self.view_btn.pack(side="right", padx=(0, 8))
         self.bind("<Escape>", lambda e: self.step_back())
         # у редагованому тексті угорі (після папки) клавіші друкують, а не ходять по плитках
         self.bind("<BackSpace>", lambda e: None if self._typing(e) else self.back())
@@ -2021,6 +2379,11 @@ class CtorDialog(_Dialog):
         self._sync_acc()
         return ctor_compose(self.acc, node.get("text", ""), self.stack[-1][2])
 
+    def _with_addons(self, text: str) -> str:
+        """Позначені ◆ додаткові — у кінець (як в аппендах)."""
+        extra = [a["text"] for a in self.addons if self.ticked.get(a["id"])]
+        return v2_compose(text, [], extra) if extra else text
+
     def _piece_done(self, text: str) -> None:
         """Шлях у папці пройдено: шматок дописано, вибір знову з першого кроку (там і та сама папка ще раз)."""
         self.acc = text
@@ -2029,12 +2392,26 @@ class CtorDialog(_Dialog):
         self.stack = [root]
         self.render_level()
 
+    def toggle_view(self) -> None:
+        """Плитки ⇄ список (як аппенди); вибір лишається на тому самому кроці."""
+        self._sync_acc()
+        self.display = "list" if self.display == "tiles" else "tiles"
+        if self.display == "list":
+            self.COLS = 1
+        else:
+            self.__dict__.pop("COLS", None)
+        self.render_level()
+        if self.on_view is not None:
+            self.on_view(self.display)
+
     def render_level(self) -> None:
         for w in self.list.winfo_children():
             w.destroy()
         self.rows = []
+        self.row_nodes = []
         depth = len(self.stack) - 1
         self.back_btn.configure(state="normal" if depth else "disabled")
+        self.view_btn.configure(text="Вигляд: " + ("список" if self.display == "list" else "плитки"))
         folder = self.stack[-1][3]
         if folder is not None:
             self.level.configure(text=f"Папка «{clip(folder, 40)}» — оберіть, що дописати (після цього вибір "
@@ -2045,26 +2422,45 @@ class CtorDialog(_Dialog):
         else:
             self.level.configure(text="Оберіть продовження:" if not depth else
                                  f"Крок {depth + 1} — оберіть продовження:")
-        base = self.current_text()
         stem_text = self.stack[-1][0]
-        for c in range(self.COLS):
-            self.list.grid_columnconfigure(c, weight=1, uniform="tile")
+        tiles = self.display == "tiles"
+        for c in range(3):
+            if tiles:
+                self.list.grid_columnconfigure(c, weight=1, uniform="tile")
+            else:
+                self.list.grid_columnconfigure(c, weight=1 if c == 0 else 0, uniform="")
         for i, node in enumerate(self.options()):              # лише текст продовження — без номерів і значків
+            if node.get("addon") and node["id"] not in self.ticked:
+                self.ticked[node["id"]] = bool(node.get("on"))
+                self.addons.append(node)
             more = bool(node.get("children"))
             color = node.get("color")
-            label = (node.get("label") or node.get("text", "")).strip() if node.get("folder") else \
-                ctor_display(stem_text, node)
-            self._option(i, label, color or (CTOR_DEFAULT if more or node.get("folder") else CTOR_LEAF))
-        self._option(len(self.options()), "None — залишити як є і скопіювати", None)
+            label = ctor_display(stem_text, node)
+            if tiles:
+                if node.get("addon"):
+                    label = ("✓ " if self.ticked.get(node["id"]) else "◆ ") + label
+                    color = color or V2_COLORS["addon"]
+                self._option(i, label, color or (CTOR_DEFAULT if more or node.get("folder") else CTOR_LEAF))
+            else:
+                kind = "addon" if node.get("addon") else "group" if more or node.get("folder") else "end"
+                self._option_row(i, node, label, color or V2_COLORS[kind], kind)
+            self.row_nodes.append(node)
+        if tiles:
+            self._option(len(self.options()), "None — залишити як є і скопіювати", None)
+            self.row_nodes.append(None)
         self.hl = 0
         self._paint()
+        self._refresh_preview()
+
+    def _refresh_preview(self) -> None:
+        base = self.current_text()
         self.preview.configure(state="normal")
         self.preview.delete("1.0", "end")
         if self.editable():                         # сирий текст (______ і теги заповняться під час копіювання)
             self.preview.insert("1.0", base)
             self.warn.configure(text="")
             return
-        text, warn = self.finalize(base)
+        text, warn = self.finalize(self._with_addons(base))
         self.preview.insert("1.0", text)
         self.preview.configure(state="disabled")
         self.warn.configure(text=warn or "")
@@ -2073,6 +2469,13 @@ class CtorDialog(_Dialog):
     TILE = 228
 
     RADIUS = 24           # заокруглені плитки
+
+    def _bind_row(self, i: int, widgets) -> None:
+        for w in widgets:
+            w.bind("<Button-1>", lambda e, n=i: self._activate(n, hide=bool(e.state & ALT_MASK)))
+            w.bind("<Button-3>", lambda e, n=i: self._right_copy(n))     # правий клік — скопіювати й згорнути
+            w.bind("<Enter>", lambda e, n=i: self._hover(n, True))
+            w.bind("<Leave>", lambda e, n=i: self._hover(n, False))
 
     def _option(self, i: int, label: str, color: str | None) -> None:
         # плитки вибору: своя насиченість (⚙ → «Кольори й рамки»), інакше — як записи, але щонайменше «середньо»
@@ -2088,26 +2491,61 @@ class CtorDialog(_Dialog):
                        fg=self.app.col(ink(base) if color else MUTED),
                        wraplength=int((self.TILE - 44) * sc), padx=4, pady=4, cursor="hand2")
         lbl.pack(fill="both", expand=True, padx=int(14 * sc), pady=int(14 * sc))   # жирний; по центру по висоті
-        for w in (fr, lbl):
-            w.bind("<Button-1>", lambda e, n=i: self._activate(n, hide=bool(e.state & ALT_MASK)))
-            w.bind("<Button-3>", lambda e, n=i: self._right_copy(n))     # правий клік — скопіювати й згорнути
-            w.bind("<Enter>", lambda e, n=i: self._hover(n, True))
-            w.bind("<Leave>", lambda e, n=i: self._hover(n, False))
+        self._bind_row(i, (fr, lbl))
         self.rows.append((fr, lbl, base, hover))
+
+    def _option_row(self, i: int, node: dict, label: str, color: str, kind: str) -> None:
+        """Рядок у вигляді «Список (як аппенди)»: світлий заокруглений рядок на всю ширину, ● / ▶ / ◆ і текст."""
+        base, hover = tint(color, 0.22, 0.34), tint(color, 0.38, 0.5)
+        sc = self.app.scaling()
+        fr = ctk.CTkFrame(self.list, corner_radius=14, fg_color=base, border_width=2, border_color=base,
+                          cursor="hand2")
+        fr.grid(row=i, column=0, columnspan=3, sticky="ew", padx=6, pady=4)
+        fr._cm_cb = None
+        if kind == "addon":
+            var = tk.BooleanVar(value=self.ticked.get(node["id"], False))
+            cb = ctk.CTkCheckBox(fr, text="", variable=var, width=30, checkbox_width=26, checkbox_height=26,
+                                 corner_radius=8, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+                                 bg_color=base, command=lambda n=node, v=var: self._tick(n, v.get()))
+            cb.pack(side="left", padx=(12, 0), pady=8)
+            fr._cm_cb, fr._cm_var = cb, var
+        mark = {"addon": "◆", "group": "▶"}.get(kind, "●")
+        lbl = tk.Label(fr, text=f"{mark}  {label}", font=self.app.pf.phrase, anchor="w", justify="left",
+                       bg=self.app.col(base), fg=self.app.col(ink(base)), wraplength=int(620 * sc),
+                       padx=10, pady=10, cursor="hand2")
+        lbl.pack(side="left", fill="x", expand=True, padx=(4, 10), pady=3)
+        self._bind_row(i, (fr, lbl))
+        self.rows.append((fr, lbl, base, hover))
+
+    def _fill_of(self, i: int, hovered: bool) -> tuple:
+        fr, lbl, base, hover = self.rows[i]
+        if hovered or (self.display == "list" and i == self.hl):
+            return hover                             # у списку підсвічений рядок — темніший (як на знімку)
+        return base
 
     def _hover(self, i: int, on: bool) -> None:
         if 0 <= i < len(self.rows):
             fr, lbl, base, hover = self.rows[i]
-            fill = hover if on else base
+            fill = self._fill_of(i, on)
             if getattr(fr, "_cm_fill", None) == fill:
                 return
             fr._cm_fill = fill
             fr._cm_edge = ACCENT if i == self.hl else fill
             fr.configure(fg_color=fill, border_color=fr._cm_edge)
             lbl.configure(bg=self.app.col(fill), fg=self.app.col(ink(fill) if fill not in (BTN2, BTN2_HOVER) else MUTED))
+            if getattr(fr, "_cm_cb", None) is not None:
+                fr._cm_cb.configure(bg_color=fill)
 
     def _paint(self) -> None:
         for n, (fr, lbl, base, hover) in enumerate(self.rows):
+            if self.display == "list":
+                fill = self._fill_of(n, False)
+                if getattr(fr, "_cm_fill", base) != fill:
+                    fr._cm_fill = fill
+                    fr.configure(fg_color=fill)
+                    lbl.configure(bg=self.app.col(fill), fg=self.app.col(ink(fill)))
+                    if getattr(fr, "_cm_cb", None) is not None:
+                        fr._cm_cb.configure(bg_color=fill)
             edge = ACCENT if n == self.hl else getattr(fr, "_cm_fill", base)
             if getattr(fr, "_cm_edge", None) != edge:
                 fr._cm_edge = edge
@@ -2131,6 +2569,18 @@ class CtorDialog(_Dialog):
             n = int(e.char)
             self._activate(len(self.options()) if n == 0 else n - 1)
 
+    def _tick(self, node: dict, on: bool) -> None:
+        """◆ додатковий: галочка (у плитках — ✓ / ◆ перед текстом)."""
+        self.ticked[node["id"]] = bool(on)
+        i = next((k for k, n in enumerate(self.row_nodes) if n is node), None)
+        if i is not None and i < len(self.rows):
+            fr, lbl = self.rows[i][0], self.rows[i][1]
+            if getattr(fr, "_cm_cb", None) is not None:
+                fr._cm_var.set(bool(on))
+            elif self.display == "tiles":
+                lbl.configure(text=("✓ " if on else "◆ ") + ctor_display(self.stack[-1][0], node))
+        self._refresh_preview()
+
     def _activate(self, i: int, enter_only: bool = False, hide: bool = False) -> None:
         """hide=True (Alt + клік / Alt+Enter) — після копіювання ще й згорнути програму."""
         opts = self.options()
@@ -2141,6 +2591,10 @@ class CtorDialog(_Dialog):
         if not 0 <= i < len(opts):
             return
         node = opts[i]
+        if node.get("addon"):                      # ◆ додатковий — лише галочка
+            if not enter_only:
+                self._tick(node, not self.ticked.get(node["id"]))
+            return
         if node.get("folder"):                     # папка: її продовження — шматки, що дописуються
             if node.get("children"):
                 self._sync_acc()
@@ -2150,7 +2604,8 @@ class CtorDialog(_Dialog):
         stem = self.stack[-1][2]
         if node.get("children"):
             self._sync_acc()
-            self.stack.append((node["text"], node["children"], stem, self.stack[-1][3]))
+            text = self.stack[-1][0] if node.get("pass") else node["text"]   # прохідна — без власного тексту
+            self.stack.append((text, node["children"], stem, self.stack[-1][3]))
             self.render_level()
         elif enter_only:
             return
@@ -2161,9 +2616,12 @@ class CtorDialog(_Dialog):
 
     def _right_copy(self, i: int) -> None:
         """Правий клік по плитці: скопіювати й згорнути програму. Плитка з продовженнями — текст ДО неї включно
-        (без вибору далі), «нічого» — те, що вже побудовано."""
+        (без вибору далі), «нічого» / папка / прохідна група — те, що вже побудовано; ◆ — з цим додатковим."""
         opts = self.options()
-        if i == len(opts) or (0 <= i < len(opts) and opts[i].get("folder")):
+        if 0 <= i < len(opts) and opts[i].get("addon"):
+            self.ticked[opts[i]["id"]] = True
+            self.finish(self.current_text(), True)
+        elif i == len(opts) or (0 <= i < len(opts) and (opts[i].get("folder") or opts[i].get("pass"))):
             self.finish(self.current_text(), True)
         elif 0 <= i < len(opts):
             self.finish(self._leaf(opts[i]), True)
@@ -2173,8 +2631,12 @@ class CtorDialog(_Dialog):
             self.stack.pop()
             self.render_level()
 
+    def _convert(self, new):
+        """Нові варіанти після «✎» (у V2Dialog — аппенди перетворюються на конструкти)."""
+        return new
+
     def edit(self) -> None:
-        new = self.on_edit()
+        new = self._convert(self.on_edit())
         try:
             self.grab_set()
         except tk.TclError:
@@ -2184,11 +2646,59 @@ class CtorDialog(_Dialog):
                 self.cancel()
             return
         self.stack = [(self.root_text, new["options"], self.root_text, None)]
+        self.ticked, self.addons = {}, []
         self.render_level()
 
     def finish(self, text: str, hide: bool = False) -> None:
-        self.result = {"text": self.finalize(text)[0], "hide": bool(hide)}
+        self.result = {"text": self.finalize(self._with_addons(text))[0], "hide": bool(hide)}
         self.destroy()
+
+
+class V2Dialog(CtorDialog):
+    """Вікно вибору аппендів копіпасти v.2 — той самий рушій, що й у конструктора: аппенди перетворюються на
+    конструкти без втрат (v2_to_ctor), тож тут є все, що вміє конструктор (клавіші, ПКМ — скопіювати й згорнути,
+    кольори, підписи, теги, папки, плитки), а конструктор — усе, що вміють аппенди (◆ додаткові з галочкою,
+    підгрупи без власного тексту, «Копіювати зараз», «Append in {LINK…}»). Типовий вигляд — список.
+    ▶ підгрупа: клік додає її текст (якщо ввімкнено) і відкриває наступну групу; ● кінцевий: додає текст і копіює;
+    ◆ додатковий — галочка (додається в кінець). Результат: {"text": ..., "hide": bool} або None."""
+
+    def __init__(self, app: "App", main: str, v2: dict, uid=None, link_on: bool = False, on_edit=None, filler=None,
+                 display: str = "list", on_view=None):
+        self.main = main
+        self.uid = uid
+        self.filler = filler                   # заповнення заглушок з історії (email, користувачі по черзі)
+        self.on_edit_v2 = on_edit
+        who = (user_links(uid) if isinstance(uid, list) else user_link(uid)) if uid else ""
+        link = {"text": f"Append  in {clip(who, 70)}" if uid else
+                "Append  in {LINK:USER:…:E} — у історії немає користувача",
+                "on": bool(link_on and uid), "enabled": bool(uid)}
+        super().__init__(app, main, v2_to_ctor(main, v2) or {"options": []}, self._finalize,
+                         on_edit=self._edit_v2 if on_edit is not None else None, display=display, on_view=on_view,
+                         title="Копіпаста з варіантами", edit_label="✎ Пункти…", link=link)
+
+    def _finalize(self, text: str) -> tuple[str, str]:
+        on = self.link_var.get()
+        if self.filler is not None:
+            return self.filler(text, on), ""
+        return (apply_user_link(text, self.uid) if on else text), ""
+
+    def _edit_v2(self):
+        return self.on_edit_v2()
+
+    def _convert(self, new):
+        if new is None:
+            return None
+        return v2_to_ctor(self.main, new) or {}
+
+    def refresh_preview(self) -> None:
+        self._refresh_preview()
+
+    def edit_options(self) -> None:
+        """«✎ Пункти…»: додати / прибрати / змінити пункти просто з вікна вибору (зберігаються в записі)."""
+        self.edit()
+
+    def compose(self) -> str:
+        return self.finalize(self._with_addons(self.current_text()))[0]
 
 
 SAT_QUICK = list(range(0, 101, 10))         # швидкі рівні насиченості, %
@@ -7657,7 +8167,9 @@ class App:
         res = V2Dialog(self, item["text"], item["v2"], uid=take(recent_numbers(self._history_texts()), cnt) or None,
                        link_on=card_user_link(item),
                        on_edit=lambda: self._edit_appends_inline(item["id"]),
-                       filler=lambda txt, on: self._fill_snippet(txt, on, warn=False, count=cnt, flags=item)).run()
+                       filler=lambda txt, on: self._fill_snippet(txt, on, warn=False, count=cnt, flags=item),
+                       display=default_view(item),
+                       on_view=lambda v: (self.preset.set_snippet_view(item["id"], v), item.__setitem__("view", v))).run()
         if not res or not res["text"].strip():
             return
         self.copy_to_clipboard(res["text"], self._styled_html(item, res["text"]))
@@ -7673,7 +8185,9 @@ class App:
             warn = ("У буфері немає номерів для: " + ", ".join(tag_ref(m) for m in missing)) if missing else ""
             return out, warn
         dlg = self._ctor_dlg = CtorDialog(self, item["text"], item["ctor"], finalize,
-                                          on_edit=lambda: self._edit_ctor_inline(item["id"]))
+                                          on_edit=lambda: self._edit_ctor_inline(item["id"]),
+                                          display=default_view(item),
+                                          on_view=lambda v: (self.preset.set_snippet_view(item["id"], v), item.__setitem__("view", v)))
         try:
             res = dlg.run()
         finally:
@@ -7696,13 +8210,15 @@ class App:
         found = self.preset.find_snippet(item_id)
         if not found:
             return None
-        dlg = CtorEditDialog(self, found[1]["text"], found[1].get("ctor"), fill_plan=found[1].get("fill_plan"))
+        dlg = CtorEditDialog(self, found[1]["text"], found[1].get("ctor"), fill_plan=found[1].get("fill_plan"),
+                             view=default_view(found[1]), record_id=item_id)
         res = dlg.run()
         if dlg.plan_changed:
             self.preset.set_snippet_plan(item_id, dlg.fill_plan)
         if res is None:
             return None
         self.preset.update_snippet(item_id, found[1]["text"], found[0]["id"], ctor=res or None)
+        self._after_variants_edit(item_id, dlg, "ctor")
         self.render()
         return res
 
@@ -7712,7 +8228,8 @@ class App:
         if not found:
             return
         cat, snip = found
-        dlg = CtorEditDialog(self, snip["text"], snip.get("ctor"), fill_plan=snip.get("fill_plan"))
+        dlg = CtorEditDialog(self, snip["text"], snip.get("ctor"), fill_plan=snip.get("fill_plan"),
+                             view=default_view(dict(snip, v2=None)), record_id=item_id)
         res = dlg.run()
         if dlg.plan_changed and self.preset.set_snippet_plan(item_id, dlg.fill_plan):
             self.render()
@@ -7720,6 +8237,7 @@ class App:
             return
         v2 = None if res else "keep"
         if self.preset.update_snippet(item_id, snip["text"], cat["id"], v2=v2, ctor=res or None):
+            self._after_variants_edit(item_id, dlg, "ctor")
             self.render()
             self.set_status("✓ Конструктор збережено — клік по запису відкриє вибір продовжень" if res
                             else "Конструктів немає — запис знову звичайний")
@@ -7731,14 +8249,18 @@ class App:
             return False
 
     def on_copy_ctor_variants(self, item_id: str) -> None:
-        """«⋯» → «Копіювати варіанти конструкта»: усе дерево варіантів → буфер (вставляється в інший конструктор)."""
+        """«⋯» → «Копіювати варіанти конструкта / аппендів»: усе дерево варіантів → буфер (вставляється в інший
+        конструктор або в аппенди — формат спільний)."""
         found = self.preset.find_snippet(item_id)
-        data = ctor_to_clip(found[1].get("ctor"), found[1]["text"]) if found else ""
+        if not found:
+            return
+        ctor = found[1].get("ctor") or v2_to_ctor(found[1]["text"], found[1].get("v2"))
+        data = ctor_to_clip(ctor, found[1]["text"])
         if not data:
             return
         self.copy_to_clipboard(data)
-        self.set_status(f"✓ Скопійовано варіантів конструкта: {ctor_count(found[1].get('ctor'))}. «⋯» іншого запису → "
-                        "«Вставити варіанти конструкта» (або кнопка «⎘ Вставити варіанти» у конструкторі)", 6000)
+        self.set_status(f"✓ Скопійовано варіантів: {ctor_count(ctor)}. «⋯» іншого запису → "
+                        "«Вставити варіанти…» (або кнопка «⎘ Вставити варіанти» у редакторі)", 6000)
 
     def on_paste_ctor_variants(self, item_id: str) -> None:
         """«⋯» → «Вставити варіанти конструкта»: варіанти з буфера дописуються до конструктора запису (запис без
@@ -7754,10 +8276,86 @@ class App:
         if not got:
             self.set_status("У буфері немає скопійованих варіантів конструкта", 4000)
             return
-        v2 = None if snip.get("v2") else "keep"          # конструктор і аппенди v.2 — взаємовиключні
-        if self.preset.update_snippet(item_id, snip["text"], cat["id"], v2=v2, ctor=ctor_merge(snip.get("ctor"), got)):
+        if snip.get("v2") and not snip.get("ctor"):      # аппенди: вставлені варіанти стають аппендами (без втрат)
+            add = (ctor_to_v2(snip["text"], got) or {}).get("options", [])
+            ok = self.preset.update_snippet(item_id, snip["text"], cat["id"],
+                                            v2={"options": snip["v2"]["options"] + add})
+        else:
+            ok = self.preset.update_snippet(item_id, snip["text"], cat["id"], ctor=ctor_merge(snip.get("ctor"), got))
+        if ok:
             self.render()
-            self.set_status(f"✓ Вставлено варіантів конструкта: {ctor_count(got)}", 4000)
+            self.set_status(f"✓ Вставлено варіантів: {ctor_count(got)}", 4000)
+
+    # -- єдина модель варіантів: вигляд вибору, аппенди ⇄ конструктор, спільні варіанти --------------------
+    def _after_variants_edit(self, item_id: str, dlg, kind: str) -> None:
+        """Після редактора варіантів: змінений вигляд вибору і записи для спільних варіантів."""
+        if getattr(dlg, "view_changed", False):
+            self.preset.set_snippet_view(item_id, dlg.view)
+        self._apply_share_links(item_id, getattr(dlg, "share_links", None), kind)
+
+    def _apply_share_links(self, item_id: str, links, kind: str = "ctor") -> None:
+        for sid, ids in (links or {}).items():
+            if self.preset.shared(sid):
+                self.preset.link_shared(sid, set(ids) | {item_id}, kind)
+
+    def on_variants_view(self, item_id: str, view: str) -> None:
+        """«⋯» → «Вигляд вибору» → «Плитки» / «Список (як аппенди)»."""
+        if self.preset.set_snippet_view(item_id, view):
+            self.render()
+            self.set_status("Вибір варіантів цього запису — " + ("список (як аппенди)" if view == "list" else "плитки"))
+
+    def on_convert_variants(self, item_id: str, to: str) -> None:
+        """«⋯» → «Перетворити на конструктор / на аппенди»: ті самі варіанти в іншій системі (без втрат)."""
+        if self.preset.convert_snippet_variants(item_id, to):
+            self.render()
+            self.set_status("✓ Аппенди перетворено на конструктор" if to == "ctor" else
+                            "✓ Конструктор перетворено на аппенди")
+
+    def on_add_shared(self, item_id: str, sid: str) -> None:
+        """«⋯» → «Спільні варіанти» → додати варіант з бібліотеки в цей запис (далі змінюється разом з усіма)."""
+        found = self.preset.find_snippet(item_id)
+        if not found:
+            return
+        kind = "v2" if found[1].get("v2") and not found[1].get("ctor") else "ctor"
+        if self.preset.link_shared(sid, set(self.preset.shared_usage(sid)) | {item_id}, kind):
+            self.render()
+            self.set_status("✓ Спільний варіант додано — змінюйте його в будь-якому записі, зміниться всюди")
+
+    def on_shared_library(self) -> None:
+        if SharedLibraryDialog(self).run():
+            self.render()
+
+    def _variants_menu(self, m, item_id: str) -> None:
+        """Пункти «⋯» запису для єдиної моделі варіантів (лише якщо є що показати)."""
+        snip = (self.preset.find_snippet(item_id) or (None, {}))[1]
+        has = bool(snip.get("v2") or snip.get("ctor"))
+        if has:
+            cur = default_view(snip)
+            vm = self._new_menu()
+            for v in VARIANT_VIEWS:
+                vm.add_command(VIEW_LABELS[v], lambda v=v: self.on_variants_view(item_id, v), checked=cur == v)
+            m.add_cascade("Вигляд вибору", vm, icon="▦")
+            if snip.get("v2"):
+                m.add_command("Перетворити на конструктор", lambda: self.on_convert_variants(item_id, "ctor"), icon="⇅")
+                if not snip.get("ctor"):
+                    m.add_command("Копіювати варіанти аппендів", lambda: self.on_copy_ctor_variants(item_id), icon="⧉")
+            elif snip.get("ctor"):
+                m.add_command("Перетворити на аппенди", lambda: self.on_convert_variants(item_id, "v2"), icon="⇅")
+        if has or self.preset.shared_variants:
+            sm = self._new_menu()
+            present = self.preset_sids(snip)
+            for e in self.preset.shared_variants:
+                if e["id"] not in present:
+                    sm.add_command("＋ " + clip(variant_title(e["node"]), 50),
+                                   lambda e=e: self.on_add_shared(item_id, e["id"]), icon="⇄")
+            if sm.items:
+                sm.add_separator()
+            sm.add_command("Бібліотека спільних варіантів…", self.on_shared_library, icon="⇄")
+            m.add_cascade("Спільні варіанти", sm, icon="⇄")
+
+    @staticmethod
+    def preset_sids(snip: dict) -> set:
+        return _tree_sids((snip.get("v2") or {}).get("options")) | _tree_sids((snip.get("ctor") or {}).get("options"))
 
     def on_remove_ctor(self, item_id: str) -> None:
         found = self.preset.find_snippet(item_id)
@@ -7942,10 +8540,13 @@ class App:
         found = self.preset.find_snippet(item_id)
         if not found:
             return None
-        res = V2OptionsDialog(self, found[1].get("v2")).run()
+        dlg = V2OptionsDialog(self, found[1].get("v2"), main=found[1]["text"], view=default_view(found[1]),
+                              record_id=item_id)
+        res = dlg.run()
         if res is None:
             return None
         self.preset.update_snippet(item_id, found[1]["text"], found[0]["id"], res or None)
+        self._after_variants_edit(item_id, dlg, "v2")
         self.render()
         return res
 
@@ -8058,6 +8659,7 @@ class App:
         if snip and getattr(dlg, "plan_changed", False):
             self.preset.set_snippet_plan(snip["id"], dlg.fill_plan)
         if snip:
+            self._after_snippet_dialog(snip["id"], dlg, None)
             self.view, self._last_cat, self.sel_id = cat_id, cat_id, snip["id"]
             if self._query():
                 self.set_search("")
@@ -8067,18 +8669,29 @@ class App:
                 self._set_page("records")
             self.set_status("✓ Додано")
 
+    def _after_snippet_dialog(self, item_id: str, dlg, old_view) -> None:
+        """Діалог запису: вигляд вибору (якщо змінено) і спільні варіанти з вкладених редакторів."""
+        view = getattr(dlg, "view", None)
+        if view and view != old_view:
+            self.preset.set_snippet_view(item_id, view)
+        snip = (self.preset.find_snippet(item_id) or (None, {}))[1]
+        self._apply_share_links(item_id, getattr(dlg, "share_links", None),
+                                "v2" if snip.get("v2") and not snip.get("ctor") else "ctor")
+
     def on_edit(self, item_id: str) -> None:
         found = self.preset.find_snippet(item_id)
         if not found:
             return
         dlg = SnippetDialog(self, "Редагування", found[1]["text"], found[0]["id"], found[1].get("v2"),
-                            found[1].get("ctor"), found[1].get("style"), fill_plan=found[1].get("fill_plan"))
+                            found[1].get("ctor"), found[1].get("style"), fill_plan=found[1].get("fill_plan"),
+                            view=found[1].get("view"), record_id=item_id)
         result = dlg.run()
         if result and getattr(dlg, "plan_changed", False):
             self.preset.set_snippet_plan(item_id, dlg.fill_plan)
         if result and self.preset.update_snippet(item_id, result[0], result[1], result[2] if len(result) > 2 else "keep",
                                                  result[3] if len(result) > 3 else "keep",
                                                  result[4] if len(result) > 4 else "keep"):
+            self._after_snippet_dialog(item_id, dlg, found[1].get("view"))
             self.render()
             self.set_status("✓ Запис оновлено")
 
@@ -8088,10 +8701,13 @@ class App:
         if not found:
             return
         cat, snip = found
-        res = V2OptionsDialog(self, snip.get("v2")).run()
+        dlg = V2OptionsDialog(self, snip.get("v2"), main=snip["text"], view=default_view(dict(snip, ctor=None, v2=1)),
+                              record_id=item_id)
+        res = dlg.run()
         if res is None:                                  # «Скасувати»
             return
         if self.preset.update_snippet(item_id, snip["text"], cat["id"], res or None):
+            self._after_variants_edit(item_id, dlg, "v2")
             self.render()
             self.set_status("✓ Аппенди збережено — клік по запису відкриє вибір" if res
                             else "Аппендів немає — запис знову звичайний")
@@ -8300,6 +8916,7 @@ class App:
                 m.add_command("Вставити варіанти конструкта", lambda: self.on_paste_ctor_variants(item_id), icon="⎘")
             if has_ctor:
                 m.add_command("Прибрати конструктор", lambda: self.on_remove_ctor(item_id), icon="○")
+            self._variants_menu(m, item_id)
             item = next((i for i in self.shown if i["id"] == item_id), {})
             snip = (self.preset.find_snippet(item_id) or (None, {}))[1]
             on = card_user_link(item)
