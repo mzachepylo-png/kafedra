@@ -128,7 +128,7 @@ def main():
     film("format", lambda: app.select_format(preset.formats[0]["id"] if hasattr(preset, "formats")
                                              else preset.formats[0]["id"]))
     film("open_third", lambda: app.select_category(cats[6]["id"]))
-    film("tiles", app.toggle_rec_view)
+    film("tiles", lambda: app.toggle_rec_view() if hasattr(app, "toggle_rec_view") else app.set_rec_view("tiles"))
     ct = {"options": [{"id": str(i), "text": f"S variant {i}", "children": [
         {"id": f"{i}{k}", "text": f"S variant {i} step {k}"} for k in range(5)]} for i in range(6)]}
     dlg = []
