@@ -494,6 +494,14 @@ for w_, k_ in (("frame", 1), ("btn", 2)):
     assert clipboard() == want_ and p_["btn"].cget("text") == "✓", (w_, clipboard(), want_)
     ov._frozen = None
     pump()
+b_ = ov.panes[0]["text"]
+want_ = ov.panes[0]["value"][:6]
+end_ = b_.bbox("1.6")
+b_.event_generate("<ButtonPress-1>", x=b_.bbox("1.0")[0] + 1, y=end_[1] + 5)      # рухів миші не було зовсім — лише відпускання
+b_.event_generate("<ButtonRelease-1>", x=end_[0] + 1, y=end_[1] + 5)
+assert clipboard() == want_, (clipboard(), want_)
+ov._frozen = None
+pump()
 ov._set("overlay_frame", "#ffffff")
 pump()
 assert ov.outer.cget("bg") == "#ffffff" and ov.panes[0]["frame"].cget("highlightbackground") != "#ffffff"

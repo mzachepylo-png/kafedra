@@ -1300,7 +1300,7 @@ class ClipOverlay:
             box.tag_configure("pick", background=ACCENT, foreground="#ffffff")
             box.bind("<ButtonPress-1>", lambda e, b=box: self._pick_press(b, e))
             box.bind("<B1-Motion>", lambda e, b=box: self._pick_motion(b, e))
-            box.bind("<ButtonRelease-1>", lambda e, b=box, k=k: self._pick_release(b, k))
+            box.bind("<ButtonRelease-1>", lambda e, b=box, k=k: self._pick_release(b, k, e))
             box.bind("<MouseWheel>", lambda e, b=box: b.yview_scroll(-1 if e.delta > 0 else 1, "units"))
             line, press = self.font.metrics("linespace") + 8, btn.winfo_reqheight() + 8
             self._pane_min = line + press if horiz else max(line, press)
@@ -1435,9 +1435,10 @@ class ClipOverlay:
         box.tag_remove("pick", "1.0", "end")
         box.tag_add("pick", a, b)
 
-    def _pick_release(self, box, k: int) -> None:
+    def _pick_release(self, box, k: int, e) -> None:
         if getattr(self, "_pick", None) is None:
             return
+        self._pick_motion(box, e)                  # останній рух міг не дійти — у копії бракувало б літери
         self._pick = None
         got = box.tag_ranges("pick")
         part = box.get(got[0], got[1]) if got else ""
