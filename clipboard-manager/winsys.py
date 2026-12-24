@@ -302,7 +302,7 @@ class Curtain:
             H, I = wt.HANDLE, ctypes.c_int
             for fn, res, args in (
                     (u.CreateWindowExW, H, [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, I, I, I, I, H, H, H, H]),
-                    (u.GetDC, H, [H]), (u.ReleaseDC, I, [H, H]), (u.ShowWindow, wt.BOOL, [H, I]),
+                    (u.GetDC, H, [H]), (u.GetDCEx, H, [H, H, wt.DWORD]), (u.ReleaseDC, I, [H, H]), (u.ShowWindow, wt.BOOL, [H, I]),
                     (u.SetWindowPos, wt.BOOL, [H, H, I, I, I, I, wt.UINT]),
                     (u.UpdateLayeredWindow, wt.BOOL, [H, H, ctypes.POINTER(wt.POINT), ctypes.POINTER(wt.SIZE), H,
                                                       ctypes.POINTER(wt.POINT), wt.DWORD, ctypes.c_void_p, wt.DWORD]),
@@ -313,7 +313,8 @@ class Curtain:
             self._api = (ctypes, wt, u, g, d)
         return self._api
 
-    def up(self, x: int, y: int, width: int, height: int) -> bool:
+    def up(self, x: int, y: int, width: int, height: int, source: int = 0) -> bool:
+        """source — вікно, вміст якого займає цю ділянку: картинку беремо прямо з нього (в рази швидше за екран)."""
         if os.name != "nt" or width < 2 or height < 2:
             return False
         try:
@@ -323,12 +324,14 @@ class Curtain:
                                               None, None, None, None) or 0
                 if not self.hwnd:
                     return False
-            d.DwmFlush()                      # меню, яке щойно закрилось, не повинне потрапити на знімок
             screen = u.GetDC(None)
+            src = u.GetDCEx(source, None, 0x2) if source else None            # DCX_CACHE: разом з дочірніми вікнами
             mem = g.CreateCompatibleDC(screen)
             bmp = g.CreateCompatibleBitmap(screen, width, height)
             old = g.SelectObject(mem, bmp)
-            ok = bool(g.BitBlt(mem, 0, 0, width, height, screen, x, y, 0x40CC0020))       # SRCCOPY | CAPTUREBLT
+            ok = bool(g.BitBlt(mem, 0, 0, width, height, src or screen, 0 if src else x, 0 if src else y, 0x00CC0020))
+            if src:
+                u.ReleaseDC(source, src)
             pos, size, zero = wt.POINT(x, y), wt.SIZE(width, height), wt.POINT(0, 0)
             ok = ok and bool(u.UpdateLayeredWindow(self.hwnd, screen, ctypes.byref(pos), ctypes.byref(size), mem,
                                                    ctypes.byref(zero), 0, None, 4))                      # ULW_OPAQUE
@@ -338,7 +341,6 @@ class Curtain:
             u.ReleaseDC(None, screen)
             if ok:
                 u.SetWindowPos(self.hwnd, wt.HANDLE(-1), 0, 0, 0, 0, 0x0053)     # нагорі, без фокуса, показати
-                d.DwmFlush()
             return ok
         except Exception:
             self.down()
@@ -348,9 +350,8 @@ class Curtain:
         if not self.hwnd:
             return
         try:
-            _ctypes, _wt, u, g, d = self._load()
-            g.GdiFlush()
-            d.DwmFlush()                      # намальоване під завісою — вже в кадрі
+            _ctypes, _wt, u, g, _d = self._load()
+            g.GdiFlush()                      # намальоване під завісою — вже у вікні: наступний кадр покаже все разом
             u.ShowWindow(self.hwnd, 0)
         except Exception:
             pass

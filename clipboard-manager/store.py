@@ -1459,7 +1459,7 @@ DEFAULT_SETTINGS = {
     "sat_ctor": -1,
     "right_click_copy": True,   # правий клік по запису — скопіювати й згорнути (як Alt+Space); меню — «⋯» / Shift+ПКМ
     "clip_box_on": True,        # головний екран: віконце «Буфер обміну» (3 останні значення)
-    "clip_box_color": "#0f6cbd",
+    "clip_box_tint": "",        # колір «Буфера обміну» й вікна поверх ("" — білий фон)
     "clip_box_sat": -1,         # насиченість віконця, 0…100 % (-1 — як у папок)
     "autostart": False,         # запускати разом з Windows (у фоні)
     "hotkeys": [],              # додаткові способи виклику (до 2, окрім «hotkey»): «ctrl+alt+c», «mouse4», «ctrl+mouse5»…
@@ -1468,6 +1468,8 @@ DEFAULT_SETTINGS = {
     "overlay_geom": "",         # розмір і місце вікна (WxH+X+Y)
     "overlay_order": [],        # порядок елементів (номери 0…2: 0 — найновіше значення)
     "overlay_sizes": [],        # частки висоти / ширини елементів
+    "overlay_tint": "",         # колір цього вікна ("" — білий фон) і його насиченість (-1 — загальна)
+    "overlay_sat": -1,
     "overlay_horizontal": False,  # елементи в ряд (інакше — стовпчиком)
 }
 MAX_SAVED_COLORS = 24

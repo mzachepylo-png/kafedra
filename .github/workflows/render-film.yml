@@ -27,6 +27,9 @@ jobs:
           $src = "clipboard-manager"
           if ("${{ matrix.version }}" -eq "v38") { git worktree add ../v38 67a13ad; $src = "../v38/clipboard-manager" }
           python clipboard-manager/tools/film.py $src ${{ matrix.version }} film
+      - name: Overlay with a real mouse
+        if: always() && matrix.version == 'now'
+        run: python -u clipboard-manager/tools/overlay_mouse.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

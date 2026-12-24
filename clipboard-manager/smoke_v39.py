@@ -192,7 +192,9 @@ third = app._clip_rows[2]
 app.clip_right_click(ev(), third["id"])
 assert clipboard() == third["label"].cget("text") and hidden, "ПКМ — одразу скопіювати"
 app._hide_or_iconify = real_hide
-settings["clip_box_color"], settings["clip_box_sat"] = "#c239b3", 90
+assert app.clip_box.cget("bg") == app.col(cm.CARD), "типово — білий фон"
+assert app._clip_rows[0]["label"].cget("font") == str(app.pf.bold)
+settings["clip_box_tint"], settings["clip_box_sat"] = "#c239b3", 90
 app._paint_clip_box()
 assert app.clip_box.cget("bg") == app.col(cm.card_colors("#c239b3", sat=90, which=1)[0])
 app.set_clip_box(False)
@@ -389,6 +391,17 @@ assert abs(now[0] / sum(now) - sizes[0]) < 0.05, (now, sizes, ov.body.winfo_heig
 app.set_overlay_horizontal(True)
 pump()
 assert ov.panes[0]["frame"].winfo_rooty() == ov.panes[1]["frame"].winfo_rooty()
+assert ov.panes[0]["text"].cget("bg") == app.col(cm.CARD), "типово — білий фон"
+ov.toggle_tools()
+pump()
+ov._set("overlay_tint", cm.PALETTE[2])
+pump()
+assert ov.panes[0]["text"].cget("bg") != app.col(cm.CARD) and ov.tools is not None
+shot("cm39_overlay_tools")
+ov.copy(1)
+assert clipboard() == app.recent[0]["text"]
+ov.copy(0, "шматок")
+assert clipboard() == "шматок"
 app.set_overlay(False)
 assert app.overlay is None
 del app._app_active
