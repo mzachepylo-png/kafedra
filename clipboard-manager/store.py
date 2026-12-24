@@ -20,6 +20,8 @@ import random
 
 from formats import (MAX_TAG_EXAMPLE, SHAPES, USER_TAG, clean_count, clean_ctor, clean_fill_plan, clean_style,
                      clean_tags, clean_v2, infer_tag, tag_name_ok)
+from formats import (VARIANT_VIEWS, ctor_merge, ctor_node_to_variant, ctor_to_v2, default_view, strip_ids,
+                     strip_shared, v2_to_ctor, variant_node_to_ctor)
 
 # Прапорці підстановки з історії для записів і фраз (немає ключа — значення за замовчуванням):
 #   email_any  — будь-яка «___» → email з історії (типово ні);
@@ -167,6 +169,7 @@ class Preset:
         self.formats: list[dict] = []
         self.phrases_cat: dict = _new_phrases_cat(DEFAULT_PHRASES)
         self.tags: list[dict] = []
+        self.shared_variants: list[dict] = []          # спільні (крос-копіпастні) варіанти: [{id, node}]
         self.migrations: list[str] = [TOS_MIGRATION, PHRASES_MIGRATION]   # новому пресету — не потрібні
         self._mtime: int | None = None
         self._ensure_builtin_formats()
@@ -232,6 +235,8 @@ class Preset:
                     ctor = clean_ctor(s.get("ctor"))
                     if ctor:
                         snip["ctor"] = ctor              # копіпаста-конструктор: стовбур + дерево повних продовжень
+                    if s.get("view") in VARIANT_VIEWS:
+                        snip["view"] = s["view"]         # вигляд вибору варіантів: плитки / список (як аппенди)
                     if isinstance(s.get("user_link"), bool):
                         snip["user_link"] = s["user_link"]   # підставляти користувача з історії (in {LINK:USER:…:E})
                     if clean_count(s.get("user_count")):
@@ -290,6 +295,7 @@ class Preset:
                 f["name"] = "USER 2"
         self.migrations = [m for m in data.get("migrations", []) if isinstance(m, str)]
         self.tags = clean_tags(data.get("tags"))      # власні теги {{назва}}: приклад входу → приклад виходу
+        self.shared_variants = clean_shared(data.get("shared_variants"))   # без ключа (старі пресети) — порожньо
         migrated = False
         if phr is not None:
             self.phrases_cat = phr
@@ -351,7 +357,8 @@ class Preset:
         _write_json(self.path, {"format": PRESET_FORMAT, "version": PRESET_VERSION, "name": self.name,
                                 "categories": self.categories, "formats": self.formats,
                                 "phrases_folder": self.phrases_cat, "tags": self.tags,
-                                "migrations": self.migrations})
+                                "migrations": self.migrations,
+                                **({"shared_variants": self.shared_variants} if self.shared_variants else {})})
         self._mtime = self._disk_mtime()
 
     # -- одноразові налаштування даних -------------------------------------------
@@ -865,6 +872,7 @@ class Preset:
         if style:
             snip["style"] = style
         cat["snippets"].append(snip)
+        self._sync_shared(snip)
         self.save()
         return snip
 
@@ -895,6 +903,7 @@ class Preset:
                 snip["ctor"] = new
             else:
                 snip.pop("ctor", None)
+        self._sync_shared(snip)              # спільні варіанти: зміни звідси — в усі пов'язані записи
         if cat_id and cat_id != cat["id"] and self.category(cat_id):
             cat["snippets"].remove(snip)
             snip.pop("cell", None)            # місце в сітці — від старої папки; у новій — перша вільна клітинка
@@ -944,6 +953,216 @@ class Preset:
     def count(self, cat_id: str) -> int:
         cat = self.category(cat_id)
         return len(cat["snippets"]) if cat else 0
+
+    # -- варіанти продовження: вигляд вибору, аппенди ⇄ конструктор ----------------------------------------
+    def set_snippet_view(self, snippet_id: str, view: str | None) -> bool:
+        """Вигляд вікна вибору варіантів запису: "tiles" (плитки) / "list" (список, як аппенди); None — типовий."""
+        found = self.find_snippet(snippet_id)
+        if not found:
+            return False
+        if view in VARIANT_VIEWS:
+            found[1]["view"] = view
+        else:
+            found[1].pop("view", None)
+        self.save()
+        return True
+
+    def convert_snippet_variants(self, snippet_id: str, to: str) -> bool:
+        """Аппенди → конструктор (to="ctor") або конструктор → аппенди (to="v2") без втрат; наявні варіанти цільової
+        системи лишаються (нові — після них). Вигляд вибору не змінюється (плитки лишаються плитками, список —
+        списком), спільні варіанти лишаються спільними."""
+        found = self.find_snippet(snippet_id)
+        if not found:
+            return False
+        snip = found[1]
+        view = default_view(snip)
+        if to == "ctor" and snip.get("v2"):
+            snip["ctor"] = ctor_merge(snip.get("ctor"), v2_to_ctor(snip["text"], snip["v2"]))
+            snip.pop("v2", None)
+        elif to == "v2" and snip.get("ctor"):
+            old = (clean_v2(snip.get("v2")) or {}).get("options", [])
+            new = (ctor_to_v2(snip["text"], snip["ctor"]) or {}).get("options", [])
+            snip["v2"] = clean_v2({"options": old + new})
+            snip.pop("ctor", None)
+        else:
+            return False
+        if not snip.get("v2"):
+            snip.pop("v2", None)
+        if not snip.get("ctor"):
+            snip.pop("ctor", None)
+        snip["view"] = view
+        self.save()
+        return True
+
+    # -- спільні (крос-копіпастні) варіанти ---------------------------------------------------------------
+    #  Бібліотека пресета: shared_variants = [{"id", "node"}], node — вузол у вигляді аппенду (ШМАТКИ, від стовбура
+    #  не залежить) разом із піддеревом. У записах — звичайні копії з позначкою "shared": id (у конструкторі —
+    #  перераховані на стовбур запису), тож вибір працює як завжди. Зміна копії в одному записі (текст, підпис,
+    #  колір, нові/прибрані продовження) переноситься в бібліотеку й у копії всіх інших записів.
+    def shared(self, sid: str | None) -> dict | None:
+        return next((e for e in self.shared_variants if e["id"] == sid), None)
+
+    def _iter_snippets(self):
+        for c in self.categories + [self.phrases_cat]:
+            yield from c["snippets"]
+
+    @staticmethod
+    def _walk_shared(snip: dict) -> list[tuple]:
+        """Спільні вузли запису: (система, список-рівень, індекс, стовбур, глибина). Усередину спільного не йдемо."""
+        out: list[tuple] = []
+
+        def walk_v2(items, depth):
+            for i, n in enumerate(items):
+                if n.get("shared"):
+                    out.append(("v2", items, i, "", depth))
+                elif n.get("children"):
+                    walk_v2(n["children"], depth + 1)
+
+        def walk_ctor(items, stem, depth):
+            for i, n in enumerate(items):
+                if n.get("shared"):
+                    out.append(("ctor", items, i, stem, depth))
+                elif n.get("children"):
+                    walk_ctor(n["children"], "" if n.get("folder") else stem if n.get("pass") else n["text"], depth + 1)
+        if snip.get("v2"):
+            walk_v2(snip["v2"]["options"], 0)
+        if snip.get("ctor"):
+            walk_ctor(snip["ctor"]["options"], (snip.get("text") or "").strip(), 0)
+        return out
+
+    @staticmethod
+    def _piece(node: dict | None) -> dict | None:
+        """Нормалізований вузол-аппенд для бібліотеки (без вкладених позначок «спільний»)."""
+        if not node:
+            return None
+        got = clean_v2({"options": [strip_shared(node, False)]})
+        return got["options"][0] if got else None
+
+    @staticmethod
+    def _materialize(piece: dict, sid: str, fmt: str, stem: str, depth: int, keep_id: str | None = None) -> dict:
+        import copy
+        node = copy.deepcopy(piece) if fmt == "v2" else variant_node_to_ctor(piece, stem, depth)
+        node["shared"] = sid
+        if keep_id:
+            node["id"] = keep_id
+        return node
+
+    @staticmethod
+    def _reclean(snip: dict) -> None:
+        for key, fn in (("v2", clean_v2), ("ctor", clean_ctor)):
+            if key in snip:
+                new = fn(snip[key])
+                if new:
+                    snip[key] = new
+                else:
+                    snip.pop(key)
+
+    def _sync_shared(self, snip: dict) -> list[str]:
+        """Після зміни запису: нові спільні — у бібліотеку; змінені — у бібліотеку й у всі інші записи. Копія в
+        конструкторі, що вже не починається зі стовбура (змінили текст запису), оновлюється з бібліотеки."""
+        changed: list[str] = []
+        stale = False
+        for fmt, items, i, stem, depth in self._walk_shared(snip):
+            n = items[i]
+            sid = n["shared"]
+            piece = self._piece(n if fmt == "v2" else ctor_node_to_variant(n, stem, depth))
+            if piece is None:
+                continue
+            lib = self.shared(sid)
+            if lib is None:
+                self.shared_variants.append({"id": sid, "node": piece})
+                continue
+            if strip_ids(piece) == strip_ids(lib["node"]):
+                continue
+            if fmt == "ctor" and piece.get("full") and not lib["node"].get("full"):
+                items[i] = self._materialize(lib["node"], sid, fmt, stem, depth, n.get("id"))
+                stale = True
+                continue
+            lib["node"] = piece
+            if sid not in changed:
+                changed.append(sid)
+        if stale:
+            self._reclean(snip)
+        for sid in changed:
+            self._propagate(sid, skip=snip)
+        return changed
+
+    def _propagate(self, sid: str, skip: dict | None = None) -> None:
+        lib = self.shared(sid)
+        if not lib:
+            return
+        for s in self._iter_snippets():
+            if s is skip:
+                continue
+            hit = False
+            for fmt, items, i, stem, depth in self._walk_shared(s):
+                if items[i].get("shared") == sid:
+                    items[i] = self._materialize(lib["node"], sid, fmt, stem, depth, items[i].get("id"))
+                    hit = True
+            if hit:
+                self._reclean(s)
+
+    def shared_usage(self, sid: str) -> list[str]:
+        """id записів, у яких є цей спільний варіант."""
+        return [s["id"] for s in self._iter_snippets()
+                if any(items[i].get("shared") == sid for _f, items, i, _s, _d in self._walk_shared(s))]
+
+    def add_shared(self, node: dict) -> str | None:
+        """Новий спільний варіант у бібліотеці (вузол — у вигляді аппенду). Повертає id."""
+        piece = self._piece(node)
+        if not piece:
+            return None
+        sid = uuid.uuid4().hex
+        self.shared_variants.append({"id": sid, "node": piece})
+        self.save()
+        return sid
+
+    def _drop_shared(self, snip: dict, sid: str) -> bool:
+        lists = {id(items): items for _f, items, i, _s, _d in self._walk_shared(snip) if items[i].get("shared") == sid}
+        for items in lists.values():
+            items[:] = [n for n in items if n.get("shared") != sid]
+        if lists:
+            self._reclean(snip)
+        return bool(lists)
+
+    def link_shared(self, sid: str, snippet_ids, kind: str = "ctor") -> bool:
+        """Спільний варіант буде саме в цих записах: де його немає — додається в кінець першого рівня (у аппенди,
+        якщо запис — аппенди, інакше в конструктор; запис без варіантів отримує систему ``kind``), з решти —
+        прибирається. Бібліотека не змінюється."""
+        lib = self.shared(sid)
+        if not lib:
+            return False
+        want = set(snippet_ids)
+        for s in self._iter_snippets():
+            has = any(items[i].get("shared") == sid for _f, items, i, _st, _d in self._walk_shared(s))
+            if s["id"] in want and not has:
+                fmt = "v2" if s.get("v2") and not s.get("ctor") else "ctor" if s.get("ctor") else \
+                    ("v2" if kind == "v2" else "ctor")
+                node = self._materialize(lib["node"], sid, fmt, (s.get("text") or "").strip(), 0)
+                s.setdefault(fmt, {"options": []})["options"].append(node)
+                self._reclean(s)
+            elif s["id"] not in want and has:
+                self._drop_shared(s, sid)
+        self.save()
+        return True
+
+    def unlink_shared(self, snippet_id: str, sid: str) -> bool:
+        found = self.find_snippet(snippet_id)
+        if found and self._drop_shared(found[1], sid):
+            self.save()
+            return True
+        return False
+
+    def delete_shared(self, sid: str) -> bool:
+        """Прибирає спільний варіант з усіх записів і з бібліотеки."""
+        lib = self.shared(sid)
+        if not lib:
+            return False
+        for s in self._iter_snippets():
+            self._drop_shared(s, sid)
+        self.shared_variants.remove(lib)
+        self.save()
+        return True
 
     # -- порядок (перестановка місцями) -----------------------------------------
     @staticmethod
@@ -1092,9 +1311,25 @@ class Preset:
                     mine["snippets"].append(dict(s, id=uuid.uuid4().hex))
                     have.add(s["text"])
                     new_snips += 1
+        for e in other.shared_variants:                  # спільні варіанти імпортованих записів
+            if not self.shared(e["id"]):
+                self.shared_variants.append(e)
         if new_cats or new_snips:
             self.save()
         return new_cats, new_snips
+
+
+def clean_shared(raw) -> list[dict]:
+    """Бібліотека спільних варіантів з файлу: [{id, node}] (node — вузол-аппенд); зіпсоване відкидається."""
+    out, seen = [], set()
+    for e in raw if isinstance(raw, list) else []:
+        if not isinstance(e, dict) or not isinstance(e.get("id"), str) or not e["id"].strip() or e["id"] in seen:
+            continue
+        got = clean_v2({"options": [strip_shared(e["node"], False)]}) if isinstance(e.get("node"), dict) else None
+        if got:
+            seen.add(e["id"])
+            out.append({"id": e["id"], "node": got["options"][0]})
+    return out
 
 
 def _color_ok(color) -> bool:

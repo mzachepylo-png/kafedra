@@ -1349,6 +1349,154 @@ class Round35ComposeTests(unittest.TestCase):
                          "Refund NOT done. Note.")
 
 
+class Round36VariantsTests(unittest.TestCase):
+    """Єдина модель варіантів: аппенди ⇄ конструктор без втрат, вигляд вибору, спільні (крос-копіпастні) варіанти."""
+
+    V2 = {"options": [
+        {"text": "оранжевий", "kind": "group", "join": True, "children": [
+            {"text": "рожевий", "kind": "group", "children": [{"text": "глибокий"}]}, {"text": "синій"}]},
+        {"text": "червоний", "kind": "addon", "on": True},
+        {"text": "лише", "kind": "group", "join": False, "children": [{"text": "кінець"}]},
+        {"text": "зелений", "color": "#107C10", "label": "Зел."},
+        {"text": "Папка", "kind": "group", "folder": True, "children": [{"text": "шматок"}]},
+        {"text": "Інший текст повністю", "full": True}]}
+
+    def setUp(self):
+        self._d = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self._d.name, "v.preset.json")
+
+    def tearDown(self):
+        self._d.cleanup()
+
+    def _disk(self):
+        with open(self.path, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_v2_to_ctor_and_back_lossless(self):
+        from formats import clean_v2, ctor_to_v2, strip_ids, v2_to_ctor
+        c = v2_to_ctor("Основний", self.V2)
+        o = c["options"]
+        self.assertEqual(o[0]["text"], "Основний оранжевий")
+        self.assertEqual(o[0]["children"][0]["children"][0]["text"], "Основний оранжевий рожевий глибокий")
+        self.assertEqual((o[1]["text"], o[1]["addon"], o[1]["on"]), ("червоний", True, True))
+        self.assertTrue(o[2]["pass"])
+        self.assertEqual(o[2]["children"][0]["text"], "Основний кінець", "прохідна група — від стовбура")
+        self.assertEqual((o[3]["color"], o[3]["label"]), ("#107c10", "Зел."))
+        self.assertTrue(o[4]["folder"])
+        self.assertEqual(o[4]["children"][0]["text"], "шматок")
+        self.assertEqual(o[5]["text"], "Інший текст повністю")
+        back = ctor_to_v2("Основний", c)
+        self.assertEqual(strip_ids(back), strip_ids(clean_v2(self.V2)))
+        self.assertEqual([n["id"] for n in back["options"]], [n["id"] for n in c["options"]], "id переносяться")
+
+    def test_ctor_to_v2_and_back(self):
+        from formats import clean_ctor, ctor_to_v2, strip_ids, v2_to_ctor
+        ctor = clean_ctor({"options": [
+            {"text": "Card blocked. Reason fraud", "children": [{"text": "Card blocked. Reason fraud by user"}]},
+            {"text": "Refund NOT done."}, {"text": "Extra", "folder": True, "children": [{"text": "Note"}]}]})
+        v2 = ctor_to_v2("Card blocked.", ctor)
+        self.assertEqual(v2["options"][0]["text"], "Reason fraud")
+        self.assertEqual(v2["options"][0]["children"][0]["text"], "by user")
+        self.assertTrue(v2["options"][1]["full"], "конструкт, що не починається зі стовбура — повний текст")
+        self.assertEqual(strip_ids(v2_to_ctor("Card blocked.", v2)), strip_ids(ctor))
+
+    def test_compose_parity(self):
+        from formats import ctor_compose, v2_compose, v2_to_ctor
+        c = v2_to_ctor("Основний", self.V2)
+        leaf = c["options"][0]["children"][0]["children"][0]["text"]
+        self.assertEqual(v2_compose(ctor_compose("Основний", leaf, "Основний"), [], ["червоний"]),
+                         v2_compose("Основний", ["оранжевий", "рожевий", "глибокий"], ["червоний"]))
+
+    def test_clean_keeps_new_fields_and_old_data(self):
+        from formats import clean_ctor, clean_v2
+        self.assertIsNone(clean_ctor({"options": [{"text": "x", "pass": True}]})["options"][0].get("pass"),
+                          "прохідна без продовжень — звичайна")
+        a = clean_ctor({"options": [{"text": "a", "addon": True, "on": True, "children": [{"text": "b"}],
+                                     "shared": "S"}]})["options"][0]
+        self.assertEqual(a, {"id": a["id"], "text": "a", "shared": "S", "addon": True, "on": True})
+        old = {"options": [{"id": "1", "text": "x", "kind": "end"}]}
+        self.assertEqual(clean_v2(old), old, "старі аппенди — без змін")
+
+    def test_view_and_convert_in_store(self):
+        from formats import default_view, strip_ids, clean_v2
+        p = Preset(self.path)
+        cat = p.add_category("A")
+        s = p.add_snippet(cat["id"], "Основний", self.V2)
+        self.assertEqual(default_view(s), "list")
+        self.assertTrue(p.convert_snippet_variants(s["id"], "ctor"))
+        got = Preset.open(self.path).find_snippet(s["id"])[1]
+        self.assertNotIn("v2", got)
+        self.assertEqual(got["view"], "list", "вигляд не змінюється")
+        self.assertTrue(p.convert_snippet_variants(s["id"], "v2"))
+        self.assertEqual(strip_ids(p.find_snippet(s["id"])[1]["v2"]), strip_ids(clean_v2(self.V2)))
+        self.assertFalse(p.convert_snippet_variants(s["id"], "v2"))
+        p.set_snippet_view(s["id"], "tiles")
+        self.assertEqual(Preset.open(self.path).find_snippet(s["id"])[1]["view"], "tiles")
+        p.set_snippet_view(s["id"], None)
+        self.assertNotIn("view", Preset.open(self.path).find_snippet(s["id"])[1])
+
+    def test_shared_propagation(self):
+        import copy
+        from formats import strip_ids
+        p = Preset(self.path)
+        cat = p.add_category("A")
+        a = p.add_snippet(cat["id"], "Card blocked.", ctor={"options": [
+            {"text": "Card blocked. Reason fraud", "shared": "S1", "children": [
+                {"text": "Card blocked. Reason fraud by user"}]}]})
+        b = p.add_snippet(cat["id"], "User banned.", {"options": [{"text": "Spam"}]})
+        c = p.add_snippet(cat["id"], "Plain.")
+        self.assertEqual(p.shared("S1")["node"]["text"], "Reason fraud")
+        p.link_shared("S1", [a["id"], b["id"], c["id"]])
+        self.assertEqual(p.find_snippet(b["id"])[1]["v2"]["options"][1]["text"], "Reason fraud")
+        self.assertEqual(p.find_snippet(c["id"])[1]["ctor"]["options"][0]["text"], "Plain. Reason fraud")
+        # зміна в аппендах B → у конструкторах A і C
+        v2 = copy.deepcopy(p.find_snippet(b["id"])[1]["v2"])
+        v2["options"][1]["text"] = "Reason spam"
+        v2["options"][1]["children"].append({"text": "twice"})
+        p.update_snippet(b["id"], "User banned.", v2=v2)
+        ca = p.find_snippet(a["id"])[1]["ctor"]["options"][0]
+        self.assertEqual(ca["text"], "Card blocked. Reason spam")
+        self.assertEqual([k["text"] for k in ca["children"]],
+                         ["Card blocked. Reason spam by user", "Card blocked. Reason spam twice"])
+        self.assertEqual(p.find_snippet(c["id"])[1]["ctor"]["options"][0]["children"][1]["text"],
+                         "Plain. Reason spam twice")
+        # змінений стовбур запису — копія оновлюється з бібліотеки, не псує інших
+        p.update_snippet(a["id"], "Card frozen.")
+        self.assertEqual(p.find_snippet(a["id"])[1]["ctor"]["options"][0]["text"], "Card frozen. Reason spam")
+        self.assertEqual(p.shared("S1")["node"]["text"], "Reason spam")
+        q = Preset.open(self.path)
+        self.assertEqual(strip_ids(q.shared_variants), strip_ids(p.shared_variants))
+        self.assertEqual(sorted(q.shared_usage("S1")), sorted([a["id"], b["id"], c["id"]]))
+        # прибрати з одного запису — в інших лишається; видалити — з усіх
+        p.link_shared("S1", [a["id"], b["id"]])
+        self.assertNotIn("ctor", p.find_snippet(c["id"])[1])
+        self.assertTrue(p.delete_shared("S1"))
+        self.assertEqual([n["text"] for n in p.find_snippet(b["id"])[1]["v2"]["options"]], ["Spam"])
+        self.assertNotIn("ctor", p.find_snippet(a["id"])[1])
+        self.assertNotIn("shared_variants", self._disk())
+
+    def test_old_preset_migration_idempotent(self):
+        raw = {"format": "clipboard-memory-preset", "version": 1, "name": "old", "categories": [
+            {"id": "c", "name": "A", "color": "#0f6cbd", "shape": "●", "snippets": [
+                {"id": "s", "text": "T", "ts": 1.0, "v2": {"options": [{"id": "1", "text": "x", "kind": "end"}]},
+                 "ctor": {"options": [{"id": "2", "text": "T y"}]}}]}],
+            "migrations": ["tos-reasons-v1"],
+            "shared_variants": [{"id": "S", "node": {"text": "z", "shared": "X"}}, {"id": "S"}, "bad"]}
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump(raw, f)
+        p = Preset.open(self.path)
+        s = p.find_snippet("s")[1]
+        self.assertEqual(s["v2"], raw["categories"][0]["snippets"][0]["v2"])
+        self.assertEqual(s["ctor"], raw["categories"][0]["snippets"][0]["ctor"])
+        self.assertNotIn("view", s)
+        self.assertEqual([e["id"] for e in p.shared_variants], ["S"])
+        self.assertNotIn("shared", p.shared_variants[0]["node"])
+        p.save()
+        first = self._disk()
+        Preset.open(self.path).save()
+        self.assertEqual(self._disk(), first, "повторне відкриття нічого не змінює")
+
+
 class Round36StoreTests(unittest.TestCase):
     """v39: папка «Швидкі фрази» (★ — у правій колонці), «Generic» → фрази, підпапки, злиття папок, вигляд і
     кольори окремої папки."""

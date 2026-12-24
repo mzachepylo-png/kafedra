@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 _NUMBERS = re.compile(r"[0-9]+")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def format_link_user(text: str) -> str:
@@ -171,13 +172,21 @@ def apply_merge(action_id: str, values) -> str:
 #  Копіпасти v.2: основний текст + дерево аппендів
 # --------------------------------------------------------------------------- #
 V2_KINDS = ("end", "group", "addon")      # кінцевий · підгрупа (відкриває наступне вікно) · додатковий (з галочкою)
-V2_MAX_DEPTH = 6
-V2_MAX_NODES = 60
-V2_MAX_TEXT = 1000
+V2_MAX_DEPTH = 8                          # ті самі межі, що й у конструктора: аппенди ⇄ конструктор без втрат
+V2_MAX_NODES = 80
+V2_MAX_TEXT = 3000
+MAX_SHARED_ID = 64
+
+
+def _shared_id(raw) -> str | None:
+    """Посилання вузла на спільний (крос-копіпастний) варіант пресета; None, якщо немає / недійсне."""
+    return raw.strip()[:MAX_SHARED_ID] if isinstance(raw, str) and raw.strip() else None
 
 
 def clean_v2(raw) -> dict | None:
-    """Перевіряє/нормалізує ``{"options": [вузли]}``; None, якщо аппендів немає. Вузол: {id, text, kind, join?, on?, children?}."""
+    """Перевіряє/нормалізує ``{"options": [вузли]}``; None, якщо аппендів немає. Вузол: {id, text, kind, join?, on?,
+    children?} і, як у конструктора, color? / label? (як показувати у виборі) / folder? (підгрупа-папка на першому
+    кроці) / full? (текст — ПОВНИЙ, замінює побудоване до нього) / shared? (id спільного варіанта)."""
     import uuid
 
     def clean_list(items, depth: int) -> list[dict]:
@@ -192,8 +201,19 @@ def clean_v2(raw) -> dict | None:
             if kind == "group":
                 node["join"] = bool(n.get("join", True))      # чи додається текст самої підгрупи в результат
                 node["children"] = clean_list(n.get("children"), depth + 1)
+                if n.get("folder") is True and depth == 0:
+                    node["folder"] = True                     # папка: обраний у ній шлях дописується, вибір — знову
+                    node["join"] = False
             elif kind == "addon":
                 node["on"] = bool(n.get("on", False))          # увімкнений за замовчуванням
+            if kind != "addon" and not node.get("folder") and n.get("full") is True:
+                node["full"] = True
+            if isinstance(n.get("color"), str) and _HEX.match(n["color"]):
+                node["color"] = n["color"].lower()
+            if isinstance(n.get("label"), str) and n["label"].strip():
+                node["label"] = n["label"].strip()[:V2_MAX_TEXT]
+            if _shared_id(n.get("shared")):
+                node["shared"] = _shared_id(n["shared"])
             out.append(node)
         return out
 
@@ -840,7 +860,6 @@ def resolve_tags(text: str, tags, history_texts) -> tuple[str, list[str]]:
 #  Копіпаста-конструктор: основний текст («стовбур») + дерево конструктів. Кожен конструкт — ПОВНИЙ текст
 #  (продовження тексту батька); у вікні вибору показується лише нова частина. «None» — копіювати вже побудоване.
 # --------------------------------------------------------------------------- #
-_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 CTOR_MAX_DEPTH = 8
 CTOR_MAX_NODES = 80
 CTOR_MAX_TEXT = 3000
@@ -862,6 +881,15 @@ def clean_ctor(raw) -> dict | None:
                 node["color"] = n["color"].lower()            # власний колір конструкту
             if isinstance(n.get("label"), str) and n["label"].strip():
                 node["label"] = n["label"].strip()[:CTOR_MAX_TEXT]   # як показувати у виборі (замість авто)
+            if _shared_id(n.get("shared")):
+                node["shared"] = _shared_id(n["shared"])     # спільний (крос-копіпастний) варіант пресета
+            if n.get("addon") is True:
+                # додатковий (як в аппендах): у виборі — галочка; його текст (ШМАТОК, не повний) дописується в кінець
+                node["addon"] = True
+                if n.get("on") is True:
+                    node["on"] = True
+                out.append(node)
+                continue
             if n.get("folder") is True and depth == 0:
                 # папка конструктів: text — назва; її продовження — окремі шматки, що ДОПИСУЮТЬСЯ до копіпасти,
                 # після чого вибір відкривається знову (можна обрати іншу папку чи конструкт або ту саму ще раз)
@@ -869,6 +897,10 @@ def clean_ctor(raw) -> dict | None:
             kids = clean_list(n.get("children"), depth + 1)
             if kids:
                 node["children"] = kids
+                if n.get("pass") is True and not node.get("folder"):
+                    # прохідна група (як підгрупа аппендів без «додавати текст»): text — лише назва плитки,
+                    # її продовження пишуться від тексту ДО неї
+                    node["pass"] = True
             out.append(node)
         return out
 
@@ -891,6 +923,8 @@ def ctor_display(parent: str, node: dict) -> str:
     """Що показати на плитці у виборі конструкта: власний підпис (якщо задано в редакторі) або нова частина тексту
     (ctor_label — повний текст, якщо попередню частину в цьому конструкті змінено)."""
     own = (node.get("label") or "").strip()
+    if node.get("addon") or node.get("pass") or node.get("folder"):
+        return own or (node.get("text") or "").strip()       # шматок / назва — показуються як є
     return own or ctor_label(parent, node.get("text", ""))
 
 
@@ -961,7 +995,11 @@ def ctor_from_clip(text: str, new_base: str | None = None) -> dict | None:
             if not isinstance(n, dict) or not isinstance(n.get("text"), str):
                 continue
             n = {k: v for k, v in n.items() if k != "id"}
-            if n.get("folder"):                   # папка: назва й вміст не залежать від стовбура
+            if n.get("folder") or n.get("addon"):  # папка / додатковий: назва, вміст і шматок не залежать від стовбура
+                out.append(n)
+                continue
+            if n.get("pass"):                      # прохідна група: назва як є, продовження — від нового стовбура
+                n["children"] = conv(n.get("children"))
                 out.append(n)
                 continue
             t = n["text"].strip()
@@ -1007,6 +1045,150 @@ def ctor_merge(base, extra) -> dict | None:
     """Вставлені варіанти дописуються ПІСЛЯ наявних (той самий рівень; вкладені — разом зі своїми підгрупами)."""
     opts = list((clean_ctor(base) or {}).get("options", [])) + list((clean_ctor(extra) or {}).get("options", []))
     return clean_ctor({"options": opts[:CTOR_MAX_NODES]})
+
+
+# --------------------------------------------------------------------------- #
+#  Єдина модель варіантів продовження: аппенди (v.2) ⇄ конструктор — без втрат.
+#  Аппенд зберігає ШМАТОК (дописується через пробіл), конструкт — ПОВНИЙ текст (від стовбура). Відповідність:
+#    ● кінцевий / ▶ підгрупа «додавати текст»  ⇄  конструкт «стовбур + шматок» (з продовженнями — підгрупа)
+#    ▶ підгрупа без «додавати текст»            ⇄  прохідна група (pass): назва плитки, продовження від стовбура
+#    ◆ додатковий (галочка)                     ⇄  додатковий конструкт (addon): шматок у кінці
+#    підгрупа-папка (folder)                    ⇄  папка конструктів
+#    аппенд з «повним текстом» (full)           ⇄  конструкт, що не починається зі стовбура (замінює побудоване)
+#  Колір, підпис у виборі (label) і посилання на спільний варіант (shared) переносяться як є. Обидва вікна вибору —
+#  один рушій (CtorDialog), тож усе, що вміє одна система, вміє й інша.
+# --------------------------------------------------------------------------- #
+VARIANT_VIEWS = ("tiles", "list")         # вигляд вікна вибору: плитки · список (як аппенди)
+_NODE_KEEP = ("color", "label", "shared")
+
+
+def default_view(snip: dict | None) -> str:
+    """Вигляд вибору запису: збережений, інакше — аппенди списком, конструктор плитками."""
+    v = (snip or {}).get("view")
+    if v in VARIANT_VIEWS:
+        return v
+    return "tiles" if (snip or {}).get("ctor") or not (snip or {}).get("v2") else "list"
+
+
+def _piece_join(stem: str, piece: str) -> str:
+    s, p = (stem or "").strip(), (piece or "").strip()
+    return f"{s} {p}" if s and p else (s or p)
+
+
+def variant_node_to_ctor(n: dict, stem: str, depth: int = 0) -> dict | None:
+    """Один вузол аппендів (з піддеревом) → конструкт відносно ``stem`` (повного тексту до нього)."""
+    node = {"id": n.get("id")} if n.get("id") else {}
+    for k in _NODE_KEEP:
+        if n.get(k):
+            node[k] = n[k]
+    kind = n.get("kind", "end")
+    text = (n.get("text") or "").strip()
+    if not text:
+        return None
+    if kind == "addon":
+        node.update(text=text, addon=True)
+        if n.get("on"):
+            node["on"] = True
+        return node
+    kids = (n.get("children") or []) if kind == "group" else []
+    if n.get("folder") and depth == 0:
+        node.update(text=text, folder=True)
+        ch = [c for c in (variant_node_to_ctor(k, "", depth + 1) for k in kids) if c]
+        if ch:
+            node["children"] = ch
+        return node
+    if kind == "group" and kids and not n.get("join", True) and not n.get("full"):
+        node.update(text=text, **{"pass": True})
+        node["children"] = [c for c in (variant_node_to_ctor(k, stem, depth + 1) for k in kids) if c]
+        return node
+    full = text if n.get("full") else _piece_join(stem, text)
+    node["text"] = full
+    if kids:
+        node["children"] = [c for c in (variant_node_to_ctor(k, full, depth + 1) for k in kids) if c]
+    return node
+
+
+def ctor_node_to_variant(n: dict, stem: str, depth: int = 0) -> dict | None:
+    """Один конструкт (з піддеревом) відносно ``stem`` → вузол аппендів (шматок замість повного тексту)."""
+    node = {"id": n.get("id")} if n.get("id") else {}
+    for k in _NODE_KEEP:
+        if n.get(k):
+            node[k] = n[k]
+    text = (n.get("text") or "").strip()
+    if not text:
+        return None
+    kids = n.get("children") or []
+    if n.get("addon"):
+        node.update(text=text, kind="addon", on=bool(n.get("on")))
+        return node
+    if n.get("folder") and depth == 0:
+        node.update(text=text, kind="group", join=False, folder=True,
+                    children=[c for c in (ctor_node_to_variant(k, "", depth + 1) for k in kids) if c])
+        return node
+    if n.get("pass") and kids:
+        node.update(text=text, kind="group", join=False,
+                    children=[c for c in (ctor_node_to_variant(k, stem, depth + 1) for k in kids) if c])
+        return node
+    st = (stem or "").strip()
+    if not st:
+        piece = text                              # у папці: шматок дописується цілком
+    elif text.startswith(st + " ") and text[len(st) + 1:].strip() == text[len(st) + 1:] and text[len(st) + 1:]:
+        piece = text[len(st) + 1:]
+    else:
+        piece = None                              # попередню частину змінено — аппенд із повним текстом
+    node["text"] = text if piece is None else piece
+    if piece is None:
+        node["full"] = True
+    if kids:
+        node.update(kind="group", join=True,
+                    children=[c for c in (ctor_node_to_variant(k, text, depth + 1) for k in kids) if c])
+    else:
+        node["kind"] = "end"
+    return node
+
+
+def v2_to_ctor(main: str, v2) -> dict | None:
+    """Аппенди запису (основний текст ``main``) → дерево конструктора; None, якщо аппендів немає."""
+    v = clean_v2(v2)
+    if not v:
+        return None
+    stem = (main or "").strip()
+    return clean_ctor({"options": [c for c in (variant_node_to_ctor(n, stem) for n in v["options"]) if c]})
+
+
+def ctor_to_v2(main: str, ctor) -> dict | None:
+    """Дерево конструктора запису → аппенди (шматки); None, якщо конструктів немає. Вкладені рівні стають
+    підгрупами — нічого не губиться (обмеження глибини й кількості в обох однакові)."""
+    c = clean_ctor(ctor)
+    if not c:
+        return None
+    stem = (main or "").strip()
+    return clean_v2({"options": [v for v in (ctor_node_to_variant(n, stem) for n in c["options"]) if v]})
+
+
+def strip_ids(node):
+    """Копія вузла / списку без id (для порівняння вмісту спільних варіантів)."""
+    if isinstance(node, list):
+        return [strip_ids(n) for n in node]
+    if isinstance(node, dict):
+        return {k: strip_ids(v) for k, v in node.items() if k != "id"}
+    return node
+
+
+def strip_shared(node, keep_top: bool = True):
+    """Прибирає позначки «спільний» усередині вузла (вкладених спільних у спільному не буває)."""
+    out = dict(node)
+    if not keep_top:
+        out.pop("shared", None)
+    if isinstance(out.get("children"), list):
+        out["children"] = [strip_shared(c, False) for c in out["children"]]
+    return out
+
+
+def variant_title(node: dict | None) -> str:
+    """Як назвати спільний варіант у списках: підпис або текст (шматок)."""
+    n = node or {}
+    return ((n.get("label") or n.get("text") or "").strip().replace("\n", " ")) or "…"
 
 
 # --------------------------------------------------------------------------- #
