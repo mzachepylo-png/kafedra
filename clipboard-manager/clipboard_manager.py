@@ -1048,11 +1048,14 @@ class HotkeysDialog(_Dialog):
 
 class ClipOverlay:
     """Окреме вікно «Останні копіпасти»: 1–3 останні скопійовані чи використані тексти поверх усіх програм, поки
-    активна НЕ ця програма. Без рамки Windows — його не можна згорнути; фокус воно не забирає ніколи. Верхня смужка —
-    перемістити, краї й кут — розмір, межа між елементами — їхні розміри, «⠿» елемента — поміняти місцями."""
+    активна НЕ ця програма. Без рамки Windows — його не можна згорнути; фокус воно не забирає ніколи. Жодних підписів:
+    лише тексти й «Copy». Клік будь-де по копіпасті — скопіювати. Верхня смужка — перемістити, краї й кут — розмір,
+    межа між елементами — їхні розміри, «Copy», перетягнута на інший елемент, — поміняти їх місцями."""
 
     EDGE = 8
-    MIN_W, MIN_H = 190, 90
+    MIN_W, MIN_H = 150, 44
+    SASH = 6
+    GRAY = "#d5dae1"
 
     def __init__(self, app: "App"):
         self.app = app
@@ -1072,24 +1075,19 @@ class ClipOverlay:
         self.outer.pack(fill="both", expand=True)
         top_row = self.top_row = tk.Frame(self.outer, bd=0)
         top_row.pack(fill="x", padx=self.EDGE, pady=(self.EDGE, 0))
-        self.gear = tk.Label(top_row, text="⚙ Вигляд", font=app.pf.small, cursor="hand2", padx=8, pady=3)
+        self.gear = tk.Label(top_row, text="⚙", font=app.pf.bold, cursor="hand2", padx=8, pady=0)
         self.gear.pack(side="right")
-        self.bar = tk.Label(top_row, text="Останні копіпасти", font=app.pf.bold, anchor="w", cursor="fleur", padx=6,
-                            pady=3)
+        self.bar = tk.Label(top_row, text="", font=app.pf.tiny, cursor="fleur", pady=0)      # порожня смужка — перемістити
         self.bar.pack(side="left", fill="x", expand=True)
         self.gear.bind("<ButtonRelease-1>", lambda e: self.toggle_tools())
         self.tools = None                          # рядок налаштувань (колір, насиченість, кількість, напрям)
-        # низ: підказка і великий куток «◢» — тягнути, щоб змінити розмір
-        foot = self.foot = tk.Frame(self.outer, bd=0)
-        foot.pack(side="bottom", fill="x", padx=self.EDGE, pady=(0, 2))
-        self.grip = tk.Label(foot, text="◢", font=app.pf.icon, cursor="bottom_right_corner", padx=4)
-        self.grip.pack(side="right")
-        self.hint = tk.Label(foot, text=self.HINT, font=app.pf.tiny, anchor="w", padx=4)
-        self.hint.pack(side="left", fill="x", expand=True)
+        # куток «◢» поверх вмісту — тягнути, щоб змінити розмір (місця не займає)
+        self.grip = tk.Label(self.outer, text="◢", font=app.pf.tiny, cursor="bottom_right_corner", padx=1, pady=0, bd=0)
+        self.grip.place(relx=1, rely=1, anchor="se")
         self.grip.bind("<ButtonPress-1>", lambda e: self._size_press(e, "se"))
         self.grip.bind("<B1-Motion>", self._size_motion)
         self.grip.bind("<ButtonRelease-1>", lambda e: (self._size_motion(e), self._save_geometry()))
-        self._hint_job = None
+        self._pane_min = 0                         # найменша висота елемента: рядок тексту видно завжди
         self._frozen = None                        # текст, щойно скопійований звідси (поки курсор над вікном)
         self._grown = None                         # розмір вікна до відкриття «⚙ Вигляд» (кнопкам треба місце)
         self.font = tkfont.Font(root=app.root, family=FONT, size=-13, weight="bold")      # шрифт копіпаст — власний
@@ -1107,8 +1105,8 @@ class ClipOverlay:
     # -- показ / ховання ------------------------------------------------------------------------------
     def show(self) -> None:
         if not self.visible:
+            self.refresh(force=True)               # спершу вміст: від нього залежить найменша висота
             self.top.geometry(self._start_geometry())
-            self.refresh(force=True)
             self.visible = True
             self.top.deiconify()
             self.top.update_idletasks()
@@ -1137,7 +1135,8 @@ class ClipOverlay:
         if m:
             w, h, x, y = int(m[1]), int(m[2]), int(m[3].replace("+", "", 1)), int(m[4].replace("+", "", 1))
         else:
-            w, h, x, y = int(340 * s), int((34 + 84 * self.count()) * s), None, None
+            w, h, x, y = int(340 * s), int((34 + 62 * self.count()) * s), None, None
+        w, h = max(w, int(self.MIN_W * s)), max(h, self._need_h())
         px, py = (x + w // 2, y + 10) if x is not None else (root.winfo_pointerx(), root.winfo_pointery())
         ax0, ay0, ax1, ay1 = work_area_at(px, py) or (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
         w, h = min(w, ax1 - ax0), min(h, ay1 - ay0)
@@ -1145,6 +1144,26 @@ class ClipOverlay:
             x, y = ax1 - w - int(24 * s), ay1 - h - int(24 * s)
         x, y = max(ax0, min(x, ax1 - w)), max(ay0, min(y, ay1 - h))       # монітор могли відключити
         return f"{w}x{h}+{x}+{y}"
+
+    def _need_h(self) -> int:
+        """Найменша висота вікна, за якої в кожному елементі видно хоча б рядок тексту."""
+        n = 1 if self.app.settings["overlay_horizontal"] else max(1, len(self.panes))
+        tools = self.tools.winfo_reqheight() + 2 if self.tools is not None else 0
+        return (self.top_row.winfo_reqheight() + tools + n * self._pane_min + (n - 1) * self.SASH + 2 * self.EDGE + 4)
+
+    def _ensure_h(self) -> None:
+        """Більший шрифт чи більше елементів — вікно росте, а не ховає текст."""
+        t = self.top
+        t.update_idletasks()
+        w, h, x, y = t.winfo_width(), t.winfo_height(), t.winfo_x(), t.winfo_y()
+        need = self._need_h()
+        if h >= need:
+            return
+        area = work_area_at(x + 5, y + 5) or (0, 0, t.winfo_screenwidth(), t.winfo_screenheight())
+        ny = max(area[1], min(y, area[3] - need))
+        t.geometry(f"{w}x{need}+{x}+{ny}")
+        if self._grown and self._grown[1] == (w, h, x, y):
+            self._grown = (self._grown[0], (w, need, x, ny))
 
     def _save_geometry(self, _e=None) -> None:
         if self._drag is not None:
@@ -1191,7 +1210,7 @@ class ClipOverlay:
             return
         edges, x0, y0, x, y, w, h = self._drag
         s = self.app.scaling()
-        mw, mh = int(self.MIN_W * s), int(self.MIN_H * s)
+        mw, mh = int(self.MIN_W * s), max(int(self.MIN_H * s), self._need_h())
         dx, dy = e.x_root - x0, e.y_root - y0
         if "e" in edges:
             w = max(mw, w + dx)
@@ -1221,9 +1240,11 @@ class ClipOverlay:
         texts = [r["text"] for r in app.recent[:n]]
         shape = (n, horiz, tuple(self.order()), app._dark, app.settings["overlay_tint"], app.settings["overlay_sat"],
                  sat_of(1), app.scaling(), app.settings["overlay_bold"], app.settings["overlay_font"],
-                 app.settings["overlay_ink"])
+                 app.settings["overlay_ink"], app.settings["overlay_frame"])
         if force or self.sig is None or self.sig[0] != shape:
             self._build(n, horiz)
+            if self.visible:
+                self._ensure_h()
         elif self.sig[1] == texts:
             return
         elif self._frozen is not None and texts and texts[0] == self._frozen and self._pointer_inside():
@@ -1235,45 +1256,42 @@ class ClipOverlay:
             box = p["text"]
             box.configure(state="normal")
             box.delete("1.0", "end")
-            box.insert("1.0", t or "—")
+            box.insert("1.0", t.strip() or "—")    # порожні рядки на початку ховали б сам текст
             box.configure(state="disabled")
 
     def _build(self, n: int, horiz: bool) -> None:
         app, col = self.app, self.app.col
         bg, _hover, border = self.colors()
+        line_col = blend(col(ink(border)), col(border), 0.22)      # тонкі межі: білу рамку видно й на білому
+        plain = self.frame_color() in ("#ffffff", self.GRAY)
+        btn_bg = (BTN2 if plain else border)
         self.font.configure(size=-max(8, round(self.font_px() * app.scaling())),
                             weight="bold" if app.settings["overlay_bold"] else "normal")
         text_fg = app.settings["overlay_ink"] or col(ink(bg))
         if self.body is not None:
             self.body.destroy()
-        for wdg in (self.outer, self.top_row, self.foot):
+        for wdg in (self.outer, self.top_row):
             wdg.configure(bg=col(border))
-        for wdg in (self.bar, self.gear, self.grip, self.hint):
+        self.outer.configure(highlightthickness=1, highlightbackground=line_col)
+        for wdg in (self.bar, self.gear, self.grip):
             wdg.configure(bg=col(border), fg=col(ink(border)))
         if self.tools is not None:
             self._build_tools()
-        self.body = tk.PanedWindow(self.outer, orient="horizontal" if horiz else "vertical", sashwidth=6, bd=0,
+        self.body = tk.PanedWindow(self.outer, orient="horizontal" if horiz else "vertical", sashwidth=self.SASH, bd=0,
                                    bg=col(border), opaqueresize=True)
-        self.body.pack(fill="both", expand=True, padx=self.EDGE, pady=(2, 0))
+        self.body.pack(fill="both", expand=True, padx=self.EDGE, pady=(1, self.EDGE))
         self.body.bind("<ButtonRelease-1>", lambda e: self._save_sizes(), add="+")
         # вікно розтягують — частки ті самі; після вбудованого перерахунку PanedWindow, а не до нього
         self._sash_job = None
         self.body.bind("<Configure>", self._sashes_later, add="+")
         self.panes = []
         for k in self.order():
-            fr = tk.Frame(self.body, bg=col(bg), highlightthickness=2, highlightbackground=col(bg))
-            head = tk.Label(fr, text="⠿  " + ("зараз у буфері" if k == 0 else f"{k + 1}-ше з останніх"), anchor="w",
-                            font=app.pf.tiny, bg=col(bg), fg=col(ink(bg, "muted")), cursor="fleur", padx=6)
-            line = tk.Frame(fr, bg=col(bg))
-            line.pack(fill="x")
-            btn = tk.Label(line, text="Copy", font=app.pf.bold, bg=col(ACCENT), fg="#ffffff", cursor="hand2", padx=10,
-                           pady=1)
-            btn.pack(side="right", padx=6, pady=3)
-            btn.bind("<ButtonRelease-1>", lambda e, k=k: self.copy(k))
-            head.pack(in_=line, side="left", fill="x", expand=True)
-            head.lift()
+            fr = tk.Frame(self.body, bg=col(bg), highlightthickness=1, highlightbackground=line_col, cursor="hand2")
+            btn = tk.Label(fr, text="Copy", font=app.pf.bold, width=5, bg=col(btn_bg), fg=col(ink(btn_bg)),
+                           cursor="hand2", padx=4, pady=1)
+            btn.pack(side="bottom" if horiz else "right", anchor="se" if horiz else "ne", padx=4, pady=3)
             box = tk.Text(fr, wrap="word", bd=0, highlightthickness=0, font=self.font, bg=col(bg), fg=text_fg,
-                          width=1, height=1, padx=8, pady=2, cursor="hand2", state="disabled", takefocus=0)
+                          width=1, height=1, padx=8, pady=3, cursor="hand2", state="disabled", takefocus=0)
             box.pack(fill="both", expand=True)
             # без класу Text: його клік на Windows забирає фокус (вікно програми ставало «активним», і це ховалось).
             # Виділення — своє: клік копіює все, протягування — лише виділений шматок; коліщатко — прокрутка
@@ -1283,13 +1301,18 @@ class ClipOverlay:
             box.bind("<B1-Motion>", lambda e, b=box: self._pick_motion(b, e))
             box.bind("<ButtonRelease-1>", lambda e, b=box, k=k: self._pick_release(b, k))
             box.bind("<MouseWheel>", lambda e, b=box: b.yview_scroll(-1 if e.delta > 0 else 1, "units"))
-            self.body.add(fr, minsize=int(38 * app.scaling()), stretch="always")
-            head.bind("<ButtonPress-1>", lambda e, k=k: self._swap_press(k))
-            head.bind("<B1-Motion>", self._swap_motion)
-            head.bind("<ButtonRelease-1>", self._swap_release)
-            for wdg in (head, box):
+            line, press = self.font.metrics("linespace") + 8, btn.winfo_reqheight() + 8
+            self._pane_min = line + press if horiz else max(line, press)
+            self.body.add(fr, minsize=int(60 * app.scaling()) if horiz else self._pane_min, stretch="always")
+            for wdg in (fr, btn):                  # уся комірка — кнопка; перетягнути на іншу — поміняти місцями
+                wdg.bind("<ButtonPress-1>", lambda e, k=k: self._swap_press(k))
+                wdg.bind("<B1-Motion>", self._swap_motion)
+                wdg.bind("<ButtonRelease-1>", self._swap_release)
+            for wdg in (fr, btn, box):
                 wdg.bind("<Button-3>", lambda e: self.toggle_tools())
-            self.panes.append({"n": k, "frame": fr, "head": head, "text": box, "bg": col(bg), "value": ""})
+            self.panes.append({"n": k, "frame": fr, "btn": btn, "text": box, "line": line_col, "value": "",
+                               "btn_look": (col(btn_bg), col(ink(btn_bg))), "job": None})
+        self.grip.lift()
 
     def _sashes_later(self, _e=None) -> None:
         if self._sash_job is None:
@@ -1311,7 +1334,7 @@ class ClipOverlay:
         if len(fr) != n or not 0.98 < sum(fr) < 1.02:
             fr = [1 / n] * n
         horiz = str(self.body.cget("orient")) == "horizontal"
-        total = (self.body.winfo_width() if horiz else self.body.winfo_height()) - 6 * (n - 1)
+        total = (self.body.winfo_width() if horiz else self.body.winfo_height()) - self.SASH * (n - 1)
         if total < 20:
             return
         # саме розміри елементів, а не sash_place: межі до першої розкладки PanedWindow «не слухаються»
@@ -1324,7 +1347,7 @@ class ClipOverlay:
         if len(sizes) > 1 and sum(sizes) > 0:
             self.app.settings["overlay_sizes"] = [round(v / sum(sizes), 4) for v in sizes]
 
-    # -- «⠿»: поміняти елементи місцями ------------------------------------------------------------------
+    # -- кнопка й поля комірки: клік — копіювати, перетягнути на іншу — поміняти місцями ------------------------------------------------------------------
     def _pane_at(self, x: int, y: int) -> dict | None:
         for p in self.panes:
             f = p["frame"]
@@ -1340,15 +1363,19 @@ class ClipOverlay:
         over = self._pane_at(e.x_root, e.y_root)
         for p in self.panes:
             on = p is over and p["n"] != getattr(self, "_swap", None)
-            p["frame"].configure(highlightbackground=self.app.col(ACCENT) if on else p["bg"])
+            p["frame"].configure(highlightbackground=self.app.col(ACCENT) if on else p["line"])
 
     def _swap_release(self, e) -> None:
         k, self._swap = getattr(self, "_swap", None), None
         over = self._pane_at(e.x_root, e.y_root)
         for p in self.panes:
-            p["frame"].configure(highlightbackground=p["bg"])
-        if k is not None and over is not None and over["n"] != k:
+            p["frame"].configure(highlightbackground=p["line"])
+        if k is None or over is None:
+            return
+        if over["n"] != k:
             self.swap(k, over["n"])
+        else:
+            self.copy(k)
 
     def swap(self, a: int, b: int) -> None:
         order = self.order()
@@ -1358,8 +1385,6 @@ class ClipOverlay:
         self.refresh()
 
     # -- копіювання звідси ----------------------------------------------------------------------------------
-    HINT = "Клік по тексту — копіювати, протягнути — лише частину"
-
     def copy(self, k: int, part: str = "") -> None:
         # саме те, що видно в цій комірці (після копіювання порядок «останніх» змінюється)
         text = part or next((p["value"] for p in self.panes if p["n"] == k), "")
@@ -1367,7 +1392,7 @@ class ClipOverlay:
             return
         self._frozen = text
         self.app.copy_to_clipboard(text)
-        self.say("✓ Скопійовано: " + clip(" ".join(text.split()), 40))
+        self.flash(k)
 
     def _pointer_inside(self) -> bool:
         t = self.top
@@ -1378,15 +1403,22 @@ class ClipOverlay:
         except tk.TclError:
             return False
 
-    def say(self, text: str) -> None:
-        self.hint.configure(text=text, font=self.app.pf.bold)
-        if self._hint_job is not None:
-            self.top.after_cancel(self._hint_job)
+    def flash(self, k: int) -> None:
+        """Скопійовано: «Copy» цієї комірки на мить стає зеленою «✓» — без жодних написів."""
+        p = next((p for p in self.panes if p["n"] == k), None)
+        if p is None:
+            return
+        if p["job"] is not None:
+            self.top.after_cancel(p["job"])
+        p["btn"].configure(text="✓", bg="#107c10", fg="#ffffff")
 
         def back() -> None:
-            self._hint_job = None
-            self.hint.configure(text=self.HINT, font=self.app.pf.tiny)
-        self._hint_job = self.top.after(2500, back)
+            p["job"] = None
+            try:
+                p["btn"].configure(text="Copy", bg=p["btn_look"][0], fg=p["btn_look"][1])
+            except tk.TclError:                    # вікно тим часом перебудували або закрили
+                pass
+        p["job"] = self.top.after(1000, back)
 
     def _pick_press(self, box, e) -> None:
         box.tag_remove("pick", "1.0", "end")
@@ -1417,9 +1449,17 @@ class ClipOverlay:
     def colors(self) -> tuple:
         """(фон, фон при наведенні, рамка) вікна; без кольору — білий фон."""
         tint_, sat = self.app.settings["overlay_tint"], self.app.settings["overlay_sat"]
+        frame = self.frame_color()
         if tint_ in ("", "#ffffff"):
-            return CARD, CARD_HOVER, ACCENT
-        return card_colors(tint_, sat=sat if sat >= 0 else None, which=1)
+            bg, hover, border = CARD, CARD_HOVER, frame
+        else:
+            bg, hover, border = card_colors(tint_, sat=sat if sat >= 0 else None, which=1)
+        return bg, hover, (frame, frame) if frame else border
+
+    def frame_color(self) -> str:
+        """Колір рамки: вибраний; якщо не вибирали — сірий, а в кольоровому вікні ("") — за кольором фону."""
+        st = self.app.settings
+        return st["overlay_frame"] or (self.GRAY if st["overlay_tint"] in ("", "#ffffff") else "")
 
     def toggle_tools(self) -> None:
         t = self.top
@@ -1454,9 +1494,9 @@ class ClipOverlay:
             self.tools.destroy()
         box = self.tools = tk.Frame(self.outer, bg=app.col(CARD))
         box.pack(fill="x", padx=self.EDGE, pady=(2, 0), after=self.top_row)
-        rows = [tk.Frame(box, bg=app.col(CARD)) for _ in range(4)]
-        for row in rows:
-            row.pack(fill="x", padx=4, pady=3)
+        rows = [tk.Frame(box, bg=app.col(CARD)) for _ in range(5)]
+        for i in (0, 4, 1, 2, 3):                  # «Рамка» — одразу під «Фон»
+            rows[i].pack(fill="x", padx=4, pady=3)
 
         def button(row, text, run, on=False, bg=None):
             b = tk.Label(row, text=text, font=app.pf.bold, cursor="hand2", padx=7, pady=2, bd=0, highlightthickness=2,
@@ -1473,6 +1513,9 @@ class ClipOverlay:
         caption(rows[0], "Фон")
         self.swatches = [button(rows[0], "  ", lambda c=c: self._set("overlay_tint", c), (st["overlay_tint"] or "#ffffff")
                                 == c, c) for c in ["#ffffff"] + PALETTE]
+        caption(rows[4], "Рамка")
+        self.frames = [button(rows[4], "  ", lambda c=c: self._set("overlay_frame", c), self.frame_color() == c, c)
+                       for c in ["#ffffff", self.GRAY] + PALETTE]
         caption(rows[2], "Текст")
         self.inks = [button(rows[2], "А", lambda c=c: self._set("overlay_ink", c), st["overlay_ink"] == c,
                             c or None) for c in ["", "#000000", "#ffffff"] + PALETTE[:6]]

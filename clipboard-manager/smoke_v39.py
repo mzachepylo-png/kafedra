@@ -447,6 +447,50 @@ pump(200)
 assert ov.visible and t.winfo_width() == w0 + 100, "розмір і місце збережено"
 now = [p["frame"].winfo_height() for p in ov.panes]
 assert abs(now[0] / sum(now) - sizes[0]) < 0.05, (now, sizes, ov.body.winfo_height())
+# жодних підписів: лише тексти, «Copy», ⚙ і куток; синього немає; рядок тексту видно в кожній комірці
+def labels(w):
+    out = [w.cget("text")] if w.winfo_class() == "Label" else []
+    return out + [t_ for c_ in w.winfo_children() for t_ in labels(c_)]
+def line_seen(p_):
+    p_["text"].update_idletasks()
+    x_, y_, w_, h_ = p_["text"].bbox("1.0")
+    return y_ + h_ <= p_["text"].winfo_height() and p_["text"].winfo_height() >= ov.font.metrics("linespace")
+assert set(labels(ov.top)) <= {"", "⚙", "◢", "Copy"}, labels(ov.top)
+assert ov.outer.cget("bg") == ov.GRAY and ov.panes[0]["btn"].cget("bg") != app.col(cm.ACCENT)
+for horiz_ in (False, True):
+    app.set_overlay_horizontal(horiz_)
+    for px_ in (14, 32):
+        ov._set("overlay_font", px_)
+        settings["overlay_sizes"] = []
+        ov._size_press(SimpleNamespace(x=1, y=1, x_root=500, y_root=500), "s")
+        ov._size_motion(ev(500, -900))             # стиснути до краю
+        ov._drag = None
+        pump()
+        assert all(line_seen(p_) for p_ in ov.panes), (horiz_, px_, t.geometry())
+ov._set("overlay_font", 14)
+app.set_overlay_horizontal(False)
+ov._size_press(SimpleNamespace(x=1, y=1, x_root=500, y_root=500), "s")
+ov._size_motion(ev(500, 500 + 120))
+ov._drag = None
+pump()
+shot("cm42_overlay_gray")
+# клік по полю комірки під кнопкою й по самій кнопці — копіює; «✓» на мить
+for w_, k_ in (("frame", 1), ("btn", 2)):
+    p_ = next(p_ for p_ in ov.panes if p_["n"] == k_)
+    f_ = p_[w_]
+    want_ = p_["value"]
+    at_ = dict(x=f_.winfo_width() - 4, y=f_.winfo_height() - 4, rootx=f_.winfo_rootx() + f_.winfo_width() - 4,
+               rooty=f_.winfo_rooty() + f_.winfo_height() - 4)
+    f_.event_generate("<ButtonPress-1>", **at_)
+    f_.event_generate("<ButtonRelease-1>", **at_)
+    assert clipboard() == want_ and p_["btn"].cget("text") == "✓", (w_, clipboard(), want_)
+    ov._frozen = None
+    pump()
+ov._set("overlay_frame", "#ffffff")
+pump()
+assert ov.outer.cget("bg") == "#ffffff" and ov.panes[0]["frame"].cget("highlightbackground") != "#ffffff"
+shot("cm42_overlay_white")
+ov._set("overlay_frame", "")
 app.set_overlay_horizontal(True)
 pump()
 assert ov.panes[0]["frame"].winfo_rooty() == ov.panes[1]["frame"].winfo_rooty()
@@ -464,8 +508,8 @@ assert ov.font.actual("weight") == "normal" and ov.panes[0]["text"].cget("fg") =
 ov._set("overlay_bold", True)
 ov._set("overlay_ink", "")
 pump()
-assert ov.font.actual("weight") == "bold" and all(b.winfo_ismapped() for b in ov.inks + ov.swatches + [ov.bold_btn])
-assert max(b.winfo_rootx() + b.winfo_width() for b in ov.inks + ov.swatches) <= ov.top.winfo_rootx() + ov.top.winfo_width()
+assert ov.font.actual("weight") == "bold" and all(b.winfo_ismapped() for b in ov.inks + ov.swatches + ov.frames + [ov.bold_btn])
+assert max(b.winfo_rootx() + b.winfo_width() for b in ov.inks + ov.swatches + ov.frames) <= ov.top.winfo_rootx() + ov.top.winfo_width()
 shot("cm39_overlay_tools")
 ov.copy(1)
 assert clipboard() == app.recent[0]["text"]

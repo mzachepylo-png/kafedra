@@ -44,6 +44,7 @@ def mid(w):
 
 
 pump(1500)
+app.set_overlay_count(3)
 app.set_overlay(True)
 app.hide_window()
 pump(600)
@@ -73,13 +74,21 @@ x, y = ov.panes[1]["text"].winfo_rootx() + 15, ov.panes[1]["text"].winfo_rooty()
 hit = root.winfo_containing(x, y)
 drag(x, y, x, y)
 print("click", (x, y), "під курсором", hit, "віконце", ov.panes[1]["text"], ov.panes[1]["text"].winfo_height(),
-      "останні", [r["text"] for r in app.recent], "підказка", ov.hint.cget("text"), flush=True)
+      "останні", [r["text"] for r in app.recent], "кнопка", ov.panes[1]["btn"].cget("text"), flush=True)
 assert root.clipboard_get() == "друга копіпаста", root.clipboard_get()
 assert ov.visible and top.winfo_viewable(), "після кліку вікно лишається"
 drag(x, y, x, y)
 drag(x, y, x, y)
 assert root.clipboard_get() == "друга копіпаста", "повторний клік — той самий текст"
 print("click copies OK")
+f2 = ov.panes[2]["frame"]          # порожнє місце комірки: під кнопкою «Copy», далеко від тексту
+x, y = f2.winfo_rootx() + f2.winfo_width() - 30, f2.winfo_rooty() + f2.winfo_height() - 4
+want = ov.panes[2]["value"]
+drag(x, y, x, y)
+assert root.clipboard_get() == want, (root.clipboard_get(), want, root.winfo_containing(x, y))
+drag(*mid(ov.panes[0]["btn"]), *mid(ov.panes[0]["btn"]))
+assert root.clipboard_get() == ov.panes[0]["value"]
+print("click anywhere in a pane copies OK")
 box = ov.panes[0]["text"]
 box.update_idletasks()
 end = box.bbox("1.6")           # комірки не міняються місцями, поки курсор над вікном
@@ -93,6 +102,9 @@ s = ov.swatches[2]
 drag(*mid(s), *mid(s))
 assert st["overlay_tint"] == cm.PALETTE[1] and str(ov.panes[0]["text"].cget("bg")) != "#ffffff", st["overlay_tint"]
 print("colour OK", st["overlay_tint"])
+drag(*mid(ov.frames[0]), *mid(ov.frames[0]))
+assert st["overlay_frame"] == "#ffffff" and str(ov.outer.cget("bg")) == "#ffffff"
+print("white frame OK")
 drag(*mid(ov.bold_btn), *mid(ov.bold_btn))
 assert st["overlay_bold"] is False and ov.font.actual("weight") == "normal"
 drag(*mid(ov.inks[4]), *mid(ov.inks[4]))
