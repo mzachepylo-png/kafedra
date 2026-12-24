@@ -268,6 +268,12 @@ class Preset:
                 cat["hide_right"] = True                  # у цій папці форматування й фрази згорнуті вправо
             if isinstance(c.get("parent"), str) and c["parent"]:
                 cat["parent"] = c["parent"]               # підпапка: id батьківської папки
+            cell = c.get("cell")
+            if (isinstance(cell, list) and len(cell) == 2 and all(type(v) is int for v in cell)
+                    and 0 <= cell[0] < MAX_CELL_ROW and 0 <= cell[1] < MAX_CELL_COL):
+                cat["cell"] = list(cell)                  # місце картки підпапки в сітці батьківської папки
+            if type(c.get("pos")) is int and c["pos"] >= 0:
+                cat["pos"] = c["pos"]                     # її номер серед записів (список); без нього — в кінці
             if c.get("view") in CAT_VIEWS:
                 cat["view"] = c["view"]                   # власний вигляд записів папки: список / плитки
             if c.get("no_colors") is True:
@@ -571,9 +577,9 @@ class Preset:
         changed = False
         for sid, cell in cells.items():
             found = self.find_snippet(sid)
-            if not found:
+            snip = found[1] if found else self.category(sid)          # картка підпапки стоїть у сітці, як запис
+            if not snip:
                 continue
-            snip = found[1]
             if cell is None:
                 changed |= snip.pop("cell", None) is not None
                 continue
@@ -734,6 +740,8 @@ class Preset:
             return False
         if (cat.get("parent") or None) == target_id:
             return False
+        cat.pop("cell", None)
+        cat.pop("pos", None)
         if target_id:
             cat["parent"] = target_id
         else:
@@ -761,6 +769,8 @@ class Preset:
                 ch.pop("parent", None)
             else:
                 ch["parent"] = target_id
+            ch.pop("cell", None)
+            ch.pop("pos", None)
         self.categories.remove(cat)
         self.save()
         return moved
@@ -958,6 +968,36 @@ class Preset:
                              own_border=s.get("border"), border=s.get("border") or c.get("border"))
                         for s in c["snippets"] if not q or q in s["text"].lower()]
         return out
+
+    def folder_items(self, cat_id: str) -> list[dict]:
+        """Вміст відкритої папки: записи і картки підпапок упереміш (підпапка — такий самий елемент списку;
+        нова, як і новий запис, — у кінці)."""
+        out = self.snippets(cat_id)
+        kids = self.children(cat_id)
+        for k in sorted((k for k in kids if "pos" in k), key=lambda k: k["pos"]) + [k for k in kids if "pos" not in k]:
+            it = {"id": k["id"], "text": k["name"], "ts": 0.0, "category": cat_id, "color": k["color"],
+                  "border": k.get("border"), "sat": k.get("sat"), "user_link": False, "shape": k.get("shape"),
+                  "folder": self.count(k["id"]) + len(self.children(k["id"]))}
+            if k.get("cell"):
+                it["cell"] = k["cell"]
+            out.insert(min(k["pos"], len(out)) if "pos" in k else len(out), it)
+        return out
+
+    def place_in_folder(self, cat_id: str, item_id: str, index: int) -> bool:
+        """Ставить запис або картку підпапки на місце ``index`` серед усього вмісту папки."""
+        old = [i["id"] for i in self.folder_items(cat_id)]
+        if item_id not in old:
+            return False
+        new = [i for i in old if i != item_id]
+        new.insert(max(0, min(len(new), index)), item_id)
+        if new == old:
+            return False
+        rank = {i: n for n, i in enumerate(new)}
+        self.category(cat_id)["snippets"].sort(key=lambda s: rank[s["id"]])
+        for k in self.children(cat_id):
+            k["pos"] = rank[k["id"]]
+        self.save()
+        return True
 
     def count(self, cat_id: str) -> int:
         cat = self.category(cat_id)
@@ -1481,6 +1521,9 @@ DEFAULT_SETTINGS = {
     "overlay_sizes": [],        # частки висоти / ширини елементів
     "overlay_tint": "",         # колір цього вікна ("" — білий фон) і його насиченість (-1 — загальна)
     "overlay_sat": -1,
+    "overlay_ink": "",          # колір тексту ("" — чорний / білий за фоном)
+    "overlay_bold": True,       # жирний текст
+    "overlay_font": 14,         # розмір тексту, px
     "overlay_horizontal": False,  # елементи в ряд (інакше — стовпчиком)
 }
 MAX_SAVED_COLORS = 24

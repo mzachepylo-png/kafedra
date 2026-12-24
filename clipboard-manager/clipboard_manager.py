@@ -62,7 +62,7 @@ from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset,
                    default_data_dir, history_path, open_startup_preset, PHRASES_ID, PHRASES_NAME)
 from winsys import (Curtain, MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
                     make_spec, valid_trigger,
-                    work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
+                    work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, APP_VERSION, clipboard_sequence, hotkey_label,
                     set_clipboard_rich,
                     icon_ico_path, icon_png_base64, notify, start_tray)
 
@@ -1087,6 +1087,8 @@ class ClipOverlay:
         self.grip.bind("<B1-Motion>", self._size_motion)
         self.grip.bind("<ButtonRelease-1>", self._save_geometry)
         self._hint_job = None
+        self._grown = None                         # розмір вікна до відкриття «⚙ Вигляд» (кнопкам треба місце)
+        self.font = tkfont.Font(root=app.root, family=FONT, size=-13, weight="bold")      # шрифт копіпаст — власний
         self.body = None
         for wdg, press, move in ((self.bar, self._move_press, self._move_motion),
                                  (self.outer, self._size_press, self._size_motion)):
@@ -1213,7 +1215,8 @@ class ClipOverlay:
         n, horiz = self.count(), bool(app.settings["overlay_horizontal"])
         texts = [r["text"] for r in app.recent[:n]]
         shape = (n, horiz, tuple(self.order()), app._dark, app.settings["overlay_tint"], app.settings["overlay_sat"],
-                 sat_of(1), app.scaling())
+                 sat_of(1), app.scaling(), app.settings["overlay_bold"], app.settings["overlay_font"],
+                 app.settings["overlay_ink"])
         if force or self.sig is None or self.sig[0] != shape:
             self._build(n, horiz)
         elif self.sig[1] == texts:
@@ -1230,6 +1233,9 @@ class ClipOverlay:
     def _build(self, n: int, horiz: bool) -> None:
         app, col = self.app, self.app.col
         bg, _hover, border = self.colors()
+        self.font.configure(size=-max(8, round(self.font_px() * app.scaling())),
+                            weight="bold" if app.settings["overlay_bold"] else "normal")
+        text_fg = app.settings["overlay_ink"] or col(ink(bg))
         if self.body is not None:
             self.body.destroy()
         for wdg in (self.outer, self.top_row, self.foot):
@@ -1258,7 +1264,7 @@ class ClipOverlay:
             btn.bind("<ButtonRelease-1>", lambda e, k=k: self.copy(k))
             head.pack(in_=line, side="left", fill="x", expand=True)
             head.lift()
-            box = tk.Text(fr, wrap="word", bd=0, highlightthickness=0, font=app.pf.bold, bg=col(bg), fg=col(ink(bg)),
+            box = tk.Text(fr, wrap="word", bd=0, highlightthickness=0, font=self.font, bg=col(bg), fg=text_fg,
                           width=1, height=1, padx=8, pady=2, cursor="hand2", state="disabled", takefocus=0)
             box.pack(fill="both", expand=True)
             # без класу Text: його клік на Windows забирає фокус (вікно програми ставало «активним», і це ховалось).
@@ -1394,11 +1400,27 @@ class ClipOverlay:
         return card_colors(tint_, sat=sat if sat >= 0 else None, which=1)
 
     def toggle_tools(self) -> None:
+        t = self.top
         if self.tools is not None:
             self.tools.destroy()
             self.tools = None
-        else:
-            self._build_tools()
+            if self._grown and (t.winfo_width(), t.winfo_height(), t.winfo_x(), t.winfo_y()) == self._grown[1]:      # розмір не міняли — як було
+                t.geometry(self._grown[0])
+            self._grown = None
+            return
+        self._build_tools()
+        t.update_idletasks()
+        was = f"{t.winfo_width()}x{t.winfo_height()}+{t.winfo_x()}+{t.winfo_y()}"
+        w = max(t.winfo_width(), self.tools.winfo_reqwidth() + 2 * self.EDGE)
+        h = t.winfo_height() + self.tools.winfo_reqheight()
+        x, y = t.winfo_x(), t.winfo_y()
+        area = work_area_at(x + 5, y + 5) or (0, 0, t.winfo_screenwidth(), t.winfo_screenheight())
+        x, y = max(area[0], min(x, area[2] - w)), max(area[1], min(y, area[3] - h))
+        t.geometry(f"{w}x{h}+{x}+{y}")
+        self._grown = (was, (w, h, x, y))
+
+    def font_px(self) -> int:
+        return max(9, min(32, int(self.app.settings["overlay_font"])))
 
     def _set(self, key: str, value) -> None:
         self.app.settings[key] = value
@@ -1410,7 +1432,7 @@ class ClipOverlay:
             self.tools.destroy()
         box = self.tools = tk.Frame(self.outer, bg=app.col(CARD))
         box.pack(fill="x", padx=self.EDGE, pady=(2, 0), after=self.top_row)
-        rows = [tk.Frame(box, bg=app.col(CARD)) for _ in range(2)]
+        rows = [tk.Frame(box, bg=app.col(CARD)) for _ in range(4)]
         for row in rows:
             row.pack(fill="x", padx=4, pady=3)
 
@@ -1422,8 +1444,24 @@ class ClipOverlay:
             b.bind("<ButtonRelease-1>", lambda e: run())
             return b
 
+        def caption(row, text):
+            tk.Label(row, text=text, font=app.pf.small, width=7, anchor="w", bg=app.col(CARD),
+                     fg=app.col(TEXT)).pack(side="left")
+
+        caption(rows[0], "Фон")
         self.swatches = [button(rows[0], "  ", lambda c=c: self._set("overlay_tint", c), (st["overlay_tint"] or "#ffffff")
                                 == c, c) for c in ["#ffffff"] + PALETTE]
+        caption(rows[2], "Текст")
+        self.inks = [button(rows[2], "А", lambda c=c: self._set("overlay_ink", c), st["overlay_ink"] == c,
+                            c or None) for c in ["", "#000000", "#ffffff"] + PALETTE[:6]]
+        for b, c in zip(self.inks, ["", "#000000", "#ffffff"] + PALETTE[:6]):
+            b.configure(fg=app.col(TEXT) if not c else "#000000" if c == "#ffffff" else "#ffffff", text="А" if c else "Авто")
+        caption(rows[3], "Шрифт")
+        bold = bool(st["overlay_bold"])
+        self.bold_btn = button(rows[3], "Ж  Жирний", lambda: self._set("overlay_bold", not bold), bold)
+        px = self.font_px()
+        button(rows[3], "A −", lambda: self._set("overlay_font", max(9, px - 2)))
+        button(rows[3], "A ＋", lambda: self._set("overlay_font", min(32, px + 2)))
         sat = st["overlay_sat"] if st["overlay_sat"] >= 0 else round(sat_of(1) * 100)
         button(rows[1], "Колір −", lambda: self._set("overlay_sat", max(0, sat - 15)))
         button(rows[1], "Колір ＋", lambda: self._set("overlay_sat", min(100, sat + 15)))
@@ -4185,6 +4223,7 @@ class Card:
         self.app, self.iid, self.tile = app, it["id"], tile
         self.text, self.ts, self.color, self.bcolor = it["text"], it["ts"], it.get("color"), it.get("border")
         self.v2 = "ctor" if it.get("ctor") else bool(it.get("v2"))
+        self.folder, self.own_shape = it.get("folder"), it.get("shape")      # картка підпапки: скільки в ній записів
         self.ulink = card_user_link(it)
         self.sat = it.get("sat") if "category" in it else None       # власна насиченість запису
         self.fill, self.hover, self.border = card_colors(self.color, self.bcolor, self.sat)
@@ -4266,6 +4305,8 @@ class Card:
         self.flash_lbl = None
         self.badge = None
         self._sync_badge()
+        if self.folder is not None:
+            self.body.configure(font=pf.card)
         # одна пара «bindtag» на всі картки замість ~25 прив'язок на кожну (див. App._init_tags);
         # клік у правій зоні ігнорується в App._drag_press (порівняння з лівим краєм self.zone)
         for w in (f._canvas, self.bar, self.body) + ((self.clip, self.more_hint) if self.clip is not None else (self.icon,)):
@@ -4320,7 +4361,7 @@ class Card:
         return body + mark + ("   @ user" if self.ulink else "")
 
     def shape(self) -> str:
-        return shape_for_color(self.color)
+        return self.own_shape or "▸" if self.folder is not None else shape_for_color(self.color)
 
     def _sync_icon(self) -> None:
         """Фігура кольору запису — окремим великим значком (у списку — перед текстом, у плитці — зверху зліва)."""
@@ -4338,11 +4379,14 @@ class Card:
 
     def _sync_badge(self) -> None:
         """Яскрава плашка «⧉ КОНСТРУКТОР» у службовій зоні картки (клік — відкрити вибір)."""
-        want = self.v2 == "ctor"
+        want = self.v2 == "ctor" or self.folder is not None
+        text = "⧉ КОНСТРУКТОР" if self.folder is None else f"▣ ПАПКА · {self.folder}"
         badge = getattr(self, "badge", None)
+        if want and badge is not None and badge.cget("text") != text:
+            badge.configure(text=text)
         if want and badge is None:
             a = self.app
-            self.badge = tk.Label(self.lead if self.tile else self.zone, text="⧉ КОНСТРУКТОР", font=a.pf.badge,
+            self.badge = tk.Label(self.lead if self.tile else self.zone, text=text, font=a.pf.badge,
                                   fg="#ffffff", bg=a.col(BADGE), padx=7, pady=3, cursor="hand2")
             if self.tile:
                 self.badge.pack(side="left", pady=(2, 0))
@@ -4447,6 +4491,10 @@ class Card:
         text, ts, color, bcolor = it["text"], it["ts"], it.get("color"), it.get("border")
         v2, ulink = "ctor" if it.get("ctor") else bool(it.get("v2")), card_user_link(it)
         style = card_style(it)
+        if (it.get("folder"), it.get("shape")) != (self.folder, self.own_shape):
+            self.folder, self.own_shape = it.get("folder"), it.get("shape")
+            self._sync_badge()
+            self._sync_icon()
         if (text != self.text or ts != self.ts or v2 != self.v2 or ulink != self.ulink or color != self.color
                 or style != self.style):
             self.text, self.ts, self.v2, self.ulink, self.color, self.style = text, ts, v2, ulink, color, style
@@ -6141,11 +6189,6 @@ class App:
         self.merge_btn = ctk.CTkButton(head, text="Об'єднати і копіювати", width=300, height=48, corner_radius=12,
                                        fg_color=ACCENT, hover_color=ACCENT_HOVER, text_color="#ffffff",
                                        font=self.f.big, command=lambda: self.merge_checked(self.merge_btn))
-        # підпапки відкритої папки: кольорові кнопки (клік — відкрити; перетягніть запис на кнопку — перемістити)
-        self.sub_bar = tk.Frame(mid, bg=self.col(PANEL))
-        self._themed.append((self.sub_bar, PANEL, None))
-        self._sub_chips: dict[str, ctk.CTkButton] = {}
-        self._sub_sig = None
         self.sel_bar = ctk.CTkFrame(mid, fg_color="transparent")
         self.sel_all_btn = ctk.CTkButton(self.sel_bar, text="Вибрати все", width=118, height=30, corner_radius=9,
                                          fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.body,
@@ -6862,7 +6905,7 @@ class App:
 
     # -- відображення -----------------------------------------------------
     def _update_title(self) -> None:
-        self.root.title(f"{APP_NAME} — {self.preset.name}")
+        self.root.title(f"{APP_NAME} v{APP_VERSION} — {self.preset.name}")
         self.preset_name.configure(text=clip(self.preset.name, 26))
         self.preset_file.configure(text=clip(os.path.basename(self.preset.path), 36))
 
@@ -7659,9 +7702,9 @@ class App:
         q = self._query()
         if self._is_history():
             return self.history.view(q)
-        items = self.preset.snippets(self.view, q)
+        items = self.preset.snippets(self.view, q) if q.strip() else self.preset.folder_items(self.view)
         if (self.preset.category(self.view) or {}).get("no_colors"):     # «Вимкнути кольори»: лише показ
-            items = [dict(i, color=None, border=None) for i in items]
+            items = [i if "folder" in i else dict(i, color=None, border=None) for i in items]
         return items
 
     def render_list(self, scroll_top: bool = False) -> None:
@@ -7987,44 +8030,6 @@ class App:
             txt = "Увімкнути кольори" if cat.get("no_colors") else "Вимкнути кольори"
             if self.colors_off_btn.cget("text") != txt:
                 self.colors_off_btn.configure(text=txt)
-        kids = self.preset.children(self.view) if on else []
-        sig = tuple((k["id"], k["name"], k["color"], k.get("shape"), self.preset.count(k["id"])) for k in kids) \
-            + ((self.view,) if on else ())
-        if sig == self._sub_sig:
-            return
-        self._sub_sig = sig
-        for part in getattr(self, "_sub_parts", []):
-            self._row_keys.pop(part, None)
-        self._sub_parts = []
-        for b in self._sub_chips.values():
-            b.destroy()
-        self._sub_chips = {}
-        for w in list(self.sub_bar.winfo_children()):
-            w.destroy()
-        show = on and self.view != PHRASES_ID
-        if show:
-            for k in kids:
-                fill = row_colors(k["color"])[0]
-                b = ctk.CTkButton(self.sub_bar, text=f"{k.get('shape') or '▸'}  {k['name']}  ({self.preset.count(k['id'])})",
-                                  height=36, corner_radius=10, fg_color=fill, hover_color=row_colors(k["color"])[1],
-                                  border_width=2, border_color=k["color"], text_color=TEXT, font=self.f.bold,
-                                  command=lambda cid=k["id"]: self.select_category(cid))
-                b.pack(side="left", padx=(0, 8), pady=4)
-                b.bind("<Button-3>", lambda e, cid=k["id"]: self.show_category_menu(e.x_root, e.y_root, cid), add="+")
-                self._sub_chips[k["id"]] = b
-                for part in (b, getattr(b, "_canvas", None), getattr(b, "_text_label", None)):
-                    if part is not None:
-                        self._row_keys[part] = k["id"]          # ціль для перетягування записів
-                        self._sub_parts.append(part)
-            add = ctk.CTkButton(self.sub_bar, text="＋ Підпапка", width=120, height=36, corner_radius=10,
-                                fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.body,
-                                command=lambda: self.on_new_subfolder(self.view))
-            add.pack(side="left", pady=4)
-            if not self.sub_bar.winfo_manager():
-                self.sub_bar.pack(fill="x", padx=18, pady=(0, 4), before=self.cards._parent_frame)
-        elif self.sub_bar.winfo_manager():
-            self.sub_bar.pack_forget()
-
     @smooth
     def toggle_folder_colors(self) -> None:
         cat = self.preset.category(self.view)
@@ -8740,7 +8745,7 @@ class App:
             title, count = "", ""                    # сторінка вибору папки — без напису «Оберіть папку»
             keys = "Alt+W/A/S/D — навігація · Space — відкрити папку · Esc — сховати"
         else:
-            title, count = self._view_name(), str(len(self.shown))
+            title, count = self._view_name(), str(sum("folder" not in i for i in self.shown))
             keys = ("Alt+W/S/D — навігація · Alt+A / Esc — назад · Space — копіювати · Alt+Space — копіювати й сховати"
                     if self.folder_first else
                     "Alt+W/A/S/D — навігація · Space — копіювати · Alt+Space — копіювати й сховати · "
@@ -9109,7 +9114,7 @@ class App:
         if not self.sel_id or self._text_of(self.sel_id) is None:
             return
         card = self._card_objs.get(self.sel_id)
-        if card is not None:
+        if card is not None and card.folder is None:
             item = next((i for i in self.shown if i["id"] == self.sel_id), {})
             if not ((item.get("v2") or item.get("ctor")) and not hide and not self.append_armed):
                 self._flash_card(self.sel_id)
@@ -9326,7 +9331,7 @@ class App:
         if not d["active"]:
             card = self._card_objs.get(d["id"])
             alt = d.get("alt") or bool(getattr(e, "state", 0) & ALT_MASK)
-            if card is not None and not (card.v2 and not alt and not self.append_armed):
+            if card is not None and card.folder is None and not (card.v2 and not alt and not self.append_armed):
                 self._flash_card(d["id"])       # видно, що скопійовано (для v.2 без Alt відкривається вікно аппендів)
             self.copy_item(d["id"], hide=True if alt else None)      # Alt + клік: скопіювати й згорнути вікно
             return
@@ -9344,7 +9349,7 @@ class App:
             if self._move_to_cell(d["id"], d["cell"]):
                 self.render()
                 self.set_status("✓ Плитку переміщено", 2500)
-        elif d.get("reorder") is not None and self.preset.move_snippet_to(d["id"], d["reorder"]):
+        elif d.get("reorder") is not None and self.preset.place_in_folder(self.view, d["id"], d["reorder"]):
             self.render()
             self.set_status("✓ Порядок змінено")
 
@@ -9450,6 +9455,9 @@ class App:
         while w is not None:
             if w in self._row_keys:
                 return self._row_keys[w]
+            iid = getattr(w, "_cm_iid", None)
+            if iid is not None:                        # картка підпапки серед записів — теж ціль (але не сама для себе)
+                return iid if self._is_folder_card(iid) and not (self._drag and self._drag["id"] == iid) else None
             w = getattr(w, "master", None)
         return None
 
@@ -9457,13 +9465,9 @@ class App:
         obj = self._row_objs.get(key) if key else None
         if obj:
             obj.mark(on)
-        chip = self._sub_chips.get(key) if key else None
-        if chip is not None:
-            cat = self.preset.category(key)
-            try:
-                chip.configure(border_width=4 if on else 2, border_color=ACCENT if on else (cat or {}).get("color", ACCENT))
-            except tk.TclError:
-                pass
+        card = self._card_objs.get(key) if key and key not in self._row_objs else None
+        if card is not None:
+            card.set_drop(on)
 
     # -- дії над записами -----------------------------------------------------
     def copy_to_clipboard(self, text: str, html: str | None = None) -> None:
@@ -9498,10 +9502,17 @@ class App:
         it = next((i for i in self.shown if i["id"] == item_id), None)
         return it["text"] if it else None
 
+    def _is_folder_card(self, item_id: str | None) -> bool:
+        """Елемент списку — картка підпапки (а не запис)."""
+        return any(i["id"] == item_id and "folder" in i for i in self.shown)
+
     def copy_item(self, item_id: str | None, hide: bool | None = None) -> None:
         """hide=True — після копіювання одразу сховати вікно (Alt + клік); None — за налаштуванням «автохов»."""
         text = self._text_of(item_id)
         if text is None:
+            return
+        if self._is_folder_card(item_id):      # картка підпапки: клік / Space / Enter — відкрити її
+            self.select_category(item_id)
             return
         if self.append_armed:                  # режим Append: клік по запису = «текст запису + результат форматування»
             self._append_to(text, True if hide else None)
@@ -9983,6 +9994,9 @@ class App:
         cat = self.preset.category(cat_id)
         if not cat:
             return
+        if self._is_folder_card(item_id):              # підпапку перетягнули на іншу папку — стає її підпапкою
+            self.on_nest_category(item_id, cat_id)
+            return
         if self._is_history():
             text = self._text_of(item_id) or (self.history.find(item_id) or {}).get("text")
             if not text:
@@ -10000,6 +10014,9 @@ class App:
 
     def on_delete(self, item_id: str) -> None:
         self.log(f"delete {str(item_id)[:8]} view={self.view[:8]}")
+        if self._is_folder_card(item_id):
+            self.on_delete_category(item_id)       # папка — лише з підтвердженням
+            return
         ids = [i["id"] for i in self.shown]
         if item_id in ids and item_id == self.sel_id:   # після видалення виділення переходить на сусіда
             nxt = ids[ids.index(item_id) + 1:] or ids[: ids.index(item_id)][::-1]
@@ -10358,6 +10375,9 @@ class App:
             return
         self.sel_id = item_id
         self._highlight_selection()
+        if self._is_folder_card(item_id):
+            self.show_category_menu(x, y, item_id)
+            return
         hist = self._is_history()
         m = self._new_menu()
         m.add_command("Копіювати", lambda: self.copy_item(item_id), icon="❐")
@@ -10544,6 +10564,17 @@ class App:
         except (OSError, ValueError):
             self.set_status(f"Файл пресета: {path}", 9000)
 
+    def show_program_file(self) -> None:
+        """⚙ → «Версія N»: яка версія і з якої теки зараз працює (щоб не переплутати зі старою копією)."""
+        path = sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__)
+        self.set_status(f"Версія {APP_VERSION}: {path}", 15000)
+        if os.name == "nt":
+            import subprocess
+            try:
+                subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+            except OSError:
+                pass
+
     # -- налаштування ---------------------------------------------------------
     def _popup_settings(self) -> None:
         m = self._new_menu()
@@ -10554,6 +10585,8 @@ class App:
         # пресет — окремим кольоровим блоком угорі (раніше — картка над папками на головному екрані)
         m.add_cascade(f"Пресет: {clip(self.preset.name, 26)}  ·  {clip(os.path.basename(self.preset.path), 30)}",
                       self._build_preset_menu(self._new_menu()), icon="▤", fill=ACCENT_SOFT)
+        m.add_separator()
+        m.add_command(f"Версія {APP_VERSION}  ·  показати файл програми", self.show_program_file, icon="ⓘ")
         m.add_separator()
         m.add_check("Запускати разом з Windows (у фоні)", self.v_autostart,
                     lambda: self.set_autostart(self.v_autostart.get()))
@@ -10665,6 +10698,9 @@ class App:
     def card_right_click(self, e, iid: str) -> None:
         """Правий клік по запису: скопіювати й згорнути програму (як Alt+Space / Alt + клік) — або, якщо це вимкнено
         в ⚙ (чи затиснуто Shift), меню запису."""
+        if self._is_folder_card(iid):
+            self.show_menu(e.x_root, e.y_root, iid)
+            return
         if not self.settings["right_click_copy"] or (getattr(e, "state", 0) & 0x0001):
             self.show_menu(e.x_root, e.y_root, iid)
             return

@@ -90,6 +90,13 @@ s = ov.swatches[2]
 drag(*mid(s), *mid(s))
 assert st["overlay_tint"] == cm.PALETTE[1] and str(ov.panes[0]["text"].cget("bg")) != "#ffffff", st["overlay_tint"]
 print("colour OK", st["overlay_tint"])
+drag(*mid(ov.bold_btn), *mid(ov.bold_btn))
+assert st["overlay_bold"] is False and ov.font.actual("weight") == "normal"
+drag(*mid(ov.inks[4]), *mid(ov.inks[4]))
+assert st["overlay_ink"] and str(ov.panes[0]["text"].cget("fg")) == st["overlay_ink"]
+drag(*mid(ov.gear), *mid(ov.gear))
+assert ov.tools is None
+print("font OK")
 assert ov.visible and not app._app_active() and u.GetForegroundWindow() == fg0, "фокус іншої програми не зачеплено"
 print("OVERLAY MOUSE OK")
 root.destroy()

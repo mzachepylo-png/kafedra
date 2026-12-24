@@ -281,12 +281,15 @@ answers.append("Refunds")
 popups[-1].invoke(popups[-1].labels()[1])
 pump()
 sub = preset.children(cb["id"])[0]
-assert sub["name"] == "Refunds" and sub["id"] in app._sub_chips and sub["id"] not in app._row_objs
+assert sub["name"] == "Refunds" and app._card_objs[sub["id"]].folder == 0 and sub["id"] not in app._row_objs
 moved = next(i for i in app.shown if i["text"] == "CB one")
 card = app._cards[moved["id"]]
 root.update_idletasks()
 sx, sy = card.winfo_rootx() + 40, card.winfo_rooty() + 14
-tx, ty = center(app._sub_chips[sub["id"]])
+assert app.shown[-1]["id"] == sub["id"], "нова підпапка — картка в кінці, як нова копіпаста"
+assert "ПАПКА" in app._card_objs[sub["id"]].badge.cget("text")
+shot("cm39_subfolder_card")
+tx, ty = center(app._cards[sub["id"]])
 app._drag_press(ev(sx, sy), moved["id"])
 app._drag_motion(ev(sx + 30, sy + 20))
 app._drag_motion(ev(tx, ty))
@@ -296,7 +299,23 @@ shot("cm39_subfolder_drag")
 app._drag_release(ev(tx, ty))
 pump()
 assert preset.find_snippet(moved["id"])[0]["id"] == sub["id"], "ЛКМ: перетягнули запис у підпапку"
-app._sub_chips[sub["id"]].invoke()
+assert app._card_objs[sub["id"]].folder == 1, "лічильник на картці"
+# підпапку можна переставити серед записів; порядок зберігається
+if len(app.shown) > 1:
+    assert preset.place_in_folder(cb["id"], sub["id"], 0)
+app.render()
+pump()
+assert app.shown[0]["id"] == sub["id"]
+app.sel_id = sub["id"]
+app._highlight_selection()
+pump()
+shot("cm39_subfolder_first")
+n_pop = len(popups)
+app.card_right_click(ev(tx, ty), sub["id"])
+assert len(popups) == n_pop + 1 and "Нова підпапка…" in popups[-1].labels()
+tx, ty = app._cards[sub["id"]].winfo_rootx() + 40, app._cards[sub["id"]].winfo_rooty() + 40
+app._drag_press(ev(tx, ty), sub["id"])
+app._drag_release(ev(tx, ty))              # звичайний клік по картці — відкрити
 pump()
 assert app.view == sub["id"] and app.title_lbl.cget("text") == "Chargebacks / Refunds"
 app.back_to_folders()
@@ -436,6 +455,16 @@ pump()
 ov._set("overlay_tint", cm.PALETTE[2])
 pump()
 assert ov.panes[0]["text"].cget("bg") != app.col(cm.CARD) and ov.tools is not None
+ov._set("overlay_bold", False)
+ov._set("overlay_ink", cm.PALETTE[3])
+ov._set("overlay_font", 20)
+pump()
+assert ov.font.actual("weight") == "normal" and ov.panes[0]["text"].cget("fg") == cm.PALETTE[3]
+ov._set("overlay_bold", True)
+ov._set("overlay_ink", "")
+pump()
+assert ov.font.actual("weight") == "bold" and all(b.winfo_ismapped() for b in ov.inks + ov.swatches + [ov.bold_btn])
+assert max(b.winfo_rootx() + b.winfo_width() for b in ov.inks + ov.swatches) <= ov.top.winfo_rootx() + ov.top.winfo_width()
 shot("cm39_overlay_tools")
 ov.copy(1)
 assert clipboard() == app.recent[0]["text"]
