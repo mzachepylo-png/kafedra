@@ -1,0 +1,31 @@
+name: Render film (Windows)
+on:
+  push:
+    paths:
+      - clipboard-manager/**
+      - .github/workflows/render-film.yml
+  workflow_dispatch:
+jobs:
+  film:
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r clipboard-manager/requirements.txt mss pillow
+      - name: v38 (before the reveal change)
+        run: |
+          git worktree add ../v38 67a13ad
+          python clipboard-manager/tools/film.py ../v38/clipboard-manager v38 film
+      - name: current
+        run: python clipboard-manager/tools/film.py clipboard-manager now film
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film
+          path: film
