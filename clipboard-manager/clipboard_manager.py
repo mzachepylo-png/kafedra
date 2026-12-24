@@ -5073,6 +5073,7 @@ class App:
         self._warm = False                             # сховане вікно вже намальоване під «плащем» (див. _warm_up)
         self._warm_job = None
         self._clip_fails = 0
+        self._wait_before_painting()
         self._page_at = 0.0                            # коли востаннє змінилась сторінка (див. _busy_input)
         self.still_count = 0
         self._icon_fade = False                # вікно згорнули в панель завдань: прозоре до повного відновлення
@@ -5326,6 +5327,19 @@ class App:
                     self.curtain.down()
                     self.still_count += 1
 
+    def _wait_before_painting(self) -> None:
+        """Tk малює лише в update / update_idletasks: перед ними завіса вже має бути на екрані (Curtain.wait)."""
+        app = self
+        for name in ("update", "update_idletasks"):
+            real = getattr(tk.Misc, name)
+            real = getattr(real, "_cm_real", real)
+
+            def call(widget, _real=real):
+                app.curtain.wait()
+                return _real(widget)
+            call._cm_real = real
+            setattr(tk.Misc, name, call)
+
     def curtain_off(self) -> None:
         """Прибирає завісу негайно: під нею відкривається вікно вибору чи меню (воно чекає на людину)."""
         if self._still:
@@ -5362,6 +5376,7 @@ class App:
         кількох «порожніх» викликів поспіль."""
         import _tkinter
         flags = _tkinter.WINDOW_EVENTS | _tkinter.DONT_WAIT
+        self.curtain.wait()
         one = self.root.tk.dooneevent
         done = empty = 0
         try:

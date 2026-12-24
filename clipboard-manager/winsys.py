@@ -341,6 +341,7 @@ class Curtain:
         self.hwnd = 0
         self._api = None
         self._gen = 0
+        self._shown = None                                # подія «завіса на екрані» (None — чекати нема чого)
 
     def _expire(self, gen: int) -> None:
         """Запобіжник (окремий потік): головний потік завис чи чекає — знімок усе одно зникає."""
@@ -409,14 +410,33 @@ class Curtain:
                 self._guard = guard
                 u.SetWindowPos(self.hwnd, wt.HANDLE(-1), 0, 0, 0, 0, 0x0053)     # нагорі, без фокуса, показати
                 t2 = time.perf_counter()
-                d.DwmFlush()                  # завіса вже на екрані — лише тепер можна міняти вікно під нею
-                self.cost = tuple(round((b - a) * 1000) for a, b in ((t0, t1), (t1, t2), (t2, time.perf_counter())))
+                # Windows показує завісу за 1–3 кадри (≈45 мс). Чекаємо в окремому потоці, а тут тим часом іде робота,
+                # яка ще нічого не малює; перед першим малюванням програма викличе wait() — див. App.still
+                self._shown = threading.Event()
+                threading.Thread(target=self._flush, args=(d, self._shown), daemon=True).start()
+                self.cost = tuple(round((b - a) * 1000) for a, b in ((t0, t1), (t1, t2)))
             return ok
         except Exception:
             self.down()
             return False
 
+    @staticmethod
+    def _flush(dwm, shown) -> None:
+        try:
+            dwm.DwmFlush()
+        finally:
+            shown.set()
+
+    def wait(self) -> None:
+        """Завіса вже на екрані — лише тепер можна міняти вікно під нею."""
+        shown, self._shown = self._shown, None
+        if shown is not None:
+            t = time.perf_counter()
+            shown.wait(0.25)
+            self.waited = round((time.perf_counter() - t) * 1000)
+
     def down(self) -> None:
+        self.wait()
         self._gen += 1
         guard, self._guard = getattr(self, "_guard", None), None
         if guard is not None:

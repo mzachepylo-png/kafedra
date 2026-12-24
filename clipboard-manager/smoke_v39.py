@@ -508,6 +508,8 @@ class FakeCurtain:
         return True
     def down(self):
         self.log.append("down")
+    def wait(self):
+        pass
 fc, app.curtain, app.SMOOTH = app.curtain, FakeCurtain(), True
 seen = []
 def in_dialog():

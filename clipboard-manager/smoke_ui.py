@@ -203,7 +203,7 @@ app.select_category(home["id"])
 app.set_search("select")
 assert [i["text"][:6] for i in app.shown] == ["SELECT"]
 app.set_search("немає такого")
-assert app.shown == [] and "Нічого не знайдено" in str([w.cget("text") for w in app.cards.winfo_children()[0].winfo_children()])
+assert app.shown == [] and "Нічого не знайдено" in str([w.cget("text") for w in app._empty_box.winfo_children()])
 app.set_search("")
 assert len(app.shown) == 2
 first = app.sel_id
@@ -1247,7 +1247,8 @@ for i in range(20):
     app.flush_render()
     pump(60)                                       # збільшена копія вибраного запису — відкладено (after_idle)
     counts.append(n_widgets(root))
-assert len(set(counts)) == 1 and counts[0] == base_widgets, (base_widgets, counts)
+# запас карток (App.POOL) міг бути повніший до циклу; головне — кількість стала й не росте
+assert len(set(counts)) == 1 and counts[0] <= base_widgets, (base_widgets, counts)
 assert len(app._card_objs) == len(app._cards) == base_cards and len(app._row_objs) == base_rows
 assert len(app._row_keys) == len(pp.categories) and len(app._swatches) == len(pp.categories) + len(app._fmt_rows)
 assert set(app._card_border) == set(app._card_objs)

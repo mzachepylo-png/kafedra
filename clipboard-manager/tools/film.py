@@ -78,7 +78,7 @@ def main():
         action()
         t1 = time.perf_counter_ns()
         if spent and any(x.startswith("up=") for x in spent):
-            spent.append(f"завіса: знімок/показ/кадр {getattr(app.curtain, 'cost', None)}")
+            spent.append(f"завіса: знімок/показ {getattr(app.curtain, 'cost', None)}, чекали {getattr(app.curtain, 'waited', None)}")
         if spent:
             print(f"SPENT {name}: " + " ".join(spent), flush=True)
         pump(settle)
