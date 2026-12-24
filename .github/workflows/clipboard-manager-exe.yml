@@ -36,6 +36,7 @@ jobs:
         continue-on-error: true
         env:
           PYTHONIOENCODING: utf-8
+          RENDER_DIAG: "1"
         run: |
           python -u smoke_render.py
           Write-Host "smoke_render exit: $LASTEXITCODE"

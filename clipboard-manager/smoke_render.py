@@ -63,11 +63,14 @@ root = ctk.CTk()
 root.withdraw()                           # як main(): будуємо схованим, App показує вже готовим
 # Expose (на Windows — WM_PAINT): віджет перемальовує відкриту ділянку. Після показу таких подій не має бути —
 # інакше вікно домальовується на очах, шматками
-expose: dict = {"n": 0, "who": []}
+expose: dict = {"n": 0, "who": [], "log": []}
+DIAG = bool(os.environ.get("RENDER_DIAG"))       # CI Windows: лише друкувати, хто й коли домальовувався, без зупинки
 
 
 def _on_expose(e):
     expose["n"] += 1
+    if DIAG and len(expose["log"]) < 400:
+        expose["log"].append((time.perf_counter(), str(e.widget), e.x, e.y, e.width, e.height))
     if str(e.widget) not in expose["who"] and len(expose["who"]) < 40:
         expose["who"].append(str(e.widget))
 
@@ -86,6 +89,7 @@ def spy_attributes(*args):
             snaps.append(snapshot(H["app"]))
             expose["n"] = 0               # далі рахуємо, що домальовується вже на ВИДИМОМУ вікні
             del expose["who"][:]
+            del expose["log"][:]
     return _real_attributes(*args)
 
 
@@ -110,6 +114,20 @@ t0 = time.perf_counter()
 app = cm.App(root, preset, history, settings, events, use_hotkey=False, use_tray=False)
 t_start = time.perf_counter() - t0
 canvas = app.cards._parent_canvas
+
+
+def report_expose(label):
+    """Діагностика: домальовування після показу — хто, через скільки мс, яка ділянка і де на екрані."""
+    print(f"  DIAG {label}: {expose['n']} Expose, вказівник {root.winfo_pointerxy()}, вікно {root.winfo_geometry()}, "
+          f"екран {root.winfo_screenwidth()}x{root.winfo_screenheight()}, лінза {app._lens is not None}", flush=True)
+    t = snaps[-1]["ts"] if snaps else 0
+    for ts, w, x, y, ew, eh in expose["log"][:45]:
+        try:
+            wd = root.nametowidget(w)
+            where = f"root=({wd.winfo_rootx()},{wd.winfo_rooty()}) {wd.winfo_width()}x{wd.winfo_height()}"
+        except (tk.TclError, KeyError):
+            where = "знищено"
+        print(f"    +{(ts - t) * 1000:.0f} мс {w[-45:]} ділянка {x},{y} {ew}x{eh} {where}", flush=True)
 
 
 def pump(ms=400):
@@ -160,7 +178,9 @@ edge = {str(canvas), str(app.cards)} | {str(c.frame) for iid, c in app._card_obj
 extra = [w for w in expose["who"] if not any(w == e or (e != str(app.cards) and e != str(canvas)
                                                        and w.startswith(e + ".")) for e in edge)]
 print(f"  Expose після старту: {expose['n']}, поза нижнім краєм списку: {extra}", flush=True)
-assert not extra and (os.name == "nt" or expose["n"] == 0), \
+if DIAG:
+    report_expose("старт")
+assert DIAG or not extra and (os.name == "nt" or expose["n"] == 0), \
     f"після показу вікно домальовувалось (Expose): {expose['n']} {expose['who']}"
 print(f"1 startup reveal in one step OK: {s['cards']} cards before reveal (FIRST_CHUNK={cm.FIRST_CHUNK}), "
       f"startup {t_start * 1000:.0f} ms")
@@ -244,7 +264,9 @@ def show_and_check(label, near_cursor=False, settle_ms=500):
         after_reveal[k] = 0
     pump(settle_ms)
     assert not draws, f"{label}: після показу ctk-віджети домальовувались: {draws[:12]} (усього {len(draws)})"
-    assert expose["n"] == 0, f"{label}: після показу вікно домальовувалось (Expose): {expose['n']} {expose['who']}"
+    if DIAG:
+        report_expose(label)
+    assert DIAG or expose["n"] == 0, f"{label}: після показу вікно домальовувалось (Expose): {expose['n']} {expose['who']}"
     assert after_reveal == {"render": 0, "wrap_change": 0, "arrange": 0}, (label, after_reveal)
     assert root.winfo_geometry() == geo, (label, geo, root.winfo_geometry())
     assert not app.pending_layout() and not app.pending_render(), (label, app.pending_layout())
