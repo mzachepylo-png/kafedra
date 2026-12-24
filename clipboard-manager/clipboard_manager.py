@@ -9137,7 +9137,8 @@ class App:
         self._popup(m, b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 4)
 
     def on_add(self) -> None:
-        if not self.preset.categories and not self.on_new_category(select=False):
+        if not self.preset.categories and not self.preset.category(self.view) \
+                and not self.on_new_category(select=False):       # у «Швидкі фрази» можна додавати й без жодної папки
             return
         cat = self.view if self.preset.category(self.view) else (
             self._last_cat if self.preset.category(self._last_cat) else self.preset.categories[0]["id"])
