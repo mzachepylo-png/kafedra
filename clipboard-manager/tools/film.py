@@ -107,7 +107,8 @@ def main():
         rate = len(frames) / max(1e-9, (frames[-1][0] - frames[0][0]) / 1e9)
         print(f"FILM {label:<10} {name:<16} проміжних кадрів {len(mids):>2}, на екрані {span:5.0f} мс, "
               f"дія {(t1 - t0) / 1e6:5.0f} мс, камера {rate:.0f} к/с; "
-              + " ".join(f"+{(t - t0) / 1e6:.0f}:{diff(im, last) * 100:.1f}%" for t, im in mids[:14]), flush=True)
+              + " ".join(f"+{(t - t0) / 1e6:.0f}:{diff(im, last) * 100:.1f}%/від початку {diff(im, first) * 100:.1f}%"
+                         f"{ImageChops.difference(im, first).getbbox()}" for t, im in mids[:14]), flush=True)
         for i, (t, im) in enumerate(mids[:8]):
             im.save(os.path.join(outdir, f"{label}_{name}_{i}_{(t - t0) // 1_000_000}ms.png"))
         last.save(os.path.join(outdir, f"{label}_{name}_end.png"))

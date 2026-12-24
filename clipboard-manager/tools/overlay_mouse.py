@@ -57,7 +57,7 @@ fg0 = u.GetForegroundWindow()
 
 w0, h0 = top.winfo_width(), top.winfo_height()
 gx, gy = mid(ov.grip)
-drag(gx, gy, gx - 60, gy + 40 - 100)
+drag(gx, gy, gx - 60, gy - 60)
 pump(200)
 assert (top.winfo_width(), top.winfo_height()) != (w0, h0), "куток ◢ змінює розмір"
 print("resize OK", (w0, h0), "->", (top.winfo_width(), top.winfo_height()))
@@ -66,8 +66,14 @@ bx, by = mid(ov.bar)
 drag(bx, by, bx - 150, by - 120)
 assert (top.winfo_x(), top.winfo_y()) == (x0 - 150, y0 - 120), (x0, y0, top.winfo_x(), top.winfo_y())
 print("move OK")
+gx, gy = mid(ov.grip)
+drag(gx, gy, gx + 140, gy + 110)
+pump(300)
 x, y = ov.panes[1]["text"].winfo_rootx() + 15, ov.panes[1]["text"].winfo_rooty() + 10
+hit = root.winfo_containing(x, y)
 drag(x, y, x, y)
+print("click", (x, y), "під курсором", hit, "віконце", ov.panes[1]["text"], ov.panes[1]["text"].winfo_height(),
+      "останні", [r["text"] for r in app.recent], "підказка", ov.hint.cget("text"), flush=True)
 assert root.clipboard_get() == "друга копіпаста", root.clipboard_get()
 assert ov.visible and top.winfo_viewable(), "після кліку вікно лишається"
 print("click copies OK")

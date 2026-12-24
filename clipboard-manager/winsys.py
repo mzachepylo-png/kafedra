@@ -341,6 +341,7 @@ class Curtain:
             u.ReleaseDC(None, screen)
             if ok:
                 u.SetWindowPos(self.hwnd, wt.HANDLE(-1), 0, 0, 0, 0, 0x0053)     # нагорі, без фокуса, показати
+                d.DwmFlush()                  # завіса вже на екрані — лише тепер можна міняти вікно під нею
             return ok
         except Exception:
             self.down()
