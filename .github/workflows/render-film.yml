@@ -37,13 +37,22 @@ jobs:
           path: film
   latency:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, now]
     env:
       PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m pip install -r clipboard-manager/requirements.txt pillow
       - name: Hotkey to visible window
-        run: python -u clipboard-manager/tools/hotkey_latency.py
+        run: |
+          $src = "clipboard-manager"
+          if ("${{ matrix.version }}" -eq "before") { git worktree add ../v41 e0c00d0; $src = "../v41/clipboard-manager" }
+          python -u clipboard-manager/tools/hotkey_latency.py $src

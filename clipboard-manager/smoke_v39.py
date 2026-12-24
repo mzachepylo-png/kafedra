@@ -401,6 +401,14 @@ app.forget_recent()
 for t in ("третя", "друга копіпаста", "найновіша"):
     app.note_recent(t)
 app._app_active = lambda: True
+app.set_overlay_stay(True)                         # типово: лишається й тоді, коли відкрита програма
+app.set_overlay(True)
+pump()
+top_ = app.overlay.top
+app._sync_overlay()
+assert app.overlay.visible and app.overlay.top is top_ and top_.winfo_viewable()
+app.set_overlay(False)
+app.set_overlay_stay(False)
 app.set_overlay(True)
 assert app.overlay is None or not app.overlay.visible, "поки ви в програмі — вікна немає"
 app._app_active = lambda: False

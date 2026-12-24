@@ -1,5 +1,7 @@
 """Windows: скільки минає від справжнього натискання гарячої клавіші до видимого й активного вікна.
 
+    python tools/hotkey_latency.py [тека програми]
+
 Активна інша програма (окремий процес), у ній копіюють; вікно «Останні копіпасти» вимкнене / ввімкнене. Рядки LAT —
 мілісекунди кожного відкриття; «—» — вікно не з'явилось за 2 с (натискання пропало). Друкує й те, на що пішов час."""
 import ctypes
@@ -24,7 +26,8 @@ print(int(r.wm_frame(), 16), flush=True)
 r.mainloop()
 """
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, SRC)
 import customtkinter as ctk  # noqa: E402
 import clipboard_manager as cm  # noqa: E402
 from store import History, Settings, open_startup_preset  # noqa: E402
@@ -87,6 +90,14 @@ def key():
     u.keybd_event(0x78, 0, 2, 0)
 
 
+def click(x, y):
+    u.SetCursorPos(x, y)
+    time.sleep(0.05)
+    u.mouse_event(2, 0, 0, 0, 0)
+    time.sleep(0.05)
+    u.mouse_event(4, 0, 0, 0, 0)
+
+
 def shown(top):
     if not u.IsWindowVisible(top):
         return False
@@ -117,20 +128,44 @@ def drive():
             u.keybd_event(0x12, 0, 2, 0)
 
         modes = [("вікна копіпаст нема", False, None), ("вікно копіпаст ховається", True, False)]
-        if "overlay_stay" in st.data if hasattr(st, "data") else False:
+        if hasattr(app, "set_overlay_stay"):
             modes.append(("вікно копіпаст лишається", True, True))
         for title, on, stay in modes:
             on_ui(lambda: (app.set_overlay_count(3), app.set_overlay(on)))
             if stay is not None and hasattr(app, "set_overlay_stay"):
                 on_ui(lambda: app.set_overlay_stay(stay))
             for case, copies, wait in (("спокій", 0, 1.2), ("після копіювань", 3, 1.2), ("одразу після копіювання", 1, 0.02),
-                                       ("щойно сховали", 0, 0.1)):
+                                       ("щойно сховали", 0, 0.1), ("сховали клавішею", 0, 1.2),
+                                       ("клік по запису", 0, 1.2), ("клік по вікну копіпаст", 0, 1.2)):
+                if case == "клік по вікну копіпаст" and not on:
+                    continue
                 got, front, why = [], [], ""
-                for _ in range(5):
-                    if shown(top):
+                for _ in range(4):
+                    if case == "клік по запису":       # як людина: папка → клік по запису → копія, вікно ховається само
+                        if not shown(top):
+                            key()
+                            time.sleep(1)
+                        on_ui(lambda: (st.__setitem__("autohide", True), app.select_category(preset.categories[1]["id"])))
+                        time.sleep(0.6)
+                        at = []
+                        on_ui(lambda: at.append((lambda f: (f.winfo_rootx() + 60, f.winfo_rooty() + f.winfo_height() // 2))(
+                            app._card_objs[app.shown[1]["id"]].frame)))
+                        click(*at[0])
+                        time.sleep(0.6)
+                        if shown(top):
+                            print("УВАГА: клік по запису не сховав вікно", at, flush=True)
+                        on_ui(lambda: st.__setitem__("autohide", False))
+                    elif shown(top):
                         key()
                         time.sleep(0.05)
-                    to_other()
+                    if case == "клік по вікну копіпаст":
+                        time.sleep(0.9)
+                        at = []
+                        on_ui(lambda: at.append((lambda b: (b.winfo_rootx() + 20, b.winfo_rooty() + 8))(
+                            app.overlay.panes[1]["text"])))
+                        click(*at[0])
+                    elif case not in ("сховали клавішею", "клік по запису"):
+                        to_other()
                     time.sleep(0.1 if case == "щойно сховали" else 0.9)
                     for _i in range(copies):
                         n += 1

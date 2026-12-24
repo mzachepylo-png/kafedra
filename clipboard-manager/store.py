@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 import uuid
 
@@ -1419,6 +1420,7 @@ class History:
 
     def __init__(self, path: str, max_items: int = MAX_HISTORY):
         self.path, self.max_items = path, max_items
+        self._writer: threading.Thread | None = None  # фоновий запис (flush_soon)
         self.items: list[dict] = []
         try:
             with open(path, encoding="utf-8") as f:
@@ -1446,8 +1448,27 @@ class History:
             return
         _write_json(self.path, {"version": 1, "items": self.items})
 
+    def flush_soon(self) -> None:
+        """Те саме у фоновому потоці: повільний диск чи антивірус не затримують вікно й гарячу клавішу."""
+        if not self._dirty or (self._writer is not None and self._writer.is_alive()):
+            return
+        payload = {"version": 1, "items": [dict(i) for i in self.items]}
+        self._dirty = False
+
+        def write() -> None:
+            try:
+                _write_json(self.path, payload)
+            except OSError:
+                self._dirty = True                    # файл зайнятий — запишеться наступного разу
+
+        self._writer = threading.Thread(target=write, daemon=True)
+        self._writer.start()
+
     def flush(self) -> None:
-        """Записує історію на диск, якщо є незбережені зміни."""
+        """Записує історію на диск, якщо є незбережені зміни (і чекає на фоновий запис)."""
+        if self._writer is not None:
+            self._writer.join()
+            self._writer = None
         if self._dirty:
             _write_json(self.path, {"version": 1, "items": self.items})
             self._dirty = False                       # лише після вдалого запису
@@ -1535,6 +1556,7 @@ DEFAULT_SETTINGS = {
     "autostart": False,         # запускати разом з Windows (у фоні)
     "hotkeys": [],              # додаткові способи виклику (до 2, окрім «hotkey»): «ctrl+alt+c», «mouse4», «ctrl+mouse5»…
     "overlay_on": False,        # окреме вікно «Останні копіпасти» поверх усіх вікон (поки програма схована)
+    "overlay_stay": True,       # не ховати його, коли відкрита сама програма
     "overlay_count": 2,         # скільки останніх значень показувати в ньому (1…3)
     "overlay_geom": "",         # розмір і місце вікна (WxH+X+Y)
     "overlay_order": [],        # порядок елементів (номери 0…2: 0 — найновіше значення)

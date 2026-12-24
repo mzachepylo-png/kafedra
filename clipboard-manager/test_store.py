@@ -366,6 +366,13 @@ class FormatTests(unittest.TestCase):
 
 class HistoryTests(TmpCase):
     def test_add_dedupe_trim_persist(self):
+        h = History(self.p("soon.json"))
+        h.lazy = True
+        h.add("фоновий запис")
+        h.flush_soon()
+        h.add("ще один")
+        h.flush()                                  # чекає на фоновий і дописує решту
+        self.assertEqual([i["text"] for i in History(self.p("soon.json")).items], ["ще один", "фоновий запис"])
         h = History(self.p("h.json"), max_items=3)
         for t in ("a", "b", "a", "c", "d"):
             h.add(t)

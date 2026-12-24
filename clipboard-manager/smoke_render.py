@@ -454,6 +454,30 @@ assert not app._warm and root.state() == "withdrawn" and cloaks[-1] is False
 app.show_window()
 pump(100)
 assert root.state() in ("normal", "zoomed") and cloaks[-1] is False
+# гаряча клавіша по схованому «готовому» вікну відкриває його з ПЕРШОГО натискання, навіть якщо Tk вважає, що фокус наш
+if os.name != "nt":
+    app._cool_down = lambda e=None: None
+app.hide_window()
+pump(900)
+assert app._warm and root.state() in ("normal", "zoomed")
+root.focus_displayof = lambda: root
+app._last_toggle = 0
+app.toggle_window()
+assert not app._hidden and not app._warm, "перше натискання пропало"
+del root.focus_displayof
+# фокус прийшов у невидиме вікно: ховаємо, але за мить готуємо знову
+app.hide_window()
+pump(900)
+if os.name != "nt":
+    app._cool_down = real_cool
+app._cool_down()
+assert not app._warm
+if os.name != "nt":
+    app._cool_down = lambda e=None: None
+pump(900)
+assert app._warm, "після цього вікно знову готове"
+app.show_window()
+pump(100)
 print("10 warm hidden window OK")
 
 # ---- кінець: жодних осиротілих таймерів розкладки -----------------------------------------------------------------

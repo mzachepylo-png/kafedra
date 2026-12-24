@@ -1534,6 +1534,8 @@ class ClipOverlay:
             button(rows[1], str(n), lambda n=n: app.set_overlay_count(n), self.count() == n)
         horiz = bool(st["overlay_horizontal"])
         button(rows[1], "▤" if horiz else "▥", lambda: app.set_overlay_horizontal(not horiz))
+        stay = bool(st["overlay_stay"])
+        self.stay_btn = button(rows[3], "Не ховати", lambda: app.set_overlay_stay(not stay), stay)
         button(rows[1], "Вимкнути", lambda: app.root.after_idle(app.set_overlay, False))
 
 
@@ -5113,6 +5115,7 @@ class App:
         self.curtain = Curtain()
         self._still = False                    # зараз діє «завіса»
         self.quitting = False
+        self._cooled = 0                               # скільки разів поспіль вікно довелось ховати з-під «плаща»
         self._warm = False                             # сховане вікно вже намальоване під «плащем» (див. _warm_up)
         self._warm_job = None
         self._clip_fails = 0
@@ -5524,6 +5527,9 @@ class App:
         self._warm = False
         self.root.withdraw()
         cloak(self._hwnd(), False)
+        if self._cooled < 3:                       # готуємо ще раз: інакше наступний показ був би повільним
+            self._cooled += 1
+            self._warm_later(400)
 
     def _reveal(self, show, render: bool = True, fade: bool | None = None, prepare=None) -> None:
         """Показ одним кроком. show() — сам показ (deiconify / розгортання), prepare() — синхронна розкладка за
@@ -11102,18 +11108,22 @@ class App:
             w = self.root.focus_displayof()
             if w is None:
                 return False
-            return self.overlay is None or not str(w).startswith(str(self.overlay.top))
+            return ((self.overlay is None or not str(w).startswith(str(self.overlay.top)))
+                    and foreground_is_ours())      # Tk міг не помітити, що активною стала інша програма
         except (tk.TclError, KeyError):
             return True
 
     def _sync_overlay(self) -> None:
-        """Вікно видно, коли активна будь-яка інша програма, і сховане, поки ви в Clipboard Memory."""
+        """Вікно видно завжди («overlay_stay») або лише тоді, коли активна будь-яка інша програма."""
         if not self.settings["overlay_on"]:
             if self.overlay is not None:
                 self.overlay.destroy()
                 self.overlay = None
             return
-        if self._app_active() or self._modal:
+        if self.settings["overlay_stay"]:          # не ховається й не з'являється разом із програмою — жодної роботи
+            if self._modal:
+                return                             # над вікном вибору не піднімаємо
+        elif self._app_active() or self._modal:
             if self.overlay is not None:
                 self.overlay.hide()
             return
@@ -11127,8 +11137,15 @@ class App:
         self.settings["overlay_on"] = bool(on)
         self.v_overlay.set(bool(on))
         self._sync_overlay()
-        self.set_status("Вікно «Останні копіпасти» з'явиться, щойно ви перейдете в іншу програму" if on
-                        else "Вікно «Останні копіпасти» вимкнено", 6000)
+        self.set_status("Вікно «Останні копіпасти» вимкнено" if not on else
+                        "Вікно «Останні копіпасти» ввімкнено" if self.settings["overlay_stay"] else
+                        "Вікно «Останні копіпасти» з'явиться, щойно ви перейдете в іншу програму", 6000)
+
+    def set_overlay_stay(self, on: bool) -> None:
+        self.settings["overlay_stay"] = bool(on)
+        self._sync_overlay()
+        if self.overlay is not None and self.overlay.tools is not None:
+            self.overlay.refresh(force=True)
 
     def set_overlay_count(self, n: int) -> None:
         self.settings["overlay_count"] = max(1, min(3, int(n)))
@@ -11143,6 +11160,8 @@ class App:
     def _overlay_menu(self, m: MenuModel) -> MenuModel:
         on, n = bool(self.settings["overlay_on"]), self.settings["overlay_count"]
         m.add_command("Показувати поверх усіх вікон", lambda: self.set_overlay(not on), checked=on)
+        stay = bool(self.settings["overlay_stay"])
+        m.add_command("Не ховати, коли відкрита програма", lambda: self.set_overlay_stay(not stay), checked=stay)
         m.add_separator()
         for k in (1, 2, 3):
             m.add_command("Лише останню" if k == 1 else f"{k} останні", lambda k=k: self.set_overlay_count(k),
@@ -11421,6 +11440,7 @@ class App:
         self._save_size()
         self.root.withdraw()
         self._hidden = True
+        self._cooled = 0
         self.log("hidden (withdraw)")
         self.root.after_idle(self._reset_when_hidden)
         self.root.after(80, self._sync_overlay)
@@ -11517,6 +11537,12 @@ class App:
         if self.folder_first and self.page != "folders":
             self.root.after_idle(self.back_to_folders)
 
+    def _in_front(self) -> bool:
+        """Вікно справді перед людиною? Сховане вікно під «плащем» для Tk теж «normal» і може «мати фокус» — тоді гаряча
+        клавіша ховала вже сховане, і вікно відкривалось лише з другого натискання."""
+        return (not self._hidden and self.root.state() in ("normal", "zoomed")
+                and self.root.focus_displayof() is not None and foreground_is_ours())
+
     def toggle_window(self) -> None:
         if self._modal and self._ctor_open() and self._modal == 1:
             # гаряча клавіша під час вибору конструкта: вибір закривається, далі — звичайне показ/ховання
@@ -11529,7 +11555,7 @@ class App:
         if now - self._last_toggle < TOGGLE_DEBOUNCE:     # подвійне натискання / дребезг — ігноруємо
             return
         self._last_toggle = now
-        if self.root.state() in ("normal", "zoomed") and self.root.focus_displayof() is not None:
+        if self._in_front():
             self.hide_window()
         else:
             self.show_window(near_cursor=True)
@@ -11769,7 +11795,7 @@ class App:
                         else:
                             self.render_sidebar()
         try:
-            self.history.flush()                     # запис історії на диск — тут, а не на кожне копіювання
+            self.history.flush_soon()                # запис історії на диск — тут, а не на кожне копіювання
         except OSError:
             pass                                     # файл зайнятий (антивірус, хмара) — запишеться наступного разу
         self._sync_overlay()
