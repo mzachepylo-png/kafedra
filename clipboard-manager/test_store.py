@@ -1454,3 +1454,86 @@ class Round36StoreTests(unittest.TestCase):
         self.assertEqual(pr2.category(PHRASES_ID)["name"], "Швидкі фрази")
         self.assertEqual(len(pr2.phrases), 4)
         self.assertEqual(pr2.categories, [])
+
+
+class Round36TriggerTests(unittest.TestCase):
+    """v39: клавіші й кнопки миші для виклику, автозапуск."""
+
+    def test_specs(self):
+        import winsys as w
+        self.assertEqual(w.parse_mouse("ctrl+mouse5"), (0x2, 5))
+        self.assertEqual(w.parse_mouse("Mouse4"), (0, 4))
+        self.assertIsNone(w.parse_mouse("mouse3"))                 # коліщатко — лише з модифікатором
+        self.assertEqual(w.make_spec(0, mouse=4), "mouse4")
+        self.assertEqual(w.make_spec(0x2 | 0x1, vk=0x51), "ctrl+alt+q")
+        self.assertEqual(w.make_spec(0, vk=0x51), "")              # звичайна літера сама — не можна
+        self.assertEqual(w.make_spec(0x4, vk=0x51), "")
+        self.assertEqual(w.make_spec(0, vk=0x78), "f9")
+        for spec in ("ctrl+alt+q", "f9", "mouse4", "shift+mouse3", "ctrl+x"):
+            self.assertTrue(w.valid_trigger(spec), spec)
+            self.assertTrue(w.hotkey_label(spec), spec)
+
+    def test_mouse_match(self):
+        import winsys as w
+        self.assertEqual(w.mouse_match(0x020B, 1 << 16), (4, True))
+        self.assertEqual(w.mouse_match(0x020C, 2 << 16), (5, False))
+        self.assertEqual(w.mouse_match(0x0207, 0), (3, True))
+        self.assertIsNone(w.mouse_match(0x0200, 0))
+        self.assertIsNone(w.mouse_match(0x0201, 0))
+
+    def test_autostart_fake_registry(self):
+        import winsys as w
+
+        class Reg:
+            HKEY_CURRENT_USER, REG_SZ, data = 0, 1, {}
+
+            class Key:
+                __enter__ = lambda s: s
+                __exit__ = lambda s, *a: False
+
+            def OpenKey(self, *a):
+                return self.Key()
+
+            CreateKey = OpenKey
+
+            def QueryValueEx(self, k, name):
+                if name not in self.data:
+                    raise FileNotFoundError(name)
+                return self.data[name], 1
+
+            def SetValueEx(self, k, name, _r, _t, v):
+                self.data[name] = v
+
+            def DeleteValue(self, k, name):
+                if name not in self.data:
+                    raise FileNotFoundError(name)
+                del self.data[name]
+
+        reg = Reg()
+        self.assertIsNone(w.autostart_get(reg))
+        self.assertTrue(w.autostart_set(True, reg))
+        self.assertIn("--minimized", w.autostart_get(reg))
+        self.assertTrue(w.autostart_set(False, reg))
+        self.assertTrue(w.autostart_set(False, reg))                # вимкнути вимкнене — теж успіх
+        self.assertIsNone(w.autostart_get(reg))
+
+    @unittest.skipUnless(os.name == "nt" and os.environ.get("CI"), "справжній реєстр і хук миші — лише Windows CI")
+    def test_real_windows(self):
+        import ctypes
+        import time
+        import winsys as w
+        self.assertTrue(w.autostart_set(True))
+        self.assertIn("--minimized", w.autostart_get())
+        self.assertTrue(w.autostart_set(False))
+        self.assertIsNone(w.autostart_get())
+        got = []
+        hook = w.MouseHook(lambda mods, btn: got.append((mods, btn)), wanted=(0, 4))
+        self.assertTrue(hook.start())
+        try:
+            for data in (2, 1):                                     # Mouse5 — не наша, Mouse4 — наша
+                for flag in (0x80, 0x100):                          # MOUSEEVENTF_XDOWN / XUP
+                    ctypes.windll.user32.mouse_event(flag, 0, 0, data, 0)
+                    time.sleep(0.15)
+        finally:
+            hook.stop()
+        self.assertEqual(got, [(0, 4)])
