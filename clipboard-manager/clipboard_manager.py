@@ -3853,6 +3853,9 @@ class App:
         self._dirty = False                 # дані змінились, поки вікно було сховане
         self._dirty_top = False
         self._flush_job: str | None = None
+        self._revealing = False             # іде показ вікна (невидиме вікно домальовується) — події з черги чекають
+        self._relayout_job: str | None = None
+        self.reveal_count = 0               # скільки разів вікно з'являлось «одним кроком» (для тестів)
         self.render_count = 0               # скільки разів перебудовувався список карток (для тестів/виміру)
         self.sidebar_render_count = 0
         self._last_toggle = 0.0
@@ -4024,18 +4027,160 @@ class App:
         «збирання» на очах, без стрибка розміру. Для звичайного (видимого) root — нічого не робимо."""
         if not was_hidden:
             return
-        fade = os.name == "nt"
         try:
             self.root.update()              # CTk.update: позначає, що вікно «існує» (інакше ctk сховає його ще раз)
-            if fade:
-                self.root.attributes("-alpha", 0.0)
-            self.root.deiconify()
-            if fade:
-                self.root.update_idletasks()
-                self.root.attributes("-alpha", 1.0)
         except tk.TclError:
             pass
+        self._fill_viewport()               # картки першого екрана — до показу (решта порціями, нижче видимого)
+        self._reveal(self.root.deiconify, render=False)
         _mark("revealed")
+
+    # -- безшовний показ ------------------------------------------------------------------------------------------
+    # Чому вікно раніше «збиралось на очах»: (1) прозорість знімалась одразу після update_idletasks(), а той НЕ
+    # обробляє віконних подій — WM_PAINT/Expose і Configure (новий розмір після розгортання) доходили вже до видимого
+    # вікна, і кожен з сотень дочірніх віджетів домальовувався окремо; (2) кроки розкладки, відкладені таймером
+    # (переноси тексту, «Історія» над плитками, смуги прокрутки, поле формату), спрацьовували вже після показу;
+    # (3) на старті до показу було лише FIRST_CHUNK карток, решта першого екрана з'являлась порціями на очах.
+    # Тепер: невидиме вікно (Windows: -alpha 0) показується, усе домальовується й розкладається ДО зняття
+    # прозорості, і вікно з'являється одним кроком. Без прозорості (Linux) усе можливе доводиться до deiconify.
+    FADE_REVEAL = os.name == "nt"           # показ через прозорість: -alpha 0 → показ і домальовування → 1
+    SETTLE_ROUNDS = 6                       # скільки разів поспіль «події → розкладка → малювання», поки є робота
+    # відкладені таймером кроки розкладки (атрибут з ідентифікатором таймера, метод) — на показі виконуються одразу
+    _LAYOUT_JOBS = (("_wrap_job", "_apply_wrap"), ("_pick_arr_job", "_pick_arrange"),
+                    ("_pick_job", "_after_pick_resize"), ("_hist_job", "_center_history"),
+                    ("_fit_job", "_fit_after_resize"), ("_relayout_job", "_relayout_now"))
+
+    def pending_layout(self) -> list[str]:
+        """Які відкладені кроки розкладки ще чекають на таймер (для тестів і _settle)."""
+        return [attr for attr, _ in self._LAYOUT_JOBS if getattr(self, attr, None) is not None]
+
+    def _pump_window_events(self, limit: int = 5000) -> int:
+        """Обробляє вже наявні ВІКОННІ події (Configure, Map, Expose / WM_PAINT) — без таймерів і без очікування:
+        ctk-віджети перемальовуються за новим розміром, Tk ставить у чергу перемальовування відкритих ділянок.
+        На Windows один виклик — одне повідомлення, і повідомлення без події Tk дає 0, тож зупиняємось лише після
+        кількох «порожніх» викликів поспіль."""
+        import _tkinter
+        flags = _tkinter.WINDOW_EVENTS | _tkinter.DONT_WAIT
+        one = self.root.tk.dooneevent
+        done = empty = 0
+        try:
+            if self.root._windowingsystem == "x11":
+                # X11: події (Map, Expose) сервер надсилає асинхронно — запит з відповіддю (round trip) гарантує,
+                # що все, що він уже згенерував у відповідь на наші запити (показ, розмір), вже в черзі
+                self.root.winfo_pointerxy()
+            for _ in range(limit):
+                if one(flags):
+                    done += 1
+                    empty = 0
+                else:
+                    empty += 1
+                    if empty >= 4:
+                        break
+        except tk.TclError:
+            pass
+        return done
+
+    def _run_layout_jobs(self) -> bool:
+        """Відкладені таймером кроки розкладки — зараз (поки вікно невидиме), а не вже на видимому вікні."""
+        ran = False
+        for attr, meth in self._LAYOUT_JOBS:
+            job = getattr(self, attr, None)
+            if job is None:
+                continue
+            try:
+                self.root.after_cancel(job)
+            except tk.TclError:
+                pass
+            setattr(self, attr, None)
+            ran = True
+            try:
+                getattr(self, meth)()
+            except Exception:
+                self._report_exception(*sys.exc_info())
+        return ran
+
+    def _settle(self, render: bool = True) -> None:
+        """Доводить вигляд до остаточного: відкладене малювання карток (render=False — лише вже розпочате, без
+        решти порцій: старт), віконні події, кроки розкладки, перемальовування. Повторюється, поки є робота."""
+        if render:
+            self.flush_render()
+        for _ in range(self.SETTLE_ROUNDS):
+            busy = self._pump_window_events() > 0
+            busy = self._run_layout_jobs() or busy
+            if render and self.pending_render():
+                self.flush_render()
+                busy = True
+            try:
+                self.root.update_idletasks()
+            except tk.TclError:
+                return
+            if not busy:
+                break
+
+    def _reveal(self, show, render: bool = True, fade: bool | None = None, prepare=None) -> None:
+        """Показ одним кроком. show() — сам показ (deiconify / розгортання), prepare() — синхронна розкладка за
+        новим розміром (уже показаного, але ще невидимого вікна). З прозорістю: -alpha 0 → show → усе домальовано →
+        -alpha 1 (рівно один перехід). Без неї: усе, що можна, — до show(), після — лише домальовування."""
+        if fade is None:
+            fade = self.FADE_REVEAL
+        self._revealing = True
+        transparent = False
+        try:
+            if not fade:
+                self._settle(render)
+            else:
+                self.root.attributes("-alpha", 0.0)
+                transparent = True
+            show()
+            if prepare is not None:
+                self._pump_window_events()         # новий розмір (розгортання) — до синхронної розкладки
+                prepare()
+            self._settle(render)
+            if fade:
+                self.root.attributes("-alpha", 1.0)
+                transparent = False
+            self.reveal_count += 1
+        except tk.TclError:
+            pass
+        except Exception:
+            self._report_exception(*sys.exc_info())
+        finally:
+            self._revealing = False
+            if transparent:                        # збій посеред показу — вікно не повинне лишитись невидимим
+                try:
+                    self.root.attributes("-alpha", 1.0)
+                except tk.TclError:
+                    pass
+        try:
+            if not self.events.empty():            # гаряча клавіша / трей під час показу — опрацюємо вже зараз
+                self.root.after_idle(self._drain_events)
+        except (tk.TclError, AttributeError):
+            pass
+
+    def _fill_viewport(self) -> None:
+        """Старт: усі картки, що видно на першому екрані, створюються ДО показу (на великому екрані FIRST_CHUNK
+        замало). Решта — порціями вже після показу, нижче видимої ділянки."""
+        if not self._todo or (self.folder_first and self.page != "records"):
+            return                                  # сторінка вибору папки: записів на першому екрані не видно
+        canvas = self.cards._parent_canvas
+        try:
+            self.root.update_idletasks()
+            h = canvas.winfo_height()
+            if h < 80:                              # розкладки ще не було — висота з розміру вікна
+                h = int(self.settings["height"] * self.scaling()) - 190
+            for _ in range(PAGE // NEXT_CHUNK + 2):
+                last = self._card_objs.get(self._packed[-1]) if self._packed else None
+                if last is not None:
+                    self.cards.update_idletasks()
+                    if last.frame.winfo_y() + last.frame.winfo_height() >= h + canvas.canvasy(0):
+                        break
+                self._create_cards(NEXT_CHUNK)
+                if not self._todo:
+                    break
+        except tk.TclError:
+            pass
+        if not self._todo and self._finish_pending:
+            self._finish_render()
 
     def _on_first_map(self, event) -> None:
         if event.widget is self.root and not self._first_map_done:
@@ -6375,6 +6520,10 @@ class App:
         """Синхронна розкладка за поточним розміром вікна (на показі — до того, як вікно стане видимим)."""
         if self._wrap_job:
             self.root.after_cancel(self._wrap_job)
+            self._wrap_job = None
+        if self._relayout_job is not None:
+            self.root.after_cancel(self._relayout_job)
+            self._relayout_job = None
         try:
             self._apply_layout(self.root.winfo_width())
             self.root.update_idletasks()
@@ -8759,10 +8908,15 @@ class App:
         self.flush_render()                    # запас: фонова перебудова ще не встигла — завершуємо її тут
         self._check_scaling()                  # екран міг змінити масштаб, поки вікно було сховане
         full = bool(self.settings["fullscreen"])
-        fade = os.name == "nt"       # на Windows: невидимо → розгорнули → домалювали → видимо (без «білого» блимання)
+        # на Windows: невидимо → розгорнули → домалювали ВСЕ → видимо (одним кроком, без «збирання» на очах).
+        # Уже видиме вікно без зміни розміру не блимає прозорістю.
         try:
-            if fade:
-                self.root.attributes("-alpha", 0.0)
+            viewable = bool(self.root.winfo_viewable())
+        except tk.TclError:
+            viewable = False
+        fade = self.FADE_REVEAL and (not viewable or full != self._is_zoomed())
+
+        def show() -> None:
             if full:
                 self._maximize()
             else:
@@ -8772,12 +8926,8 @@ class App:
             self.root.deiconify()
             self.root.lift()
             self.root.attributes("-topmost", True)
-            if fade:
-                self.root.update_idletasks()
-                self._relayout_now()
-                self.root.attributes("-alpha", 1.0)
-        except tk.TclError:
-            pass
+
+        self._reveal(show, fade=fade, prepare=self._relayout_now if fade else None)
         self.root.after(150, self._restore_topmost)
         self.root.focus_force()
         self.root.focus_set()                  # фокус на вікні — працюють Alt+W/A/S/D, Space, Alt+Space
@@ -9029,6 +9179,8 @@ class App:
     def _drain_events(self) -> None:
         """Опрацьовує все, що накопичилось у черзі: гаряча клавіша, трей, друга копія програми.
         Кілька «toggle» зводяться до одного (парні скасовують одне одного)."""
+        if self._revealing:
+            return                  # іде показ вікна: події лишаються в черзі, _reveal опрацює їх одразу після
         batch: list[str] = []
         try:
             while True:
@@ -9097,7 +9249,9 @@ class App:
         self._render_now(True)
         self.flush_render()
         self._refit_window()
-        self.root.after(300, self._relayout_now)
+        if self._relayout_job is not None:
+            self.root.after_cancel(self._relayout_job)
+        self._relayout_job = self.root.after(300, self._relayout_now)      # на показі — одразу (див. _settle)
 
     def _refit_window(self) -> None:
         """Після зміни масштабу вікно не повинне виходити за межі екрана: розгорнуте — розгортаємо наново на
