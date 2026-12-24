@@ -55,8 +55,10 @@ from formats import (APPENDERS, MAX_FILL_QUEUE, ctor_compose, clean_fill_item, s
                      style_runs_from_chars, ctor_to_clip, ctor_from_clip, ctor_merge, count_label, fill_from_history,
                      CTOR_CLIP_MARK, FILL_SOURCES, clean_fill_plan, fill_by_plan, fill_plan_label)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
-                   default_data_dir, history_path, open_startup_preset)
-from winsys import (work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
+                   default_data_dir, history_path, open_startup_preset, PHRASES_ID, PHRASES_NAME)
+from winsys import (MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
+                    make_spec, valid_trigger,
+                    work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
                     set_clipboard_rich,
                     icon_ico_path, icon_png_base64, notify, start_tray)
 
@@ -412,12 +414,13 @@ def normalize_preset_path(path: str) -> str:
 # --------------------------------------------------------------------------- #
 
 class MenuItem:
-    __slots__ = ("kind", "label", "command", "sub", "var", "value", "danger", "dot", "icon", "checked")
+    __slots__ = ("kind", "label", "command", "sub", "var", "value", "danger", "dot", "icon", "checked", "fill")
 
     def __init__(self, kind: str, label: str = "", command=None, sub=None, var=None, value=None,
-                 danger: bool = False, dot: str | None = None, icon: str = "", checked: bool = False):
+                 danger: bool = False, dot: str | None = None, icon: str = "", checked: bool = False, fill=None):
         self.kind, self.label, self.command, self.sub = kind, label, command, sub
         self.var, self.value, self.danger, self.dot, self.icon, self.checked = var, value, danger, dot, icon, checked
+        self.fill = fill          # власний фон рядка (виділений пункт, напр. «Пресет» у ⚙)
 
     def is_checked(self) -> bool:
         if self.kind == "check" and self.var is not None:
@@ -437,8 +440,8 @@ class MenuModel:
         self.items.append(MenuItem("command", label, command, danger=danger, dot=dot, icon=icon, checked=checked))
         return self
 
-    def add_cascade(self, label, menu: "MenuModel", icon="") -> "MenuModel":
-        self.items.append(MenuItem("cascade", label, sub=menu, icon=icon))
+    def add_cascade(self, label, menu: "MenuModel", icon="", fill=None) -> "MenuModel":
+        self.items.append(MenuItem("cascade", label, sub=menu, icon=icon, fill=fill))
         return self
 
     def add_check(self, label, variable, command=None) -> "MenuModel":
@@ -533,25 +536,26 @@ class PopupMenu:
                 continue
             idx = len(self.rows)
             danger = item.danger
-            row = tk.Frame(inner, bg=col(MENU_BG), cursor="hand2")
-            row.pack(fill="x", pady=1)
+            rbg = col(item.fill or MENU_BG)
+            row = tk.Frame(inner, bg=rbg, cursor="hand2")
+            row.pack(fill="x", pady=(1, 4) if item.fill else 1)
             parts = [row]
             checked = item.is_checked()
             lead = tk.Label(row, text="✓" if checked else item.icon, font=f, width=2, anchor="center",
-                            bg=col(MENU_BG), fg=col(ACCENT if checked else (DANGER if danger else MUTED)),
+                            bg=rbg, fg=col(ACCENT if checked or item.fill else (DANGER if danger else MUTED)),
                             cursor="hand2")
             lead.pack(side="left", padx=(6, 2), ipady=ipad)
             parts.append(lead)
             if item.dot:
-                dot = tk.Label(row, text="●", font=f, bg=col(MENU_BG), fg=item.dot, cursor="hand2")
+                dot = tk.Label(row, text="●", font=f, bg=rbg, fg=item.dot, cursor="hand2")
                 dot.pack(side="left", padx=(0, 6))
                 parts.append(dot)
-            lbl = tk.Label(row, text=item.label, font=f, anchor="w", bg=col(MENU_BG),
+            lbl = tk.Label(row, text=item.label, font=app.pf.bold if item.fill else f, anchor="w", bg=rbg,
                            fg=col(DANGER if danger else TEXT), cursor="hand2")
             lbl.pack(side="left", fill="x", expand=True, padx=(2, 10), ipady=ipad)
             parts.append(lbl)
             if item.kind == "cascade":
-                chev = tk.Label(row, text="›", font=app.pf.icon, bg=col(MENU_BG), fg=col(MUTED), cursor="hand2")
+                chev = tk.Label(row, text="›", font=app.pf.icon, bg=rbg, fg=col(MUTED), cursor="hand2")
                 chev.pack(side="right", padx=(0, 10))
                 parts.append(chev)
             for w in parts:
@@ -605,7 +609,7 @@ class PopupMenu:
 
     def _paint(self, i: int, on: bool) -> None:
         item, row, parts = self.rows[i]
-        bg = self.app.col((DANGER_SOFT if item.danger else MENU_HOVER) if on else MENU_BG)
+        bg = self.app.col((DANGER_SOFT if item.danger else MENU_HOVER) if on else (item.fill or MENU_BG))
         for w in parts:
             w.configure(bg=bg)
 
@@ -742,6 +746,28 @@ class PopupMenu:
 #  Діалоги
 # --------------------------------------------------------------------------- #
 
+class _OrderToggle:
+    """Замінник галочки швидкої фрази: номер у порядку вибору. toggle() — як у CTkCheckBox (змінна + команда)."""
+
+    def __init__(self, var: tk.BooleanVar, command):
+        self.var, self.command = var, command
+
+    def toggle(self) -> None:
+        self.var.set(not self.var.get())
+        self.command()
+
+    def select(self) -> None:
+        if not self.var.get():
+            self.toggle()
+
+    def deselect(self) -> None:
+        if self.var.get():
+            self.toggle()
+
+    def get(self) -> int:
+        return int(self.var.get())
+
+
 class _Dialog(ctk.CTkToplevel):
     """Модальне вікно по центру батьківського."""
 
@@ -825,6 +851,433 @@ class _Dialog(ctk.CTkToplevel):
         super().destroy()
 
 
+class HotkeysDialog(_Dialog):
+    """⚙ → «Гаряча клавіша» → «Записати свої…»: до 3 способів виклику, які діють одночасно. «Записати» — і
+    натиснути клавішу, комбінацію або бічну кнопку миші. Результат: список специфікацій або None."""
+
+    HINT = ("Натисніть «Записати», а потім — клавішу (F1…F24, Pause, Insert), комбінацію з Ctrl / Alt / Win або "
+            "кнопку миші (Mouse4, Mouse5, можна з Ctrl / Alt / Shift).")
+    KEY_MODS = {"control_l": "ctrl", "control_r": "ctrl", "alt_l": "alt", "alt_r": "alt", "shift_l": "shift",
+                "shift_r": "shift", "win_l": "win", "win_r": "win", "super_l": "win", "super_r": "win",
+                "meta_l": "alt", "meta_r": "alt", "iso_level3_shift": "alt"}
+    MODS = {"ctrl": 0x2, "alt": 0x1, "shift": 0x4, "win": 0x8}
+
+    def __init__(self, app: "App", specs: list[str]):
+        super().__init__(app, "Клавіші й кнопки миші для виклику", 640, 470)
+        self.specs = (list(specs) + [""] * MAX_HOTKEYS)[:MAX_HOTKEYS]
+        self.rec: int | None = None               # який рядок записується
+        self._win = False
+        self._hook: MouseHook | None = None
+        self._mouse_q: queue.Queue = queue.Queue()
+        card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
+        card.pack(fill="both", expand=True, padx=14, pady=14)
+        ctk.CTkLabel(card, text="Усі три способи діють одночасно: будь-який відкриває і ховає програму.", anchor="w",
+                     text_color=TEXT, font=app.f.dlg).pack(fill="x", padx=20, pady=(16, 8))
+        self.rows: list[tuple] = []
+        for i in range(MAX_HOTKEYS):
+            row = ctk.CTkFrame(card, corner_radius=12, fg_color=CARD, border_width=1, border_color=CARD_BORDER)
+            row.pack(fill="x", padx=18, pady=5)
+            ctk.CTkLabel(row, text=f"{i + 1}.", text_color=MUTED, font=app.f.dlg, width=26).pack(side="left", padx=(12, 0))
+            lab = ctk.CTkLabel(row, text="", anchor="w", text_color=TEXT, font=app.f.dlg_bold)
+            lab.pack(side="left", fill="x", expand=True, padx=8, pady=10)
+            clear = ctk.CTkButton(row, text="✕", width=40, height=36, corner_radius=10, fg_color=BTN2,
+                                  hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg,
+                                  command=lambda i=i: self.set_spec(i, ""))
+            clear.pack(side="right", padx=(0, 10))
+            btn = ctk.CTkButton(row, text="Записати", width=112, height=36, corner_radius=10, fg_color=BTN2,
+                                hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg,
+                                command=lambda i=i: self.record(i))
+            btn.pack(side="right", padx=6)
+            self.rows.append((lab, btn, clear))
+        self.hint = ctk.CTkLabel(card, text=self.HINT, anchor="w", justify="left", wraplength=560, text_color=MUTED,
+                                 font=app.f.body)
+        self.hint.pack(fill="x", padx=20, pady=(10, 4))
+        foot = ctk.CTkFrame(card, fg_color="transparent")
+        foot.pack(side="bottom", fill="x", padx=20, pady=16)
+        ctk.CTkButton(foot, text="Зберегти", width=112, height=40, corner_radius=12, fg_color=ACCENT,
+                      hover_color=ACCENT_HOVER, command=self.ok, font=app.f.dlg_bold).pack(side="right")
+        ctk.CTkButton(foot, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
+                      hover_color=BTN2_HOVER, text_color=TEXT, command=self.cancel, font=app.f.dlg).pack(
+            side="right", padx=10)
+        self.bind("<Escape>", lambda e: self._on_esc())
+        self.bind("<KeyPress>", self._key_press)
+        self.bind("<KeyRelease>", self._key_release)
+        self.refresh()
+
+    def refresh(self) -> None:
+        for i, (lab, btn, _clear) in enumerate(self.rows):
+            on = self.rec == i
+            spec = self.specs[i]
+            lab.configure(text="натисніть клавішу або кнопку миші…" if on else (hotkey_label(spec) or "не призначено"),
+                          text_color=ACCENT if on else (TEXT if spec else MUTED))
+            btn.configure(text="Скасувати" if on else "Записати", fg_color=ACCENT_SOFT if on else BTN2)
+
+    def record(self, i: int) -> None:
+        if self.rec == i:
+            self.stop_record()
+            return
+        self.stop_record(refresh=False)
+        self.rec, self._win = i, False
+        self.hint.configure(text=self.HINT, text_color=MUTED)
+        self._hook = MouseHook(lambda mods, btn: self._mouse_q.put((mods, btn)))      # бічні кнопки ловить хук
+        self._hook.start()
+        self.focus_set()
+        self.refresh()
+        self._poll_mouse()
+
+    def stop_record(self, refresh: bool = True) -> None:
+        self.rec = None
+        if self._hook is not None:
+            self._hook.stop()
+            self._hook = None
+        if refresh:
+            self.refresh()
+
+    def _poll_mouse(self) -> None:
+        if self.rec is None:
+            return
+        try:
+            mods, btn = self._mouse_q.get_nowait()
+        except queue.Empty:
+            self.after(40, self._poll_mouse)
+            return
+        self.take(mods, mouse=btn)
+        if self.rec is not None:
+            self.after(40, self._poll_mouse)
+
+    def _on_esc(self) -> str:
+        if self.rec is not None:
+            self.stop_record()
+        else:
+            self.cancel()
+        return "break"
+
+    @staticmethod
+    def event_vk(e) -> int | None:
+        """Віртуальний код клавіші: на Windows це keycode події (не залежить від розкладки), інакше — за назвою."""
+        if os.name == "nt":
+            return e.keycode
+        k = (e.keysym or "").lower()
+        if len(k) == 1 and k.isalnum() and k.isascii():
+            return ord(k.upper())
+        return VK_NAMES.get({"prior": "pageup", "next": "pagedown", "scroll_lock": "scrolllock",
+                             "return": "enter"}.get(k, k))
+
+    def _key_press(self, e):
+        if self.rec is None:
+            return None
+        name = self.KEY_MODS.get((e.keysym or "").lower())
+        if name:
+            self._win = self._win or name == "win"
+            return "break"
+        mods = ((0x2 if e.state & 0x4 else 0) | (0x4 if e.state & 0x1 else 0) | (0x1 if e.state & ALT_MASK else 0)
+                | (0x8 if self._win else 0))
+        self.take(mods, vk=self.event_vk(e))
+        return "break"
+
+    def _key_release(self, e):
+        if self.KEY_MODS.get((e.keysym or "").lower()) == "win":
+            self._win = False
+
+    def take(self, mods: int, vk: int | None = None, mouse: int | None = None) -> bool:
+        """Записане натискання — у поточний рядок (або пояснення, чому таке не можна)."""
+        spec = make_spec(mods, vk, mouse)
+        if not spec:
+            self.hint.configure(text="Таке призначити не можна: звичайні клавіші — лише разом із Ctrl, Alt або Win; "
+                                     "коліщатко — разом із Ctrl, Alt або Shift. Спробуйте іншу комбінацію.",
+                                text_color=DANGER)
+            return False
+        i = self.rec
+        self.stop_record(refresh=False)
+        self.set_spec(i, spec)
+        return True
+
+    def set_spec(self, i: int, spec: str) -> None:
+        if spec:                                    # та сама комбінація в іншому рядку — звідти зникає
+            self.specs = [("" if s == spec else s) for s in self.specs]
+        self.specs[i] = spec
+        self.hint.configure(text=self.HINT, text_color=MUTED)
+        self.refresh()
+
+    def ok(self) -> None:
+        self.result = [s for s in self.specs if s]
+        self.destroy()
+
+    def destroy(self) -> None:
+        if self._hook is not None:
+            self._hook.stop()
+            self._hook = None
+        self.rec = None
+        super().destroy()
+
+
+class ClipOverlay:
+    """Окреме вікно «Останні копіпасти»: 1–3 останні скопійовані чи використані тексти поверх усіх програм, поки
+    активна НЕ ця програма. Без рамки Windows — його не можна згорнути; фокус воно не забирає ніколи. Верхня смужка —
+    перемістити, краї й кут — розмір, межа між елементами — їхні розміри, «⠿» елемента — поміняти місцями."""
+
+    EDGE = 6
+    MIN_W, MIN_H = 170, 80
+
+    def __init__(self, app: "App"):
+        self.app = app
+        self.visible = False
+        self.sig = None
+        self.panes: list[dict] = []
+        self._drag = None
+        top = self.top = tk.Toplevel(app.root)
+        top.withdraw()
+        top.overrideredirect(True)
+        top.title("Останні копіпасти")
+        try:
+            top.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        self.outer = tk.Frame(top, bd=0)
+        self.outer.pack(fill="both", expand=True)
+        self.bar = tk.Label(self.outer, text="Останні копіпасти", font=app.pf.small, anchor="w", cursor="fleur", padx=8)
+        self.bar.pack(fill="x", padx=self.EDGE, pady=(self.EDGE, 0))
+        self.body = None
+        for wdg, press, move in ((self.bar, self._move_press, self._move_motion),
+                                 (self.outer, self._size_press, self._size_motion)):
+            wdg.bind("<ButtonPress-1>", press)
+            wdg.bind("<B1-Motion>", move)
+            wdg.bind("<ButtonRelease-1>", self._save_geometry)
+        self.outer.bind("<Motion>", self._edge_cursor)
+        for wdg in (self.bar, self.outer):
+            wdg.bind("<Button-3>", self._menu)
+
+    # -- показ / ховання ------------------------------------------------------------------------------
+    def show(self) -> None:
+        if not self.visible:
+            self.top.geometry(self._start_geometry())
+            self.refresh(force=True)
+            self.visible = True
+            self.top.deiconify()
+            self.top.update_idletasks()
+            try:
+                make_no_activate(int(self.top.wm_frame(), 16))
+            except (tk.TclError, ValueError):
+                pass
+        self.top.lift()
+
+    def hide(self) -> None:
+        if self.visible:
+            self.visible = False
+            self.top.withdraw()
+
+    def destroy(self) -> None:
+        self.visible = False
+        try:
+            self.top.destroy()
+        except tk.TclError:
+            pass
+
+    def _start_geometry(self) -> str:
+        s = self.app.scaling()
+        m = re.match(r"^(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)$", self.app.settings["overlay_geom"] or "")
+        root = self.app.root
+        if m:
+            w, h, x, y = int(m[1]), int(m[2]), int(m[3].replace("+", "", 1)), int(m[4].replace("+", "", 1))
+        else:
+            w, h, x, y = int(340 * s), int((34 + 84 * self.count()) * s), None, None
+        px, py = (x + w // 2, y + 10) if x is not None else (root.winfo_pointerx(), root.winfo_pointery())
+        ax0, ay0, ax1, ay1 = work_area_at(px, py) or (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+        w, h = min(w, ax1 - ax0), min(h, ay1 - ay0)
+        if x is None:
+            x, y = ax1 - w - int(24 * s), ay1 - h - int(24 * s)
+        x, y = max(ax0, min(x, ax1 - w)), max(ay0, min(y, ay1 - h))       # монітор могли відключити
+        return f"{w}x{h}+{x}+{y}"
+
+    def _save_geometry(self, _e=None) -> None:
+        if self._drag is not None:
+            self._drag = None
+            t = self.top
+            t.update_idletasks()
+            self.app.settings["overlay_geom"] = f"{t.winfo_width()}x{t.winfo_height()}+{t.winfo_x()}+{t.winfo_y()}"
+
+    # -- переміщення й розмір вікна ---------------------------------------------------------------------
+    def _move_press(self, e) -> None:
+        self._drag = (e.x_root - self.top.winfo_x(), e.y_root - self.top.winfo_y())
+
+    def _move_motion(self, e) -> None:
+        if self._drag:
+            self.top.geometry(f"+{e.x_root - self._drag[0]}+{e.y_root - self._drag[1]}")
+
+    def _edges(self, x: int, y: int) -> str:
+        w, h, g = self.outer.winfo_width(), self.outer.winfo_height(), 18
+        near = self.EDGE + 1
+        v = "n" if y < near else ("s" if y >= h - near else "")
+        z = "w" if x < near else ("e" if x >= w - near else "")
+        if v and not z:                       # біля кута — одразу обидві сторони
+            z = "w" if x < g else ("e" if x >= w - g else "")
+        elif z and not v:
+            v = "n" if y < g else ("s" if y >= h - g else "")
+        return v + z
+
+    CURSORS = {"n": "sb_v_double_arrow", "s": "sb_v_double_arrow", "w": "sb_h_double_arrow", "e": "sb_h_double_arrow",
+               "nw": "top_left_corner", "se": "bottom_right_corner", "ne": "top_right_corner",
+               "sw": "bottom_left_corner", "": "arrow"}
+
+    def _edge_cursor(self, e) -> None:
+        cur = self.CURSORS[self._edges(e.x, e.y)]
+        if str(self.outer.cget("cursor")) != cur:
+            self.outer.configure(cursor=cur)
+
+    def _size_press(self, e) -> None:
+        t = self.top
+        self._drag = (self._edges(e.x, e.y), e.x_root, e.y_root, t.winfo_x(), t.winfo_y(), t.winfo_width(),
+                      t.winfo_height())
+
+    def _size_motion(self, e) -> None:
+        if not self._drag or not self._drag[0]:
+            return
+        edges, x0, y0, x, y, w, h = self._drag
+        s = self.app.scaling()
+        mw, mh = int(self.MIN_W * s), int(self.MIN_H * s)
+        dx, dy = e.x_root - x0, e.y_root - y0
+        if "e" in edges:
+            w = max(mw, w + dx)
+        if "w" in edges:
+            nw = max(mw, w - dx)
+            x, w = x + w - nw, nw
+        if "s" in edges:
+            h = max(mh, h + dy)
+        if "n" in edges:
+            nh = max(mh, h - dy)
+            y, h = y + h - nh, nh
+        self.top.geometry(f"{w}x{h}+{x}+{y}")
+
+    # -- вміст ------------------------------------------------------------------------------------------
+    def count(self) -> int:
+        return max(1, min(3, int(self.app.settings["overlay_count"])))
+
+    def order(self) -> list[int]:
+        """Які значення на яких місцях: 0 — найновіше. Збережений порядок — лише якщо він повний."""
+        n = self.count()
+        got = [i for i in self.app.settings["overlay_order"] if type(i) is int]
+        return got if sorted(got) == list(range(n)) else list(range(n))
+
+    def refresh(self, force: bool = False) -> None:
+        app = self.app
+        n, horiz = self.count(), bool(app.settings["overlay_horizontal"])
+        texts = [r["text"] for r in app.recent[:n]]
+        shape = (n, horiz, tuple(self.order()), app._dark, app.settings["clip_box_color"], app.settings["clip_box_sat"],
+                 sat_of(1), app.scaling())
+        if force or self.sig is None or self.sig[0] != shape:
+            self._build(n, horiz)
+        elif self.sig[1] == texts:
+            return
+        self.sig = (shape, texts)
+        for p in self.panes:
+            t = texts[p["n"]] if p["n"] < len(texts) else ""
+            box = p["text"]
+            box.configure(state="normal")
+            box.delete("1.0", "end")
+            box.insert("1.0", t or "—")
+            box.configure(state="disabled")
+
+    def _build(self, n: int, horiz: bool) -> None:
+        app, col = self.app, self.app.col
+        bg, _hover, border = app._clip_bg()
+        if self.body is not None:
+            self.body.destroy()
+        self.outer.configure(bg=col(border))
+        self.bar.configure(bg=col(border), fg=col(ink(border)))
+        self.body = tk.PanedWindow(self.outer, orient="horizontal" if horiz else "vertical", sashwidth=6, bd=0,
+                                   bg=col(border), opaqueresize=True)
+        self.body.pack(fill="both", expand=True, padx=self.EDGE, pady=(2, self.EDGE))
+        self.body.bind("<ButtonRelease-1>", lambda e: self._save_sizes(), add="+")
+        # вікно розтягують — частки ті самі; після вбудованого перерахунку PanedWindow, а не до нього
+        self._sash_job = None
+        self.body.bind("<Configure>", self._sashes_later, add="+")
+        self.panes = []
+        for k in self.order():
+            fr = tk.Frame(self.body, bg=col(bg), highlightthickness=2, highlightbackground=col(bg))
+            head = tk.Label(fr, text="⠿  " + ("зараз у буфері" if k == 0 else f"{k + 1}-ше з останніх"), anchor="w",
+                            font=app.pf.tiny, bg=col(bg), fg=col(ink(bg, "muted")), cursor="fleur", padx=6)
+            head.pack(fill="x")
+            box = tk.Text(fr, wrap="word", bd=0, highlightthickness=0, font=app.pf.body, bg=col(bg), fg=col(ink(bg)),
+                          width=1, height=1, padx=8, pady=2, cursor="arrow", state="disabled", takefocus=0)
+            box.pack(fill="both", expand=True)
+            self.body.add(fr, minsize=int(38 * app.scaling()), stretch="always")
+            head.bind("<ButtonPress-1>", lambda e, k=k: self._swap_press(k))
+            head.bind("<B1-Motion>", self._swap_motion)
+            head.bind("<ButtonRelease-1>", self._swap_release)
+            for wdg in (head, box):
+                wdg.bind("<Button-3>", self._menu)
+            self.panes.append({"n": k, "frame": fr, "head": head, "text": box, "bg": col(bg)})
+
+    def _sashes_later(self, _e=None) -> None:
+        if self._sash_job is None:
+            self._sash_job = self.top.after_idle(self._sashes_now)
+
+    def _sashes_now(self) -> None:
+        self._sash_job = None
+        try:
+            self._place_sashes()
+        except tk.TclError:
+            pass
+
+    def _place_sashes(self) -> None:
+        """Відновлює збережені розміри елементів (частки довжини); без них — порівну."""
+        n = len(self.panes)
+        if n < 2 or self.body is None:
+            return
+        fr = [v for v in self.app.settings["overlay_sizes"] if isinstance(v, (int, float)) and 0 < v < 1]
+        if len(fr) != n or not 0.98 < sum(fr) < 1.02:
+            fr = [1 / n] * n
+        horiz = str(self.body.cget("orient")) == "horizontal"
+        total = (self.body.winfo_width() if horiz else self.body.winfo_height()) - 6 * (n - 1)
+        if total < 20:
+            return
+        # саме розміри елементів, а не sash_place: межі до першої розкладки PanedWindow «не слухаються»
+        for p, share in zip(self.panes, fr):
+            self.body.paneconfigure(p["frame"], **{"width" if horiz else "height": max(1, int(total * share))})
+
+    def _save_sizes(self) -> None:
+        horiz = str(self.body.cget("orient")) == "horizontal"
+        sizes = [p["frame"].winfo_width() if horiz else p["frame"].winfo_height() for p in self.panes]
+        if len(sizes) > 1 and sum(sizes) > 0:
+            self.app.settings["overlay_sizes"] = [round(v / sum(sizes), 4) for v in sizes]
+
+    # -- «⠿»: поміняти елементи місцями ------------------------------------------------------------------
+    def _pane_at(self, x: int, y: int) -> dict | None:
+        for p in self.panes:
+            f = p["frame"]
+            if f.winfo_rootx() <= x < f.winfo_rootx() + f.winfo_width() \
+                    and f.winfo_rooty() <= y < f.winfo_rooty() + f.winfo_height():
+                return p
+        return None
+
+    def _swap_press(self, k: int) -> None:
+        self._swap = k
+
+    def _swap_motion(self, e) -> None:
+        over = self._pane_at(e.x_root, e.y_root)
+        for p in self.panes:
+            on = p is over and p["n"] != getattr(self, "_swap", None)
+            p["frame"].configure(highlightbackground=self.app.col(ACCENT) if on else p["bg"])
+
+    def _swap_release(self, e) -> None:
+        k, self._swap = getattr(self, "_swap", None), None
+        over = self._pane_at(e.x_root, e.y_root)
+        for p in self.panes:
+            p["frame"].configure(highlightbackground=p["bg"])
+        if k is not None and over is not None and over["n"] != k:
+            self.swap(k, over["n"])
+
+    def swap(self, a: int, b: int) -> None:
+        order = self.order()
+        i, j = order.index(a), order.index(b)
+        order[i], order[j] = order[j], order[i]
+        self.app.settings["overlay_order"] = order
+        self.refresh()
+
+    def _menu(self, e) -> None:
+        self.app._popup(self.app._overlay_menu(self.app._new_menu()), e.x_root, e.y_root)
+
+
 class TextDialog(_Dialog):
     def __init__(self, app: "App", title: str, prompt: str, initial: str = ""):
         super().__init__(app, title, 460, 220)
@@ -869,7 +1322,9 @@ class SnippetDialog(_Dialog):
         self.plan_changed = False
         self.v2 = copy.deepcopy(v2) if v2 else None
         self.ctor = copy.deepcopy(ctor) if ctor else None
-        self.names = {c["name"]: c["id"] for c in app.preset.categories}
+        # папки — повним шляхом («Chargebacks / Suspicious cards»), остання — «Швидкі фрази»
+        self.names = {app.preset.category_path(c["id"]): c["id"] for c in app.preset.categories}
+        self.names[PHRASES_NAME] = PHRASES_ID
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
         card.pack(fill="both", expand=True, padx=14, pady=14)
         head = ctk.CTkFrame(card, fg_color="transparent")
@@ -940,8 +1395,8 @@ class SnippetDialog(_Dialog):
         row.pack(fill="x", padx=20, pady=18)
         ctk.CTkLabel(row, text="Категорія:", text_color=TEXT, font=app.f.dlg).pack(side="left")
         cat = app.preset.category(category)
-        self.cat_var = tk.StringVar(value=cat["name"] if cat else (next(iter(self.names), "")))
-        ctk.CTkOptionMenu(row, variable=self.cat_var, values=list(self.names) or [""], width=190, height=40,
+        self.cat_var = tk.StringVar(value=app.preset.category_path(cat["id"]) if cat else (next(iter(self.names), "")))
+        ctk.CTkOptionMenu(row, variable=self.cat_var, values=list(self.names) or [""], width=220, height=40,
                           corner_radius=12, fg_color=BTN2, button_color=BTN2_HOVER, button_hover_color=BTN2_HOVER,
                           text_color=TEXT, dropdown_font=app.f.dlg, font=app.f.dlg).pack(side="left", padx=12)
         ctk.CTkButton(row, text="Зберегти", width=112, height=40, corner_radius=12, fg_color=ACCENT,
@@ -3848,6 +4303,9 @@ class App:
         self.limit = PAGE
         self._modal = 0
         self._ctor_dlg = None                  # відкрите вікно вибору конструкта
+        self.recent: list[dict] = [{"id": uuid.uuid4().hex, "text": i["text"]} for i in history.items[:self.CLIP_ROWS]]
+        self._recent_job = None
+        self.overlay: ClipOverlay | None = None        # вікно «Останні копіпасти» (створюється при першому показі)
         self._back_on_show = False             # згорнули під час вибору конструкта → при показі назад до папок
         self._hidden = False                # вікно сховане (withdraw): малюємо у фоні, показ лишається миттєвим
         self._dirty = False                 # дані змінились, поки вікно було сховане
@@ -3972,6 +4430,8 @@ class App:
         _mark("first_render")
 
         self.hotkeys = HotkeyListener(events)
+        self.extra_hotkeys: list[HotkeyListener] = []   # другий і третій способи виклику
+        self.hotkey_busy: list[str] = []
         self.local_keys = LocalKeys(events)  # Alt+Space, поки вікно програми активне (інакше Windows відкриває меню вікна)
         self._picker = None                 # відкрите вікно вибору (конструктор / аппенди) — йому Alt+Space та Alt+A
         history.lazy = True                 # запис історії — з таймера, а не на кожне копіювання
@@ -4047,6 +4507,7 @@ class App:
         """Усе, що не потрібне для першого малювання: гаряча клавіша, трей (у фоновому потоці), іконка."""
         if self._use_hotkey:
             self.apply_hotkey(announce=False)
+        self._sync_autostart()
         try:
             self.local_keys.start()
         except Exception as ex:             # без цього Alt+Space просто лишиться за Tk (як раніше)
@@ -4149,6 +4610,7 @@ class App:
         self.flush_render()
         self._render_phrases()
         self._render_formats()
+        self._paint_clip_box()
 
     def on_folder_shapes(self) -> None:
         FolderShapesDialog(self).run()
@@ -4223,6 +4685,8 @@ class App:
             self._cat_hint.configure(bg=self.col(PANEL), fg=self.col(MUTED))
         for ph in self._cell_ph.values():
             ph.configure(bg=self.col(PANEL), highlightbackground=self.col(CELL_LINE))
+        self._paint_clip_box()
+        self._paint_phrase_badges()
 
     def apply_icon_to(self, win) -> None:
         """Іконка вікна: .ico (кешований) на Windows, PNG-iconphoto на Linux/macOS — усе в try, це лише оздоба."""
@@ -4326,7 +4790,7 @@ class App:
         self.banner.bind("<Configure>", lambda e: self._fit_banner(), add="+")
         self.add_btn = ctk.CTkButton(top, text="＋  Додати", height=42, width=120, corner_radius=14,
                                      fg_color=ACCENT, hover_color=ACCENT_HOVER, font=self.f.bold,
-                                     command=self.on_add)
+                                     command=self.on_add_button)
         self.add_btn.grid(row=0, column=2, padx=(10, 0))
         self.gear = ctk.CTkButton(top, text="⚙", height=42, width=42, corner_radius=14, fg_color=BTN2,
                                   hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.icon,
@@ -4383,6 +4847,9 @@ class App:
         self.v_right_copy = tk.BooleanVar(value=self.settings["right_click_copy"])
         self.v_pick_font = tk.StringVar(value=f"{self._pick_font_size():g}")
         self.v_hotkey = tk.StringVar(value=self.settings["hotkey"])
+        self.v_autostart = tk.BooleanVar(value=self.settings["autostart"])
+        self.v_clip_box = tk.BooleanVar(value=self.settings["clip_box_on"])
+        self.v_overlay = tk.BooleanVar(value=self.settings["overlay_on"])
         self.v_theme = tk.StringVar(value=self.settings["theme"])
 
     def _build_left(self, cols) -> None:
@@ -4391,8 +4858,9 @@ class App:
         left.pack_propagate(False)          # ширина колонки фіксована, довгі назви не розпирають її
         self.left = left
         # картка поточного пресета
+        # картка пресета більше не показується тут (пресет — у ⚙, окремим кольоровим пунктом); мітки лишаються
+        # як джерело назви / файлу для інших місць
         self.preset_chip = ctk.CTkFrame(left, corner_radius=12, fg_color=ACCENT_SOFT, cursor="hand2")
-        self.preset_chip.pack(fill="x", padx=10, pady=(10, 6))
         pf = self.pf
         chip_text = tk.Frame(self.preset_chip, bg=self.col(ACCENT_SOFT))
         self._themed.append((chip_text, ACCENT_SOFT, None))
@@ -4412,7 +4880,7 @@ class App:
 
         # заголовок «Категорії» + кнопка створення
         head = ctk.CTkFrame(left, fg_color="transparent")
-        head.pack(fill="x", padx=14, pady=(8, 2))
+        head.pack(fill="x", padx=14, pady=(12, 2))
         self._label(head, "КАТЕГОРІЇ", PANEL, MUTED, pf.caps, anchor="w").pack(side="left")
         self.new_cat_btn = ctk.CTkButton(head, text="＋ Нова", width=92, height=32, corner_radius=10,
                                          fg_color=ACCENT, hover_color=ACCENT_HOVER, text_color="#ffffff",
@@ -4432,6 +4900,7 @@ class App:
         self.hide_home_cb = self._hide_check(head, self.v_hide_home,
                                              lambda: self.set_home_hide_right(self.v_hide_home.get()))
         self._home_head = head
+        self._build_clip_box(left)
 
         self.history_slot = ctk.CTkFrame(left, fg_color="transparent")
         self.history_slot.pack(fill="x", padx=2)
@@ -4444,6 +4913,254 @@ class App:
         # висота списку папок змінюється й без зміни вікна (відступ «Історії» над блоком плиток) — смугу
         # прокрутки й місце «Історії» звіряємо тоді заново (інакше лишалась непотрібна смуга й зсунута «Історія»)
         self.cat_list._parent_canvas.bind("<Configure>", self._on_cat_canvas_resize, add="+")
+
+    # -- «Буфер обміну»: 3 останні значення на головному екрані ------------------------------------------
+    CLIP_ROWS = 3
+
+    def note_recent(self, text: str) -> None:
+        """Останні значення буфера — і скопійовані в інших програмах, і вставлені звідси (історія містить лише перші).
+        Живуть до виходу з програми; перше — те, що в буфері зараз."""
+        if not text or not text.strip():
+            return
+        old = next((r for r in self.recent if r["text"] == text), None)
+        if old is not None and self.recent[0] is old:
+            return
+        self.recent = [old or {"id": uuid.uuid4().hex, "text": text}] + [r for r in self.recent if r is not old]
+        del self.recent[self.CLIP_ROWS:]
+        if self._recent_job is None:           # не одразу: копіювання зазвичай тут же ховає вікно
+            self._recent_job = self.root.after(60, self._refresh_recent)
+
+    def _refresh_recent(self) -> None:
+        self._recent_job = None
+        self._render_clip_box()
+        if self.overlay is not None and self.overlay.visible:
+            self.overlay.refresh()
+
+    def forget_recent(self, text: str | None = None) -> None:
+        """Очищено історію (або видалено один запис) — і з віконець ці значення зникають."""
+        self.recent = [] if text is None else [r for r in self.recent if r["text"] != text]
+        self._clip_order = [k for k in self._clip_order if self._recent_find(k)]
+        self._refresh_recent()
+
+    def _recent_find(self, rid: str) -> dict | None:
+        return next((r for r in self.recent if r["id"] == rid), None)
+
+    def _build_clip_box(self, left) -> None:
+        """Віконце розміром з плитку папки: 3 останні значення буфера. ЛКМ — вибрати (номери 1, 2, 3 — порядок
+        склеювання), тоді активні Copy / Append; ПКМ — одразу скопіювати саме це значення (і згорнути)."""
+        self._clip_order: list[str] = []
+        self._clip_rows: list[dict] = []
+        self._clip_sig = None
+        box = self.clip_box = tk.Frame(left, bd=0, highlightthickness=2)
+        box.pack(anchor="w", padx=14, pady=(6, 4))
+        head = self._clip_head = tk.Frame(box, bd=0)
+        head.pack(fill="x", padx=10, pady=(8, 2))
+        self.clip_cap = tk.Label(head, text="БУФЕР ОБМІНУ  ·  останні 3", font=self.pf.caps, anchor="w")
+        self.clip_cap.pack(side="left")
+        self.clip_more = tk.Label(head, text="⋯", font=self.pf.icon, cursor="hand2")
+        self.clip_more.pack(side="right")
+        self.clip_more.bind("<Button-1>", lambda e: self._popup(self._clip_menu(), e.x_root, e.y_root))
+        self.clip_list = tk.Frame(box, bd=0)
+        self.clip_list.pack(fill="x", padx=8)
+        pair = self.clip_pair = tk.Frame(box, bd=0)
+        pair.pack(fill="x", padx=10, pady=(4, 10))
+        pair.grid_columnconfigure((0, 1), weight=1, uniform="clippair")
+        self.clip_copy = ctk.CTkButton(pair, text="Copy", height=34, corner_radius=11, fg_color=BTN2,
+                                       hover_color=BTN2_HOVER, text_color=FAINT, font=self.f.bold, state="disabled",
+                                       command=self.submit_clip)
+        self.clip_copy.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+        self.clip_copy.bind("<Button-3>", lambda e: self.submit_clip(hide=True))
+        self.clip_append = ctk.CTkButton(pair, text="Append", height=34, corner_radius=11, fg_color=BTN2,
+                                         hover_color=BTN2_HOVER, text_color=FAINT, border_width=2, border_color=BTN2,
+                                         font=self.f.bold, state="disabled", command=self.arm_clip_append)
+        self.clip_append.grid(row=0, column=1, sticky="ew", padx=(5, 0))
+        self._paint_clip_box()
+        if not self.settings["clip_box_on"]:
+            box.pack_forget()
+
+    def _clip_bg(self) -> tuple:
+        color = self.settings["clip_box_color"]
+        sat = self.settings["clip_box_sat"]
+        return card_colors(color, sat=sat if sat >= 0 else None, which=1)
+
+    def _paint_clip_box(self) -> None:
+        bg, hover, border = self._clip_bg()
+        c = self.col(bg)
+        try:
+            self.clip_box.configure(bg=c, highlightbackground=self.col(border), highlightcolor=self.col(border))
+            for w in (self._clip_head, self.clip_list, self.clip_pair):
+                w.configure(bg=c)
+            self.clip_cap.configure(bg=c, fg=self.col(ink(bg, "muted")))
+            self.clip_more.configure(bg=c, fg=self.col(ink(bg, "muted")))
+            for btn in (self.clip_copy, self.clip_append):
+                btn.configure(bg_color=bg)
+        except tk.TclError:
+            pass
+        self._clip_sig = None
+        self._render_clip_box()
+
+    def _clip_width(self) -> int:
+        try:
+            _, tw, _ = self._tile_dims()
+        except Exception:
+            tw = 260
+        avail = max(200, self.left.winfo_width() / max(1.0, self.scaling()) - 40)
+        return int(min(avail, max(280, tw * 1.25)))
+
+    def _render_clip_box(self) -> None:
+        if not self.settings["clip_box_on"]:
+            return
+        items = self.recent[:self.CLIP_ROWS]
+        w = self._clip_width()
+        sig = (tuple((i["id"], i["text"]) for i in items), w, tuple(self._clip_order))
+        if sig == self._clip_sig:
+            return
+        self._clip_sig = sig
+        ids = [i["id"] for i in items]
+        self._clip_order = [k for k in self._clip_order if k in ids]
+        bg = self._clip_bg()[0]
+        c = self.col(bg)
+        for row in self._clip_rows:
+            row["frame"].destroy()
+        self._clip_rows = []
+        wrap = int((w - 70) * self.scaling())
+        self.clip_box.configure(width=int(w * self.scaling()))
+        nums = {k: n + 1 for n, k in enumerate(self._clip_order)}
+        for it in items:
+            fr = tk.Frame(self.clip_list, bg=c, cursor="hand2")
+            fr.pack(fill="x", pady=2)
+            n = nums.get(it["id"])
+            badge = tk.Label(fr, text=str(n) if n else "", width=2, font=self.pf.bold, bd=0, highlightthickness=2,
+                             bg=self.col(ACCENT if n else CARD), fg="#ffffff",
+                             highlightbackground=self.col(ACCENT if n else MUTED),
+                             highlightcolor=self.col(ACCENT if n else MUTED), cursor="hand2")
+            badge.pack(side="left", padx=(2, 8), pady=3)
+            text = " ".join(it["text"].split())
+            lbl = tk.Label(fr, text=clip(text, 140), font=self.pf.body, anchor="w", justify="left", bg=c,
+                           fg=self.col(ink(bg)), wraplength=wrap, cursor="hand2")
+            lbl.pack(side="left", fill="x", expand=True)
+            for wdg in (fr, badge, lbl):
+                wdg.bind("<Button-1>", lambda e, iid=it["id"]: self.clip_toggle(iid))
+                wdg.bind("<Button-3>", lambda e, iid=it["id"]: self.clip_right_click(e, iid))
+            self._clip_rows.append({"id": it["id"], "frame": fr, "badge": badge, "label": lbl})
+        if not items:
+            fr = tk.Frame(self.clip_list, bg=c)
+            fr.pack(fill="x", pady=4)
+            tk.Label(fr, text="Тут з'являться 3 останні скопійовані значення", font=self.pf.small, bg=c,
+                     fg=self.col(ink(bg, "muted")), anchor="w").pack(fill="x", padx=4)
+            self._clip_rows.append({"id": None, "frame": fr})
+        self._sync_clip_buttons()
+
+    def clip_toggle(self, iid: str) -> None:
+        if iid in self._clip_order:
+            self._clip_order.remove(iid)
+        else:
+            self._clip_order.append(iid)
+        self._clip_sig = None
+        self._render_clip_box()
+
+    def _clip_text(self) -> str:
+        """Вибрані значення в порядку кліків → текст (кілька — через кому, як «Об'єднати» в історії)."""
+        texts = [(self._recent_find(k) or {}).get("text") for k in self._clip_order]
+        texts = [t for t in texts if t]
+        return join_values(texts) if len(texts) > 1 else (texts[0] if texts else "")
+
+    def _sync_clip_buttons(self) -> None:
+        ready = bool(self._clip_text())
+        sig = (ready, self.append_armed and self.armed_src == "clip")
+        if sig == getattr(self, "_clip_btn_sig", None):
+            return                                 # без зайвих перемальовувань кнопок на кожен render
+        self._clip_btn_sig = sig
+        st = "normal" if ready else "disabled"
+        self.clip_copy.configure(state=st, fg_color=ACCENT if ready else BTN2,
+                                 hover_color=ACCENT_HOVER if ready else BTN2_HOVER,
+                                 text_color="#ffffff" if ready else FAINT)
+        armed = self.append_armed and self.armed_src == "clip"
+        if armed and not ready:
+            self._set_armed(False)
+            armed = False
+        if armed:
+            self.clip_append.configure(state=st, fg_color=ARMED, hover_color=ARMED, border_color=ARMED,
+                                       text_color=("#ffffff", "#1b1b1b"))
+        else:
+            self.clip_append.configure(state=st, fg_color=BTN2, hover_color=BTN2_HOVER, border_color=BTN2,
+                                       text_color=TEXT if ready else FAINT)
+
+    def _clear_clip_sel(self) -> None:
+        if self._clip_order:
+            self._clip_order = []
+            self._clip_sig = None
+            self._render_clip_box()
+
+    def submit_clip(self, hide: bool | None = None) -> None:
+        out = self._clip_text()
+        if not out:
+            self.set_status("Клікніть значення в «Буфер обміну», які скопіювати")
+            return
+        self.copy_to_clipboard(out)
+        self.append_armed = False
+        self._finish_pick("✓ Скопійовано: " + clip(out.replace("\n", " "), 60), lambda: self._after_format_pick("clip"),
+                          hide=hide)
+
+    def arm_clip_append(self) -> None:
+        if self.append_armed and self.armed_src == "clip":
+            self._set_armed(False)
+            self._sync_clip_buttons()
+            self.set_status("Режим Append скасовано")
+            return
+        out = self._clip_text()
+        if not out:
+            return
+        self._set_armed(True, "clip")
+        self._refresh_banner(out)
+        self._sync_clip_buttons()
+        self.set_status("Append: відкрийте папку й клікніть запис — значення буде дописане в його кінець "
+                        "(Esc — скасувати)", 9000)
+
+    def clip_right_click(self, e, iid: str) -> None:
+        """ПКМ по значенню: скопіювати саме його (і згорнути, як ПКМ по запису)."""
+        it = self._recent_find(iid)
+        if not it:
+            return
+        self.copy_to_clipboard(it["text"])
+        self._finish_pick("✓ Скопійовано: " + clip(" ".join(it["text"].split()), 60),
+                          hide=True if self.settings["right_click_copy"] else None)
+
+    def _clip_menu(self) -> MenuModel:
+        m = self._new_menu()
+        m.add_command("Колір віконця…", self.on_clip_color, icon="●")
+        sat = self.settings["clip_box_sat"]
+        m.add_command("Насиченість…" + (f"  ({sat} %)" if sat >= 0 else ""), self.on_clip_sat, icon="◐")
+        m.add_separator()
+        m.add_command("Сховати віконце (повернути — ⚙)", lambda: self.set_clip_box(False), icon="✕")
+        return m
+
+    def set_clip_box(self, on: bool) -> None:
+        self.settings["clip_box_on"] = bool(on)
+        if hasattr(self, "v_clip_box"):
+            self.v_clip_box.set(bool(on))
+        if on and not self.clip_box.winfo_manager():
+            self.clip_box.pack(anchor="w", padx=14, pady=(6, 4), after=self._home_head)
+            self._clip_sig = None
+            self._render_clip_box()
+        elif not on and self.clip_box.winfo_manager():
+            self.clip_box.pack_forget()
+            self._clear_clip_sel()
+
+    def on_clip_color(self) -> None:
+        res = ColorDialog(self, "Колір віконця «Буфер обміну»", self.settings["clip_box_color"]).run()
+        if res and res[0] == "set":
+            self.settings["clip_box_color"] = res[1]
+            self.settings.note_color(res[1])
+            self._paint_clip_box()
+
+    def on_clip_sat(self) -> None:
+        cur = self.settings["clip_box_sat"]
+
+        def apply(v):
+            self.settings["clip_box_sat"] = -1 if v is None else int(v)
+            self._paint_clip_box()
+        SatDialog(self, "Насиченість віконця «Буфер обміну»", cur if cur >= 0 else None, sat_of(1), apply).run()
 
     @staticmethod
     def _speed_up_scroll(sf, factor: int) -> None:
@@ -4497,13 +5214,21 @@ class App:
         self.rec_view_btn = ctk.CTkButton(head, text="☰ Список" if self.rec_tiles else "▦ Плитки", width=112,
                                           height=32, corner_radius=10, fg_color=BTN2, hover_color=BTN2_HOVER,
                                           text_color=TEXT, font=self.f.bold,
-                                          command=lambda: self.set_rec_view("list" if self.rec_tiles else "tiles"))
+                                          command=self.toggle_rec_view)
         self.rec_view_btn.pack(side="right")
         # згорнути вправо форматування й фрази в ЦІЙ папці (записи — на всю ширину, по центру)
         self.v_hide_folder = tk.BooleanVar(value=False)
         self.hide_folder_cb = self._hide_check(head, self.v_hide_folder,
                                                lambda: self.set_folder_hide_right(self.view, self.v_hide_folder.get()))
         self.hide_folder_cb.pack(side="right", padx=(0, 12))
+        # кольори записів цієї папки: вимкнути (лише показ) / очистити (усім — білий)
+        self.colors_clear_btn = ctk.CTkButton(head, text="Очистити кольори", width=140, height=32, corner_radius=10,
+                                              fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT,
+                                              font=self.f.body, command=self.on_clear_colors)
+        self.colors_off_btn = ctk.CTkButton(head, text="Вимкнути кольори", width=150, height=32, corner_radius=10,
+                                            fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT,
+                                            font=self.f.body, command=self.toggle_folder_colors)
+        self._folder_tools_on = False
         # режим «спочатку папка»: повернення до вибору папки (те саме — Esc)
         self.back_btn = ctk.CTkButton(head, text="←  Назад", width=112, height=36, corner_radius=10, fg_color=BTN2,
                                       hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.bold,
@@ -4517,6 +5242,11 @@ class App:
         self.merge_btn = ctk.CTkButton(head, text="Об'єднати і копіювати", width=300, height=48, corner_radius=12,
                                        fg_color=ACCENT, hover_color=ACCENT_HOVER, text_color="#ffffff",
                                        font=self.f.big, command=lambda: self.merge_checked(self.merge_btn))
+        # підпапки відкритої папки: кольорові кнопки (клік — відкрити; перетягніть запис на кнопку — перемістити)
+        self.sub_bar = tk.Frame(mid, bg=self.col(PANEL))
+        self._themed.append((self.sub_bar, PANEL, None))
+        self._sub_chips: dict[str, ctk.CTkButton] = {}
+        self._sub_sig = None
         self.sel_bar = ctk.CTkFrame(mid, fg_color="transparent")
         self.sel_all_btn = ctk.CTkButton(self.sel_bar, text="Вибрати все", width=118, height=30, corner_radius=9,
                                          fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.body,
@@ -4564,17 +5294,23 @@ class App:
         self._phrases_collapsed = bool(self.settings["phrases_collapsed"])
         head = self.phrase_head = tk.Frame(box, bg=self.col(CARD), cursor="hand2")
         self._themed.append((head, CARD, None))
-        head.pack(fill="x", padx=(18, 8), pady=(8, 2))
-        self.phrase_chev = self._label(head, "▾", CARD, MUTED, self.pf.icon, cursor="hand2")
-        self.phrase_chev.pack(side="left", padx=(0, 6))
-        caption = self._label(head, "ШВИДКІ ФРАЗИ", CARD, MUTED, self.pf.caps, anchor="w", cursor="hand2")
-        caption.pack(side="left")
-        for w in (head, self.phrase_chev, caption):          # клік по заголовку згортає / розгортає блок
-            w.bind("<Button-1>", lambda e: self.toggle_phrases())
+        head.pack(fill="x", padx=(12, 8), pady=(8, 2))
+        # ▾ — згорнути / розгорнути блок; велика кольорова кнопка «ШВИДКІ ФРАЗИ» — відкрити папку «Швидкі фрази»
+        # (усі записи, як звичайна папка; тут, праворуч, — лише позначені ★)
+        self.phrase_chev = self._label(head, "▾", CARD, MUTED, self.pf.icon, cursor="hand2", width=2)
+        self.phrase_chev.pack(side="left", padx=(0, 4))
+        self.phrase_chev.bind("<Button-1>", lambda e: self.toggle_phrases())
+        pc = self.preset.phrases_cat.get("color") or ACCENT
+        self.phrase_open_btn = ctk.CTkButton(head, text="ШВИДКІ ФРАЗИ  ▸", height=40, corner_radius=11,
+                                             fg_color=pc, hover_color=pc, text_color=ink(pc), font=self.f.bold,
+                                             anchor="w", command=self.open_phrases_folder)
+        self.phrase_open_btn.pack(side="left", fill="x", expand=True)
+        self._phrase_btn_color = pc
+        head.bind("<Button-1>", lambda e: self.toggle_phrases())
         self.phrase_add_btn = ctk.CTkButton(head, text="＋", width=34, height=28, corner_radius=9, fg_color=BTN2,
                                             hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.icon,
                                             command=self.on_add_phrase)
-        self.phrase_add_btn.pack(side="right")
+        self.phrase_add_btn.pack(side="right", padx=(8, 0))
         self.phrase_list = tk.Frame(box, bg=self.col(CARD))
         self._themed.append((self.phrase_list, CARD, None))
         self.phrase_list.pack(fill="x", padx=2)              # не зафарбовує бічні рамки картки
@@ -4588,6 +5324,8 @@ class App:
                                          hover_color=BTN2_HOVER, text_color=FAINT, font=self.f.bold,
                                          state="disabled", command=self.submit_refund)
         self.refund_copy.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+        self.refund_copy.bind("<Button-3>", lambda e: self.submit_refund(hide=True))   # ПКМ — у буфер і згорнути
+        self.refund_copy.bind("<Button-3>", lambda e: self.submit_refund(hide=True))   # ПКМ — у буфер і згорнути
         self.refund_append = ctk.CTkButton(pair, text="Append", height=36, corner_radius=12, fg_color=BTN2,
                                            hover_color=BTN2_HOVER, text_color=FAINT, border_width=2,
                                            border_color=BTN2, font=self.f.bold, state="disabled",
@@ -4615,25 +5353,28 @@ class App:
         else:
             self.phrase_list.pack(fill="x", padx=2, after=self.phrase_head)
             self.phrase_pair.pack(fill="x", padx=(16, 12), pady=(6, 12), after=self.phrase_list)
-            self.phrase_add_btn.pack(side="right")
+            self.phrase_add_btn.pack(side="right", padx=(8, 0))
             self.phrase_chev.configure(text="▾")
         self.root.after_idle(self._fit_format_box)
 
     def _render_phrases(self) -> None:
         """Малює рядки фраз за preset.phrases (лише коли список змінився); стан галочок збережених фраз лишається."""
         phrases = self.preset.phrases
+        pc = self.preset.phrases_cat.get("color") or ACCENT
+        if pc != getattr(self, "_phrase_btn_color", None):          # колір папки «Швидкі фрази» змінили
+            self._phrase_btn_color = pc
+            self.phrase_open_btn.configure(fg_color=pc, hover_color=pc, text_color=ink(pc))
         sig = tuple((p["id"], p["text"], p.get("color"), bool(p.get("user_link"))) for p in phrases) + (sat_of(2),)
         if sig == self._phrase_sig:
             return
         self._phrase_sig = sig
-        style = {p["id"]: (p.get("color"), bool(p.get("part")), bool(p.get("user_link")), sat_of(2))
-                 for p in phrases}
+        style = {p["id"]: (p.get("color"), bool(p.get("user_link")), sat_of(2)) for p in phrases}
         for pid in [k for k in self._phrase_rows if style.get(k) != self._phrase_rows[k]["style"]]:
             gone = self._phrase_rows.pop(pid)          # видалена фраза або змінився колір / «@ користувач» — рядок наново
             if pid in style:
                 self._phrase_checked_keep = getattr(self, "_phrase_checked_keep", {})
                 self._phrase_checked_keep[pid] = gone["var"].get()
-            dead = {gone["frame"], gone["label"], gone["more"], gone["user"]}
+            dead = {gone["frame"], gone["label"], gone["more"], gone["user"], gone["badge"]}
             self._themed = [t for t in self._themed if t[0] not in dead]
             gone["frame"].destroy()
         wrap = int(max(120, self._right_w - 158) * self.scaling())
@@ -4650,21 +5391,25 @@ class App:
             row["phrase"] = p
             row["label"].configure(text=p["text"])
             row["frame"].pack(fill="x", padx=10, pady=2)
+        self._phr_order = [k for k in getattr(self, "_phr_order", []) if k in self._phrase_rows]
         self._sync_refund_buttons()
         if not phrases:
             self.set_status("Фраз немає — додайте свою кнопкою «＋»", 4000)
         self.root.after_idle(self._fit_format_box)
 
     def _make_phrase_row(self, p: dict, wrap: int) -> dict:
-        # власний колір фрази — як у карток; без нього пара «Active subscriptions / Internal charges» жовтувата
-        bgc = card_colors(p["color"], which=2)[0] if p.get("color") else (PAIR if p.get("part") else CARD)
+        # власний колір фрази — як у карток
+        bgc = card_colors(p["color"], which=2)[0] if p.get("color") else CARD
         frame = tk.Frame(self.phrase_list, bg=self.col(bgc), cursor="fleur")
         self._themed.append((frame, bgc, None))
         var = tk.BooleanVar(value=False)
-        cb = ctk.CTkCheckBox(frame, text="", variable=var, width=26, checkbox_width=24, checkbox_height=24,
-                             corner_radius=7, border_width=2, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-                             bg_color=bgc, command=lambda pid=p["id"]: self._refund_toggle(pid))
-        cb.pack(side="left", padx=(6, 8), pady=3)
+        # замість галочки — номер у порядку вибору (1, 2, 3…): у такому порядку фрази й склеюються
+        badge = tk.Label(frame, text="", width=2, font=self.pf.bold, cursor="hand2", bd=0, highlightthickness=2,
+                         bg=self.col(CARD), fg="#ffffff", highlightbackground=self.col(MUTED),
+                         highlightcolor=self.col(MUTED))
+        badge.pack(side="left", padx=(8, 8), pady=5, ipady=1)
+        badge.bind("<Button-1>", lambda e, pid=p["id"]: self._phrase_click(pid))
+        cb = _OrderToggle(var, lambda pid=p["id"]: self._refund_toggle(pid))
         # «⋯» — опції фрази (редагувати, колір, користувач з історії, видалити); те саме — права кнопка миші
         more = self._icon_button(frame, "⋯", lambda e, pid=p["id"]: self.show_phrase_menu(e.x_root, e.y_root, pid),
                                  bg_fn=lambda c=bgc: self.col(c))
@@ -4680,16 +5425,25 @@ class App:
                          bg=self.col(bgc), fg=self.col(ink(bgc)), wraplength=wrap, pady=4)
         self._themed.append((label, bgc, ink(bgc)))
         label.pack(side="left", fill="x", expand=True)
-        # клік по тексту — поставити/зняти галочку; перетягування за текст чи фон рядка — сортування
+        # клік по тексту — вибрати / зняти (номер); перетягування за текст чи фон рядка — сортування
         for w in (label, frame):
             w.bind("<ButtonPress-1>", lambda e, pid=p["id"]: self._phrase_press(pid, e))
             w.bind("<B1-Motion>", self._phrase_motion)
             w.bind("<ButtonRelease-1>", self._phrase_release)
-        for w in [label, frame] + ([user] if user else []):
+        for w in [label, frame, badge] + ([user] if user else []):
             w.bind("<Button-3>", lambda e, pid=p["id"]: self.phrase_right_click(e, pid))
         more.bind("<Button-3>", lambda e, pid=p["id"]: self.show_phrase_menu(e.x_root, e.y_root, pid))
-        return {"frame": frame, "var": var, "cb": cb, "label": label, "more": more, "user": user, "phrase": p,
-                "style": (p.get("color"), bool(p.get("part")), bool(p.get("user_link")), sat_of(2))}
+        return {"frame": frame, "var": var, "cb": cb, "badge": badge, "label": label, "more": more, "user": user,
+                "phrase": p, "style": (p.get("color"), bool(p.get("user_link")), sat_of(2))}
+
+    def _phrase_click(self, pid: str) -> None:
+        row = self._phrase_rows.get(pid)
+        if row is not None:
+            row["cb"].toggle()
+
+    def open_phrases_folder(self) -> None:
+        """Кнопка «ШВИДКІ ФРАЗИ»: відкрити папку «Швидкі фрази» (усі записи — як звичайна папка)."""
+        self.select_category(PHRASES_ID)
 
     def show_phrase_menu(self, x: int, y: int, pid: str) -> None:
         self._popup(self._build_phrase_menu(pid), x, y)
@@ -4713,9 +5467,19 @@ class App:
         fill.add_command("Черга / одне для всіх ______…  (" + fill_plan_label(self.settings["fill_plan"]) + ", ⚙)",
                          self.on_global_plan, icon="⇢")
         m.add_cascade("Підстановка замість ______", fill, icon="@")
+        m.add_command("☆ Прибрати зі швидкого доступу (лишиться в папці)", lambda: self.on_star(pid, False), icon="☆")
+        m.add_command("Відкрити папку «Швидкі фрази»", self.open_phrases_folder, icon="▸")
         m.add_separator()
         m.add_command("Видалити фразу", lambda: self.on_remove_phrase(pid), danger=True, icon="✕")
         return m
+
+    def on_star(self, item_id: str, on: bool) -> None:
+        """★ — запис папки «Швидкі фрази» видно й праворуч (швидкий доступ); ☆ — лише в папці."""
+        if self.preset.set_snippet_star(item_id, on):
+            self._render_phrases()
+            self.render()
+            self.set_status("★ Фраза — у швидкому доступі праворуч" if on
+                            else "☆ Фразу прибрано зі швидкого доступу (вона лишилась у папці «Швидкі фрази»)", 4000)
 
     def _count_menu(self, current: int, apply) -> "MenuModel":
         """Підменю «скільки значень підтягувати»: усі з останньої серії номерних записів буфера, 1…10 найновіших
@@ -4813,7 +5577,7 @@ class App:
         d, self._pd = getattr(self, "_pd", None), None
         if not d:
             return
-        if not d["active"]:                                   # просто клік по фразі = галочка
+        if not d["active"]:                                   # просто клік по фразі = вибір (номер)
             row = self._phrase_rows.get(d["id"])
             if row is not None:
                 row["cb"].toggle()
@@ -4826,22 +5590,40 @@ class App:
             self.set_status("✓ Порядок фраз змінено", 3000)
 
     def _refund_selected(self) -> list[dict]:
-        """Позначені фрази — у порядку, в якому вони лежать у пресеті."""
-        return [r["phrase"] for r in (self._phrase_rows.get(p["id"]) for p in self.preset.phrases)
-                if r is not None and r["var"].get()]
+        """Вибрані фрази — у порядку КЛІКІВ (номери 1, 2, 3 біля фраз); вибрані інакше (без кліку) — у кінці."""
+        rows = self._phrase_rows
+        order = [k for k in getattr(self, "_phr_order", []) if k in rows and rows[k]["var"].get()]
+        rest = [p["id"] for p in self.preset.phrases
+                if p["id"] in rows and rows[p["id"]]["var"].get() and p["id"] not in order]
+        self._phr_order = order + rest
+        return [rows[k]["phrase"] for k in self._phr_order]
 
     def _refund_toggle(self, pid: str) -> None:
-        """Окрема фраза (без "part") виключає всі інші; об'єднувані між собою поєднуються, але знімають окремі."""
-        row = self._phrase_rows[pid]
-        if row["var"].get():
-            alone = not row["phrase"].get("part")
-            for other_id, other in self._phrase_rows.items():
-                if other_id != pid and (alone or not other["phrase"].get("part")):
-                    other["var"].set(False)
+        """Вибір / зняття фрази: будь-які фрази поєднуються; порядок — як клікали."""
+        order = [k for k in getattr(self, "_phr_order", []) if k != pid]
+        row = self._phrase_rows.get(pid)
+        if row is not None and row["var"].get():
+            order.append(pid)
+        self._phr_order = order
         self._sync_refund_buttons()
+
+    def _paint_phrase_badges(self) -> None:
+        nums = {k: i + 1 for i, k in enumerate(getattr(self, "_phr_order", []))}
+        for k, r in self._phrase_rows.items():
+            n = nums.get(k)
+            try:
+                if n:
+                    r["badge"].configure(text=str(n), bg=self.col(ACCENT), fg="#ffffff",
+                                         highlightbackground=self.col(ACCENT), highlightcolor=self.col(ACCENT))
+                else:
+                    r["badge"].configure(text="", bg=self.col(CARD), highlightbackground=self.col(MUTED),
+                                         highlightcolor=self.col(MUTED))
+            except tk.TclError:
+                pass
 
     def _sync_refund_buttons(self) -> None:
         ready = bool(compose_phrases(self._refund_selected()))
+        self._paint_phrase_badges()
         st = "normal" if ready else "disabled"
         self.refund_copy.configure(state=st, fg_color=ACCENT if ready else BTN2,
                                    hover_color=ACCENT_HOVER if ready else BTN2_HOVER,
@@ -4860,6 +5642,7 @@ class App:
         if any(r["var"].get() for r in self._phrase_rows.values()):
             for r in self._phrase_rows.values():
                 r["var"].set(False)
+            self._phr_order = []
             self._sync_refund_buttons()
 
     def on_add_phrase(self) -> None:
@@ -4953,14 +5736,15 @@ class App:
         self.copy_to_clipboard(out)
         self._finish_pick("✓ Скопійовано: " + clip(out.replace("\n", " "), 60), hide=True)
 
-    def submit_refund(self) -> None:
+    def submit_refund(self, hide: bool | None = None) -> None:
+        """Copy: обрані фрази (у порядку вибору) → буфер. ПКМ по Copy (hide=True) — у буфер і згорнути програму."""
         out = self._phrase_text()
         if not out:
-            self.set_status("Позначте галочкою, що саме скопіювати")
+            self.set_status("Клікніть фрази, які скопіювати (номери — порядок у тексті)")
             return
         self.copy_to_clipboard(out)
         self.append_armed = False
-        self._finish_pick("✓ Скопійовано: " + clip(out, 60), lambda: self._after_format_pick("refund"))
+        self._finish_pick("✓ Скопійовано: " + clip(out, 60), lambda: self._after_format_pick("refund"), hide=hide)
 
     def arm_refund_append(self) -> None:
         if self.append_armed and self.armed_src == "refund":
@@ -4978,6 +5762,8 @@ class App:
         """Що дописується в режимі Append: результат вибраного формату або обрана швидка фраза."""
         if self.armed_src == "refund":
             return self._phrase_text()
+        if self.armed_src == "clip":
+            return self._clip_text()
         return self._format_result(2 if self.armed_src == "format_all" else 1)
 
     def _ensure_fmt(self) -> None:
@@ -5282,8 +6068,10 @@ class App:
             hist.row.pack(fill="x", padx=6, pady=2)
             self._rows[HISTORY] = hist.row
         hist.update("Історія буфера", "#8a93a0", len(self.history.items), self.view == HISTORY)
+        self._render_clip_box()
 
-        wanted = [c["id"] for c in self.preset.categories]
+        roots = self.preset.roots()                   # головний екран — лише кореневі папки (підпапки — всередині)
+        wanted = [c["id"] for c in roots]
         for key in [k for k in self._row_objs if k != HISTORY and k not in wanted]:
             obj = self._row_objs.pop(key)
             self._rows.pop(key, None)
@@ -5292,7 +6080,7 @@ class App:
             self._row_keys.pop(obj.row, None)
             obj.destroy()
         created = False
-        for c in self.preset.categories:
+        for c in roots:
             obj = self._row_objs.get(c["id"])
             if obj is None:
                 obj = self._row_objs[c["id"]] = SideRow(self, self.cat_list, c["id"], real=True, tile=self.cat_tiles)
@@ -5367,7 +6155,7 @@ class App:
             # перекладало в «класичні» 2–3 в ряд, а при поверненні — назад: ~25 перемальовувань ctk-фреймів туди й
             # назад). Розкладка сторінки вибору лишається як є і при поверненні не потребує жодної роботи.
             return
-        top = 0
+        top = spare = 0
         if self.cat_tiles:
             cols, tile_w, th = self._tile_dims()
             if picking:                                  # стартова сторінка: блок плиток — по центру і по вертикалі
@@ -5379,7 +6167,11 @@ class App:
                 content = ROW_H + 4 + 9 + rows * (th + 6)   # «Історія» + лінія + плитки
                 # без жодної папки — не центруємо: під «Історією» лише підказка «Категорій ще немає» (зверху списку)
                 top = int(max(0, (avail - content) / 2)) if avail > 80 and wanted else 0
-            sig = (True, picking, cols, th, tuple(wanted), int(tile_w // 10), top // 8)     # ширина плитки — кроками по 10 px (менше перемальовувань при тягненні границі)
+                if self.settings["clip_box_on"]:         # є «Буфер обміну» — папки одразу під ним, а не посередині
+                    top = min(top, 10)
+                # запас унизу: збільшена копія плитки з останнього ряду інакше обрізається краєм списку
+                spare = int(max(0, min(avail - content - top, th * (TILE_GROW - 1) + 4)))
+            sig = (True, picking, cols, th, tuple(wanted), int(tile_w // 10), top // 8, spare // 8)     # ширина плитки — кроками по 10 px (менше перемальовувань при тягненні границі)
         else:
             sig = (False, 1, 0, tuple(wanted), 0)
         if sig == self._cat_sig:
@@ -5404,6 +6196,10 @@ class App:
                 else:
                     self.cat_list.grid_columnconfigure(c, weight=1 if c < cols else 0, minsize=0,
                                                        uniform="cattile" if c < cols else "")
+            rows = -(-len(wanted) // cols) if wanted else 0
+            for i in range(self.cat_list.grid_size()[1] + 1):
+                self.cat_list.grid_rowconfigure(i, minsize=0)
+            self.cat_list.grid_rowconfigure(rows, minsize=int(spare * sc))
             wrap = int(max(40, tile_w - 24) * sc)
             font = self.pf.pick if picking else self.pf.bold
             for i, key in enumerate(wanted):
@@ -5475,12 +6271,33 @@ class App:
         self._render_sidebar_now()
 
     def set_rec_view(self, mode: str) -> None:
-        """Копіпасти: список або плитки («квадрати» із заокругленими краями)."""
-        tiles = mode == "tiles"
+        """Копіпасти: список або плитки («квадрати» із заокругленими краями) — загальний вигляд (і відкритої папки,
+        якщо в неї свій)."""
+        self.settings["rec_view"] = mode
+        cat = self.preset.category(self.view)
+        if cat and cat.get("view"):
+            self.preset.set_category_view(self.view, mode)
+        self._apply_rec_tiles(mode == "tiles")
+
+    def toggle_rec_view(self) -> None:
+        """Кнопка «▦ Плитки / ☰ Список»: у папці — вигляд САМЕ цієї папки (запам'ятовується окремо), в історії —
+        загальний."""
+        mode = "list" if self.rec_tiles else "tiles"
+        if self.preset.category(self.view):
+            self.preset.set_category_view(self.view, mode)
+            self._apply_rec_tiles(mode == "tiles")
+            self.set_status(f"Папка «{self._view_name()}»: " + ("плитки" if mode == "tiles" else "список"), 3000)
+        else:
+            self.set_rec_view(mode)
+
+    def _effective_tiles(self) -> bool:
+        cat = self.preset.category(self.view)
+        return ((cat or {}).get("view") or self.settings["rec_view"]) == "tiles"
+
+    def _apply_rec_tiles(self, tiles: bool, render: bool = True) -> None:
         if tiles == self.rec_tiles:
             return
         self.rec_tiles = tiles
-        self.settings["rec_view"] = mode
         self._reset_cards()
         for w in (self._empty_box, self._more_btn):
             if w is not None:
@@ -5489,7 +6306,8 @@ class App:
         self._rec_sig = None
         self._card_pad, self._wrap = self._wrap_for(self._usable0 - self._sb_cur)
         self._sync_view_buttons()
-        self.render_list(scroll_top=True)
+        if render:
+            self.render_list(scroll_top=True)
         self.root.after(50, self._apply_wrap)
 
     def _sync_view_buttons(self) -> None:
@@ -5779,6 +6597,10 @@ class App:
         if src == "refund":
             self._clear_refunds()
             return
+        if src == "clip":
+            self._clear_clip_sel()
+            self._sync_clip_buttons()
+            return
         self._clear_format_input()
         if self.sel_format is not None:
             self._collapse_format()
@@ -5886,7 +6708,7 @@ class App:
     def _view_name(self) -> str:
         if self._is_history():
             return "Історія буфера"
-        return (self.preset.category(self.view) or {"name": ""})["name"]
+        return self.preset.category_path(self.view) if self.preset.category(self.view) else ""
 
     def _query(self) -> str:
         return self._search_text
@@ -5895,7 +6717,10 @@ class App:
         q = self._query()
         if self._is_history():
             return self.history.view(q)
-        return self.preset.snippets(self.view, q)
+        items = self.preset.snippets(self.view, q)
+        if (self.preset.category(self.view) or {}).get("no_colors"):     # «Вимкнути кольори»: лише показ
+            items = [dict(i, color=None, border=None) for i in items]
+        return items
 
     def render_list(self, scroll_top: bool = False) -> None:
         if self._defer(scroll_top):
@@ -6204,10 +7029,100 @@ class App:
         self.render_list()
 
     # -- шапка історії: «Очистити», «Об'єднати і копіювати (N)», рядок вибору -----------------------
+    def _sync_folder_tools(self) -> None:
+        """Шапка відкритої папки: «Вимкнути / Увімкнути кольори», «Очистити кольори» і рядок підпапок."""
+        cat = self.preset.category(self.view)
+        on = cat is not None
+        if on != self._folder_tools_on:
+            self._folder_tools_on = on
+            for w in (self.colors_off_btn, self.colors_clear_btn):
+                if w.winfo_manager():
+                    w.pack_forget()
+            if on:
+                self.colors_off_btn.pack(side="right", padx=(0, 8), after=self.hide_folder_cb)
+                self.colors_clear_btn.pack(side="right", padx=(0, 8), after=self.colors_off_btn)
+        if on:
+            txt = "Увімкнути кольори" if cat.get("no_colors") else "Вимкнути кольори"
+            if self.colors_off_btn.cget("text") != txt:
+                self.colors_off_btn.configure(text=txt)
+        kids = self.preset.children(self.view) if on else []
+        sig = tuple((k["id"], k["name"], k["color"], k.get("shape"), self.preset.count(k["id"])) for k in kids) \
+            + ((self.view,) if on else ())
+        if sig == self._sub_sig:
+            return
+        self._sub_sig = sig
+        for part in getattr(self, "_sub_parts", []):
+            self._row_keys.pop(part, None)
+        self._sub_parts = []
+        for b in self._sub_chips.values():
+            b.destroy()
+        self._sub_chips = {}
+        for w in list(self.sub_bar.winfo_children()):
+            w.destroy()
+        show = on and self.view != PHRASES_ID
+        if show:
+            for k in kids:
+                fill = row_colors(k["color"])[0]
+                b = ctk.CTkButton(self.sub_bar, text=f"{k.get('shape') or '▸'}  {k['name']}  ({self.preset.count(k['id'])})",
+                                  height=36, corner_radius=10, fg_color=fill, hover_color=row_colors(k["color"])[1],
+                                  border_width=2, border_color=k["color"], text_color=TEXT, font=self.f.bold,
+                                  command=lambda cid=k["id"]: self.select_category(cid))
+                b.pack(side="left", padx=(0, 8), pady=4)
+                b.bind("<Button-3>", lambda e, cid=k["id"]: self.show_category_menu(e.x_root, e.y_root, cid), add="+")
+                self._sub_chips[k["id"]] = b
+                for part in (b, getattr(b, "_canvas", None), getattr(b, "_text_label", None)):
+                    if part is not None:
+                        self._row_keys[part] = k["id"]          # ціль для перетягування записів
+                        self._sub_parts.append(part)
+            add = ctk.CTkButton(self.sub_bar, text="＋ Підпапка", width=120, height=36, corner_radius=10,
+                                fg_color=BTN2, hover_color=BTN2_HOVER, text_color=TEXT, font=self.f.body,
+                                command=lambda: self.on_new_subfolder(self.view))
+            add.pack(side="left", pady=4)
+            if not self.sub_bar.winfo_manager():
+                self.sub_bar.pack(fill="x", padx=18, pady=(0, 4), before=self.cards._parent_frame)
+        elif self.sub_bar.winfo_manager():
+            self.sub_bar.pack_forget()
+
+    def toggle_folder_colors(self) -> None:
+        cat = self.preset.category(self.view)
+        if cat and self.preset.set_category_no_colors(self.view, not cat.get("no_colors")):
+            self._rec_sig = None
+            self.render()
+            self.set_status("Кольори записів у цій папці вимкнено (самі кольори збережено)" if cat.get("no_colors")
+                            else "Кольори записів у цій папці увімкнено", 4000)
+
+    def on_clear_colors(self) -> None:
+        cat = self.preset.category(self.view)
+        if not cat or not cat["snippets"]:
+            return
+        if not messagebox.askyesno(APP_NAME, f"Поставити білий колір усім записам папки «{cat['name']}» "
+                                             f"({len(cat['snippets'])})?", parent=self.root):
+            return
+        n = self.preset.clear_colors(self.view)
+        self._rec_sig = None
+        self.render()
+        self.set_status(f"✓ Колір усіх записів ({n}) — білий", 4000)
+
+    def on_new_subfolder(self, parent_id: str) -> dict | None:
+        parent = self.preset.category(parent_id)
+        if not parent or parent_id == PHRASES_ID:
+            return None
+        name = TextDialog(self, "Нова підпапка", f"Назва підпапки в «{parent['name']}»:").run()
+        if name is None:
+            return None
+        cat = self.preset.add_category(name, parent=parent_id)
+        if not cat:
+            messagebox.showinfo(APP_NAME, "Порожня назва або така папка вже існує.", parent=self.root)
+            return None
+        self.render()
+        self.set_status(f"✓ Підпапку «{cat['name']}» створено — перетягніть у неї записи", 5000)
+        return cat
+
     def _layout_header(self) -> None:
         """Розкладає кнопки шапки (порядок справа наліво: перемикач вигляду, «Очистити історію», «Об'єднати і
         копіювати») і рядок вибору «Вибрати все / Вибрано: N» під нею. В історії «Об'єднати» видно ЗАВЖДИ, але вона
         неактивна, поки не відмічено хоча б 2 записи. У вузькій панелі ця кнопка йде в рядок вибору."""
+        self._sync_folder_tools()
         in_hist = self._is_history()
         n = len(self.checked)
         wide = self._mid_w >= WIDE_HEADER
@@ -6795,7 +7710,12 @@ class App:
         self.log(f"page {page}")
 
     def back_to_folders(self) -> None:
-        """Кнопка «Назад» / Esc / Alt+A з лівого краю записів: повернення до вибору папки."""
+        """Кнопка «Назад» / Esc / Alt+A з лівого краю записів: повернення до вибору папки (з підпапки — до
+        батьківської папки)."""
+        parent = self.preset.parent_of(self.view) if self.page == "records" else None
+        if parent is not None and self._ctor_dlg is None:
+            self.select_category(parent["id"])
+            return
         if self.folder_first and self.page != "folders":
             if self.nav_zone == "right":
                 self._nav_leave_right()
@@ -7589,12 +8509,20 @@ class App:
         obj = self._row_objs.get(key) if key else None
         if obj:
             obj.mark(on)
+        chip = self._sub_chips.get(key) if key else None
+        if chip is not None:
+            cat = self.preset.category(key)
+            try:
+                chip.configure(border_width=4 if on else 2, border_color=ACCENT if on else (cat or {}).get("color", ACCENT))
+            except tk.TclError:
+                pass
 
     # -- дії над записами -----------------------------------------------------
     def copy_to_clipboard(self, text: str, html: str | None = None) -> None:
         """У буфер: текст; ``html`` — той самий текст з оформленням (Windows: ще й формат «HTML Format» —
         у Word / пошту вставиться з жирним і кольорами, у звичайні поля — простий текст)."""
         self._last_seen = text      # ДО update(): інакше опитування буфера, що спрацює всередині update(), запише це в історію
+        self.note_recent(text)
         self._last_html = None
         if html and os.name == "nt":
             try:
@@ -7958,7 +8886,7 @@ class App:
             self.set_status("Поле введення порожнє — нічого дописувати (Esc — вийти з режиму Append)"
                             if self.armed_src != "refund" else "Позначте фразу — нічого дописувати (Esc — вийти з режиму Append)")
             return
-        fmt = self.preset.format(self.sel_format) if (self.sel_format and self.armed_src != "refund") else None
+        fmt = self.preset.format(self.sel_format) if (self.sel_format and self.armed_src not in ("refund", "clip")) else None
         join = APPENDERS.get(fmt["type"], append_result) if fmt else append_result
         out = join(base, result)
         self.copy_to_clipboard(out)
@@ -8038,10 +8966,26 @@ class App:
             nxt = ids[ids.index(item_id) + 1:] or ids[: ids.index(item_id)][::-1]
             self.sel_id = nxt[0] if nxt else None
         if self._is_history():
+            gone = self.history.find(item_id)
+            if gone:
+                self.forget_recent(gone["text"])
             self.history.remove(item_id)
         else:
             self.preset.remove_snippet(item_id)
         self.render()
+
+    def on_add_button(self) -> None:
+        """«＋ Додати»: у відкритій папці — вибір: нова копіпаста або нова підпапка цієї папки."""
+        cat = self.preset.category(self.view)
+        if cat is None or self.view == PHRASES_ID or self._picking():
+            self.on_add()
+            return
+        m = self._new_menu()
+        m.add_command("Нова копіпаста…", self.on_add, icon="✎")
+        m.add_command(f"Створити як підпапку в «{clip(cat['name'], 24)}»…", lambda: self.on_new_subfolder(self.view),
+                      icon="▸")
+        b = self.add_btn
+        self._popup(m, b.winfo_rootx(), b.winfo_rooty() + b.winfo_height() + 4)
 
     def on_add(self) -> None:
         if not self.preset.categories and not self.on_new_category(select=False):
@@ -8111,6 +9055,7 @@ class App:
     def on_clear(self) -> None:
         """Без підтвердження: історія — тимчасова, а записи пресета ця дія не зачіпає."""
         self.history.clear()
+        self.forget_recent()
         self.render(scroll_top=True)
         self.set_status("✓ Історію очищено")
 
@@ -8124,13 +9069,19 @@ class App:
             self._nav_mark(None)
             self.nav_zone = "cards"
         if key != self.view:
+            keep_clip = self.append_armed and self.armed_src == "clip"   # Append з «Буфер обміну» — до вибору запису
             self._collapse_format()            # формати при переході між папками згорнуті, Append скасовано
             self.clear_checked()
+            if keep_clip and self._clip_text():
+                self._set_armed(True, "clip")
+                self._refresh_banner(self._clip_text())
+                self._sync_clip_buttons()
         self.view = key
         if key != HISTORY:
             self._last_cat = key
         self.sel_id = None
         self.limit = PAGE
+        self._apply_rec_tiles(self._effective_tiles(), render=False)    # у кожної папки може бути свій вигляд
         self.render(scroll_top=True)
         if self.folder_first and self.page != "records":
             self._set_page("records")
@@ -8271,9 +9222,70 @@ class App:
         m.add_command("Колір рамки…", lambda: self.on_category_border(cat_id), icon="▢")
         m.add_command("Перемістити вгору", lambda: self.on_move_category(cat_id, -1), icon="↑")
         m.add_command("Перемістити вниз", lambda: self.on_move_category(cat_id, 1), icon="↓")
+        if cat_id != PHRASES_ID:
+            m.add_separator()
+            m.add_command("Нова підпапка…", lambda: self.on_new_subfolder(cat_id), icon="＋")
+            m.add_cascade("Об'єднати з папкою / перенести", self._merge_menu(cat_id), icon="⇢")
+            if cat.get("parent"):
+                m.add_command("Винести на головний екран (не підпапка)", lambda: self.on_nest_category(cat_id, None),
+                              icon="⇱")
         m.add_separator()
-        m.add_command("Видалити категорію…", lambda: self.on_delete_category(cat_id), danger=True, icon="✕")
+        if cat_id != PHRASES_ID:
+            m.add_command("Видалити категорію…", lambda: self.on_delete_category(cat_id), danger=True, icon="✕")
         self._popup(m, x, y)
+
+    def _folder_targets(self, exclude: str | None = None) -> list[dict]:
+        """Папки для «Перемістити в…» / «Об'єднати з…»: усі (крім ``exclude`` і її підпапок), повним шляхом."""
+        bad = {exclude} | {d["id"] for d in self.preset.descendants(exclude)} if exclude else set()
+        return [c for c in self.preset.categories if c["id"] not in bad]
+
+    def _merge_menu(self, cat_id: str) -> MenuModel:
+        """Підменю папки: для кожної іншої папки — «як підпапку» (папка зі всіма записами стає підпапкою цілі) або
+        «лише записи» (записи й підпапки переходять у ціль, сама папка зникає)."""
+        sub = self._new_menu()
+        cat = self.preset.category(cat_id) or {"name": ""}
+        targets = self._folder_targets(cat_id)
+        for t in targets:
+            one = self._new_menu()
+            one.add_command(f"Як підпапку: «{t['name']}» / «{cat['name']}»", lambda tid=t["id"]: self.on_nest_category(
+                cat_id, tid), icon="▸", checked=cat.get("parent") == t["id"])
+            one.add_command(f"Лише записи — перенести в «{t['name']}» (без підпапки)",
+                            lambda tid=t["id"]: self.on_merge_category(cat_id, tid), icon="⇢")
+            sub.add_cascade(self.preset.category_path(t["id"]), one, icon=t.get("shape") or "●")
+        if not targets:
+            sub.add_command("Інших папок немає", lambda: None)
+        sub.add_separator()
+        sub.add_command(f"Лише записи — у «{PHRASES_NAME}»", lambda: self.on_merge_category(cat_id, PHRASES_ID),
+                        icon="★")
+        return sub
+
+    def on_nest_category(self, cat_id: str, target_id: str | None) -> None:
+        cat = self.preset.category(cat_id)
+        if not cat or not self.preset.nest_category(cat_id, target_id):
+            self.set_status("Так перемістити папку не можна", 3000)
+            return
+        self.render()
+        where = f"підпапка «{self.preset.category_path(cat_id)}»" if target_id else "на головному екрані"
+        self.set_status(f"✓ «{cat['name']}» — тепер {where}", 5000)
+
+    def on_merge_category(self, cat_id: str, target_id: str) -> None:
+        cat, dest = self.preset.category(cat_id), self.preset.category(target_id)
+        if not cat or not dest:
+            return
+        n = len(cat["snippets"])
+        if not messagebox.askyesno(APP_NAME, f"Перенести всі записи ({n}) і підпапки з «{cat['name']}» у "
+                                             f"«{dest['name']}»?\nПапка «{cat['name']}» після цього зникне.",
+                                   parent=self.root):
+            return
+        moved = self.preset.merge_category(cat_id, target_id)
+        if moved < 0:
+            self.set_status("Так об'єднати папки не можна", 3000)
+            return
+        if self.view == cat_id:
+            self.view = target_id
+        self.render(scroll_top=True)
+        self.set_status(f"✓ Перенесено в «{dest['name']}»: {moved} записів" + (
+            f" (однакових не дублювали: {n - moved})" if n - moved else ""), 5000)
 
     def show_menu(self, x: int, y: int, item_id: str) -> None:
         text = self._text_of(item_id)
@@ -8322,9 +9334,15 @@ class App:
             m.add_command("Колір рамки…", lambda: self.on_snippet_border(item_id), icon="▢")
         sub = self._new_menu()
         cur = None if hist else (self.preset.find_snippet(item_id) or ({"id": None},))[0]["id"]
+        if cur == PHRASES_ID:
+            starred = bool((self.preset.find_snippet(item_id) or (None, {}))[1].get("star"))
+            m.add_command("★ У швидкому доступі (права колонка)", lambda: self.on_star(item_id, not starred),
+                          icon="★", checked=starred)
         for c in self.preset.categories:
-            sub.add_command(c["name"], lambda cid=c["id"]: self.put_in_category(item_id, cid),
+            sub.add_command(self.preset.category_path(c["id"]), lambda cid=c["id"]: self.put_in_category(item_id, cid),
                             dot=c["color"], checked=cur == c["id"])
+        sub.add_command(PHRASES_NAME, lambda: self.put_in_category(item_id, PHRASES_ID),
+                        dot=self.preset.phrases_cat.get("color"), checked=cur == PHRASES_ID)
         if self.preset.categories:
             sub.add_separator()
         sub.add_command("＋ Нова категорія…", lambda: self.on_new_category(for_item=item_id))
@@ -8339,7 +9357,7 @@ class App:
     # -- пресети --------------------------------------------------------------
     def _popup_preset_menu(self, x: int | None = None, y: int | None = None) -> None:
         if x is None:
-            x, y = self.preset_chip.winfo_rootx(), self.preset_chip.winfo_rooty() + self.preset_chip.winfo_height()
+            x, y = self.gear.winfo_rootx() - int(180 * self.scaling()), self.gear.winfo_rooty() + self.gear.winfo_height()
         self._popup(self._build_preset_menu(self._new_menu()), x, y)
 
     def _build_preset_menu(self, m: MenuModel) -> MenuModel:
@@ -8467,8 +9485,15 @@ class App:
         if problem:
             m.add_command(problem, lambda: self.set_status(problem, 9000))
             m.add_separator()
-        m.add_cascade("Пресет", self._build_preset_menu(self._new_menu()), icon="▤")
+        # пресет — окремим кольоровим блоком угорі (раніше — картка над папками на головному екрані)
+        m.add_cascade(f"Пресет: {clip(self.preset.name, 26)}  ·  {clip(os.path.basename(self.preset.path), 30)}",
+                      self._build_preset_menu(self._new_menu()), icon="▤", fill=ACCENT_SOFT)
         m.add_separator()
+        m.add_check("Запускати разом з Windows (у фоні)", self.v_autostart,
+                    lambda: self.set_autostart(self.v_autostart.get()))
+        m.add_cascade("Вікно «Останні копіпасти» поверх усіх програм", self._overlay_menu(self._new_menu()), icon="▣")
+        m.add_check("Віконце «Буфер обміну» на головному екрані", self.v_clip_box,
+                    lambda: self.set_clip_box(self.v_clip_box.get()))
         m.add_check("Пауза запису буфера", self.v_paused, self._on_pause)
         m.add_check("Завжди зверху", self.v_topmost, self._on_topmost)
         m.add_check("Ховати вікно після вибору запису", self.v_autohide, self._on_autohide)
@@ -8504,6 +9529,10 @@ class App:
         hot = self._new_menu()
         for spec, label in HOTKEY_PRESETS:
             hot.add_radio(label, self.v_hotkey, spec, self._on_hotkey_choice)
+        hot.add_separator()
+        now = " / ".join(hotkey_label(s) for s in self.hotkey_specs())
+        hot.add_command("Записати свої: до 3 клавіш, комбінацій або кнопок миші…" + (f"  (зараз: {now})" if now else ""),
+                        self.on_hotkeys_dialog, icon="✎")
         m.add_cascade("Гаряча клавіша", hot, icon="⌨")
         theme = self._new_menu()
         for value, label in THEMES:
@@ -8612,36 +9641,164 @@ class App:
 
     def _on_hotkey_choice(self) -> None:
         self.settings["hotkey"] = self.v_hotkey.get()
+        self.settings["hotkeys"] = [s for s in self.settings["hotkeys"] if s != self.v_hotkey.get()]
         self.apply_hotkey()
+
+    # -- кілька способів виклику: клавіші й кнопки миші --------------------------------------------------
+    def hotkey_specs(self) -> list[str]:
+        """Усі призначені способи виклику (перший — головний)."""
+        extra = [s for s in self.settings["hotkeys"] if isinstance(s, str) and valid_trigger(s)]
+        first = [self.settings["hotkey"]] if valid_trigger(self.settings["hotkey"]) else []
+        return list(dict.fromkeys(first + extra))[:MAX_HOTKEYS]
+
+    def set_hotkey_specs(self, specs: list[str]) -> None:
+        specs = list(dict.fromkeys(s for s in specs if valid_trigger(s)))[:MAX_HOTKEYS]
+        self.settings["hotkey"] = specs[0] if specs else "off"
+        self.settings["hotkeys"] = specs[1:]
+        self.v_hotkey.set(self.settings["hotkey"])
+        self._hotkey_tries = 0
+        self.apply_hotkey()
+
+    def on_hotkeys_dialog(self) -> None:
+        self._stop_hotkeys()                       # поки записуємо — нинішні клавіші не спрацьовують
+        res = None
+        try:
+            res = HotkeysDialog(self, self.hotkey_specs()).run()
+        finally:
+            if res is None and self._use_hotkey:
+                self.apply_hotkey(announce=False)
+        if res is not None:
+            self.set_hotkey_specs(res)
+
+    def _stop_hotkeys(self) -> None:
+        self.hotkeys.stop()
+        for h in self.extra_hotkeys:
+            h.stop()
+        self.extra_hotkeys = []
+
+    # -- автозапуск разом з Windows ------------------------------------------------------------------------
+    def set_autostart(self, on: bool) -> None:
+        ok = autostart_set(bool(on))
+        self.settings["autostart"] = bool(on) and ok
+        self.v_autostart.set(self.settings["autostart"])
+        if not ok:
+            self.set_status("Автозапуск доступний лише у Windows" if os.name != "nt"
+                            else "Не вдалося змінити автозапуск (реєстр недоступний)", 6000)
+        else:
+            self.set_status("✓ Програма запускатиметься разом з Windows — одразу у фоні" if on
+                            else "Автозапуск вимкнено", 5000)
+
+    def _sync_autostart(self) -> None:
+        """При старті: ввімкнений автозапуск указує на НИНІШНЄ місце програми (exe могли перенести)."""
+        if self.settings["autostart"]:
+            autostart_set(True)
+        elif autostart_get():
+            self.settings["autostart"] = True
+            self.v_autostart.set(True)
+
+    # -- вікно «Останні копіпасти» поверх усіх вікон ---------------------------------------------------------
+    def _app_active(self) -> bool:
+        """Користувач зараз у вікні програми (воно видиме й має фокус)?"""
+        try:
+            if self._hidden or self.root.state() in ("withdrawn", "iconic"):
+                return False
+            return self.root.focus_displayof() is not None
+        except (tk.TclError, KeyError):
+            return True
+
+    def _sync_overlay(self) -> None:
+        """Вікно видно, коли активна будь-яка інша програма, і сховане, поки ви в Clipboard Memory."""
+        if not self.settings["overlay_on"]:
+            if self.overlay is not None:
+                self.overlay.destroy()
+                self.overlay = None
+            return
+        if self._app_active() or self._modal:
+            if self.overlay is not None:
+                self.overlay.hide()
+            return
+        if self.overlay is None:
+            self.overlay = ClipOverlay(self)
+        if not self._popups:
+            self.overlay.show()
+            self.overlay.refresh()
+
+    def set_overlay(self, on: bool) -> None:
+        self.settings["overlay_on"] = bool(on)
+        self.v_overlay.set(bool(on))
+        self._sync_overlay()
+        self.set_status("Вікно «Останні копіпасти» з'явиться, щойно ви перейдете в іншу програму" if on
+                        else "Вікно «Останні копіпасти» вимкнено", 6000)
+
+    def set_overlay_count(self, n: int) -> None:
+        self.settings["overlay_count"] = max(1, min(3, int(n)))
+        if self.overlay is not None and self.overlay.visible:
+            self.overlay.refresh()
+
+    def set_overlay_horizontal(self, on: bool) -> None:
+        self.settings["overlay_horizontal"] = bool(on)
+        if self.overlay is not None and self.overlay.visible:
+            self.overlay.refresh()
+
+    def _overlay_menu(self, m: MenuModel) -> MenuModel:
+        on, n = bool(self.settings["overlay_on"]), self.settings["overlay_count"]
+        m.add_command("Показувати поверх усіх вікон", lambda: self.set_overlay(not on), checked=on)
+        m.add_separator()
+        for k in (1, 2, 3):
+            m.add_command("Лише останню" if k == 1 else f"{k} останні", lambda k=k: self.set_overlay_count(k),
+                          checked=n == k)
+        m.add_separator()
+        h = bool(self.settings["overlay_horizontal"])
+        m.add_command("Елементи стовпчиком", lambda: self.set_overlay_horizontal(False), checked=not h)
+        m.add_command("Елементи в ряд", lambda: self.set_overlay_horizontal(True), checked=h)
+        return m
 
     def apply_hotkey(self, announce: bool = True) -> None:
         spec = self.settings["hotkey"]
-        self.hotkey_ok = self.hotkeys.start(spec)
-        self.log(f"hotkey {spec!r}: ok={self.hotkey_ok} (try {self._hotkey_tries}) tray={bool(self.tray)} "
-                 f"relaunch={self.relaunch_ok}")
-        if self.hotkey_ok:
+        first = bool(self.hotkeys.start(spec))
+        for h in self.extra_hotkeys:
+            h.stop()
+        self.extra_hotkeys, busy = [], [] if first or spec == "off" else [spec]
+        for s in self.hotkey_specs():
+            if s == spec:
+                continue
+            h = HotkeyListener(self.events)
+            if h.start(s):
+                self.extra_hotkeys.append(h)
+            else:
+                busy.append(s)
+        self.hotkey_busy = busy                    # призначені, але зайняті іншою програмою
+        self.hotkey_ok = first or bool(self.extra_hotkeys)
+        self.log(f"hotkey {spec!r} + {self.settings['hotkeys']!r}: ok={self.hotkey_ok} busy={busy} "
+                 f"(try {self._hotkey_tries}) tray={bool(self.tray)} relaunch={self.relaunch_ok}")
+        if not busy:
             self._hotkey_tries = 0
-        elif spec != "off" and os.name == "nt" and self._hotkey_tries < 6:
+        elif os.name == "nt" and self._hotkey_tries < 6:
             # типова причина: стара копія програми ще не встигла звільнити Ctrl+X (заміна версії) — пробуємо знову
             self._hotkey_tries += 1
             self.root.after(500 * self._hotkey_tries, lambda sp=spec: self._retry_hotkey(sp))
-        elif spec != "off" and os.name == "nt":
+        elif not self.hotkey_ok and os.name == "nt":
             self.set_status(self._no_way_back_text(), 12000)
         if announce:
-            if self.hotkey_ok:
+            if busy and os.name == "nt":
+                self.set_status("Не вдалося зайняти " + ", ".join(hotkey_label(s) for s in busy)
+                                + " — уже використовує інша програма", 8000)
+            elif self.hotkey_ok:
                 self._announce_hotkey()
-            elif spec != "off" and os.name == "nt":
-                self.set_status(f"Не вдалося зайняти {hotkey_label(spec)} — її вже використовує інша програма")
+            elif self.hotkey_specs():
+                self.set_status("Гарячі клавіші працюють лише у Windows")
             else:
                 self.set_status("Гарячу клавішу вимкнено")
 
     def _retry_hotkey(self, spec: str) -> None:
-        if not self.hotkey_ok and self.settings["hotkey"] == spec:
+        if (not self.hotkey_ok or self.hotkey_busy) and self.settings["hotkey"] == spec and not self._modal:
             self.apply_hotkey(announce=False)
 
     def _announce_hotkey(self) -> None:
         if self.hotkey_ok:
-            self.set_status(f"{hotkey_label(self.settings['hotkey'])} відкриває і ховає це вікно", 6000)
+            names = [hotkey_label(s) for s in self.hotkey_specs() if s not in self.hotkey_busy]
+            self.set_status(" / ".join(names) + (" відкривають і ховають це вікно" if len(names) > 1
+                                                 else " відкриває і ховає це вікно"), 6000)
 
     def set_status(self, text: str, ms: int = 4000) -> None:
         self.status.configure(text=text)
@@ -8665,7 +9822,7 @@ class App:
 
     def _hotkey_problem(self) -> str | None:
         """Текст застереження для ⚙, якщо гарячу клавішу просили, але її не вдалося зайняти."""
-        if self._use_hotkey and self.settings["hotkey"] != "off" and not self.hotkey_ok:
+        if self._use_hotkey and self.hotkey_specs() and not self.hotkey_ok:
             return "⚠ " + self._no_way_back_text()
         return None
 
@@ -8865,6 +10022,7 @@ class App:
         self._hidden = True
         self.log("hidden (withdraw)")
         self.root.after_idle(self._reset_when_hidden)
+        self.root.after(80, self._sync_overlay)
 
     def _reset_when_hidden(self) -> None:
         """Робота «за кулісами» після ховання: чистимо пошук і поле форматування і, якщо щось змінилось,
@@ -8939,6 +10097,11 @@ class App:
             self.hide_window()
         else:
             self.show_window(near_cursor=True)
+            try:                              # після кнопки миші Windows не завжди віддає нам передній план сама
+                ensure_foreground(int(self.root.wm_frame(), 16))
+            except (tk.TclError, ValueError):
+                pass
+            self._sync_overlay()
 
     def _place_near_cursor(self) -> None:
         s = self.scaling()
@@ -8990,6 +10153,7 @@ class App:
         if self._has_ui_way_back():
             if self.settings["clear_on_exit"] and self.history.items:
                 self.history.clear()
+                self.forget_recent()
                 self.history.flush()
                 self.render()
             self.hide_window()
@@ -9008,7 +10172,10 @@ class App:
         except OSError:
             pass
         self.settings.save()                           # вигляд (список/плитки), ширина колонки й решта — на диск
-        self.hotkeys.stop()
+        self._stop_hotkeys()
+        if self.overlay is not None:
+            self.overlay.destroy()
+            self.overlay = None
         self.local_keys.stop()
         if self.tray:
             try:
@@ -9148,6 +10315,7 @@ class App:
                     text = None  # порожній буфер або не текст (картинка, файли)
                 if text and text != self._last_seen:
                     self._last_seen = text
+                    self.note_recent(text)
                     if self.history.add(text):
                         self.sel_id = None
                         if self.sel_format and self._fmt_built:
@@ -9157,6 +10325,7 @@ class App:
                         else:
                             self.render_sidebar()
         self.history.flush()                         # запис історії на диск — тут, а не на кожне копіювання
+        self._sync_overlay()
         if not self._tick_marked:
             self._tick_marked = True
             _mark("first_tick_done")

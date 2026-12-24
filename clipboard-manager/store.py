@@ -56,21 +56,60 @@ BUILTIN_FORMATS = [
     {"id": "builtin-suspicious-cards", "name": "Suspicious cards", "type": "suspicious_cards", "color": "#e81123",
      "folders": ["Suspicious cards"]},
 ]
-# Швидкі фрази (права колонка). "part" — фраза, яку можна поєднувати з іншими такими ж у одне речення
-# («Active subscriptions and Internal charges were refunded.»); без "part" — окрема фраза, копіюється як є.
+# Типові швидкі фрази (у новому пресеті — записи з ★ папки «Швидкі фрази»). Копіюються саме так, як написані.
 DEFAULT_PHRASES = [
-    {"id": "ph-active", "text": "Active subscriptions were refunded", "part": "Active subscriptions"},
-    {"id": "ph-internal", "text": "Internal charges were refunded", "part": "Internal charges"},
+    {"id": "ph-active", "text": "Active subscriptions were refunded."},
+    {"id": "ph-internal", "text": "Internal charges were refunded."},
     {"id": "ph-ignore", "text": "Ignore billing check flag was set."},
     {"id": "ph-noactive", "text": "No active subscriptions."},
 ]
 MAX_PHRASE = 1000
+# Швидкі фрази — окрема папка пресета (не входить у список категорій головного екрана): відкривається кліком по
+# заголовку «ШВИДКІ ФРАЗИ» праворуч; записи з ★ видно ще й у правій колонці (швидкий доступ).
+PHRASES_ID = "__phrases__"
+PHRASES_NAME = "Швидкі фрази"
+PHRASES_COLOR = "#e3a21a"
+PHRASES_MIGRATION = "phrases-folder-v1"
+CAT_VIEWS = ("list", "tiles")
 MAX_CELL_ROW = 400        # межі сітки плиток папки (рядок, колонка)
 MAX_CELL_COL = 12
 TOS_MIGRATION = "tos-reasons-v1"
 _TOS_TAIL = re.compile(r"due to TOS Violation\s*,\s*$", re.IGNORECASE)
 REMOVED_BUILTIN_FORMATS = {"builtin-test-cards"}     # перенесено в меню «Об'єднати і копіювати» (з історії)
 PALETTE = ["#0f6cbd", "#107c10", "#c239b3", "#d83b01", "#8764b8", "#038387", "#986f0b", "#e3008c"]
+
+
+def _old_phrases(raw) -> list[dict]:
+    """Швидкі фрази старого формату ("phrases" у пресеті); без ключа — типові."""
+    if not isinstance(raw, list):
+        return [dict(p) for p in DEFAULT_PHRASES]
+    out = []
+    for p in raw:
+        if isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"].strip():
+            out.append(p)
+    return out
+
+
+def _new_phrases_cat(phrases) -> dict:
+    """Папка «Швидкі фрази» з фраз старого формату: кожна фраза — запис із ★ (текст копіюється саме такий, як
+    написано; колишнє «part» більше не склеюється в інше речення)."""
+    snippets, seen = [], set()
+    for p in phrases:
+        text = (p.get("text") or "").strip()[:MAX_PHRASE]
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        snip = {"id": str(p.get("id") or uuid.uuid4().hex), "text": text, "ts": time.time(), "star": True}
+        if _color_ok(p.get("color")):
+            snip["color"] = p["color"]
+        if p.get("user_link") is True:
+            snip["user_link"] = True
+        if clean_count(p.get("user_count")):
+            snip["user_count"] = clean_count(p.get("user_count"))
+        _copy_flags(p, snip)
+        snippets.append(snip)
+    return {"id": PHRASES_ID, "name": PHRASES_NAME, "color": PHRASES_COLOR, "shape": "★", "phrases": True,
+            "snippets": snippets}
 
 
 class PresetError(Exception):
@@ -126,9 +165,9 @@ class Preset:
         self.name = name or _stem(path)
         self.categories: list[dict] = []
         self.formats: list[dict] = []
-        self.phrases: list[dict] = [dict(p) for p in DEFAULT_PHRASES]
+        self.phrases_cat: dict = _new_phrases_cat(DEFAULT_PHRASES)
         self.tags: list[dict] = []
-        self.migrations: list[str] = [TOS_MIGRATION]      # новому пресету одноразові налаштування не потрібні
+        self.migrations: list[str] = [TOS_MIGRATION, PHRASES_MIGRATION]   # новому пресету — не потрібні
         self._mtime: int | None = None
         self._ensure_builtin_formats()
 
@@ -168,7 +207,10 @@ class Preset:
         if data.get("format", PRESET_FORMAT) != PRESET_FORMAT:
             raise PresetError("Файл має чужий формат.")
         cats, seen = [], set()
-        for n, c in enumerate(data["categories"]):
+        raw_cats = list(data["categories"])
+        if isinstance(data.get("phrases_folder"), dict):          # папка швидких фраз — тим самим розбором записів
+            raw_cats.append(dict(data["phrases_folder"], id=PHRASES_ID, name=PHRASES_NAME))
+        for n, c in enumerate(raw_cats):
             if not isinstance(c, dict) or not c.get("name"):
                 continue
             cid = str(c.get("id") or uuid.uuid4().hex)
@@ -206,6 +248,8 @@ class Preset:
                     if (isinstance(cell, list) and len(cell) == 2 and all(type(v) is int for v in cell)
                             and 0 <= cell[0] < MAX_CELL_ROW and 0 <= cell[1] < MAX_CELL_COL):
                         snip["cell"] = list(cell)            # місце плитки в сітці папки (режим «спочатку папка»)
+                    if s.get("star") is True:
+                        snip["star"] = True                  # ★ — у швидкому доступі (права колонка)
                     snippets.append(snip)
             cat = {"id": cid, "name": str(c["name"])[:MAX_CATEGORY_NAME],
                    "color": c["color"] if _color_ok(c.get("color")) else PALETTE[n % len(PALETTE)],
@@ -217,8 +261,24 @@ class Preset:
                 cat["sat"] = c["sat"]                     # власна насиченість кольору папки
             if c.get("hide_right") is True:
                 cat["hide_right"] = True                  # у цій папці форматування й фрази згорнуті вправо
+            if isinstance(c.get("parent"), str) and c["parent"]:
+                cat["parent"] = c["parent"]               # підпапка: id батьківської папки
+            if c.get("view") in CAT_VIEWS:
+                cat["view"] = c["view"]                   # власний вигляд записів папки: список / плитки
+            if c.get("no_colors") is True:
+                cat["no_colors"] = True                   # кольори записів у цій папці вимкнено (лише показ)
             cats.append(cat)
+        phr = next((c for c in cats if c["id"] == PHRASES_ID), None)
+        if phr is not None:
+            cats.remove(phr)
+            phr.pop("parent", None)
+            phr["name"], phr["phrases"] = PHRASES_NAME, True
+        ids = {c["id"] for c in cats}
+        for c in cats:                                    # батько зник або цикл — папка стає кореневою
+            if c.get("parent") not in ids or c.get("parent") == c["id"]:
+                c.pop("parent", None)
         self.categories = cats
+        self._break_cycles()
         shaped = self._assign_shapes()
         self.formats = [dict(f, color=f["color"] if _color_ok(f.get("color")) else PALETTE[0])
                         for f in data.get("formats", [])
@@ -230,26 +290,18 @@ class Preset:
                 f["name"] = "USER 2"
         self.migrations = [m for m in data.get("migrations", []) if isinstance(m, str)]
         self.tags = clean_tags(data.get("tags"))      # власні теги {{назва}}: приклад входу → приклад виходу
-        raw = data.get("phrases")
-        if isinstance(raw, list):                      # власні фрази; без ключа — типові
-            self.phrases = []
-            for p in raw:
-                if isinstance(p, dict) and isinstance(p.get("text"), str) and p["text"].strip():
-                    ph = {"id": str(p.get("id") or uuid.uuid4().hex), "text": p["text"].strip()[:MAX_PHRASE]}
-                    if isinstance(p.get("part"), str) and p["part"].strip():
-                        ph["part"] = p["part"].strip()
-                    if _color_ok(p.get("color")):
-                        ph["color"] = p["color"]                 # власний колір фрази
-                    if isinstance(p.get("user_link"), bool) and p["user_link"]:
-                        ph["user_link"] = True                   # дописувати користувача з історії
-                    if clean_count(p.get("user_count")):
-                        ph["user_count"] = clean_count(p.get("user_count"))
-                    _copy_flags(p, ph)
-                    self.phrases.append(ph)
+        migrated = False
+        if phr is not None:
+            self.phrases_cat = phr
         else:
-            self.phrases = [dict(p) for p in DEFAULT_PHRASES]
+            self.phrases_cat = _new_phrases_cat(_old_phrases(data.get("phrases")))
+        if PHRASES_MIGRATION not in self.migrations:
+            self.migrations.append(PHRASES_MIGRATION)
+            if phr is None:
+                self._absorb_generic()                 # записи папок «Generic» — у «Швидкі фрази»
+            migrated = True
         self.name = str(data.get("name") or _stem(self.path))[:MAX_PRESET_NAME]
-        if self._migrate_tos() or shaped:
+        if self._migrate_tos() or shaped or migrated:
             self.save()
         self._mtime = self._disk_mtime()
 
@@ -298,7 +350,8 @@ class Preset:
     def save(self) -> None:
         _write_json(self.path, {"format": PRESET_FORMAT, "version": PRESET_VERSION, "name": self.name,
                                 "categories": self.categories, "formats": self.formats,
-                                "phrases": self.phrases, "tags": self.tags, "migrations": self.migrations})
+                                "phrases_folder": self.phrases_cat, "tags": self.tags,
+                                "migrations": self.migrations})
         self._mtime = self._disk_mtime()
 
     # -- одноразові налаштування даних -------------------------------------------
@@ -397,38 +450,90 @@ class Preset:
         self.save()
         return True
 
-    # -- швидкі фрази -----------------------------------------------------------
+    # -- швидкі фрази (папка «Швидкі фрази»; у правій колонці — записи з ★) ----------------------------
+    @property
+    def phrases(self) -> list[dict]:
+        """Записи швидкого доступу (★) з папки «Швидкі фрази» — у порядку папки."""
+        return [s for s in self.phrases_cat["snippets"] if s.get("star")]
+
+    def _absorb_generic(self) -> int:
+        """Одноразово: записи папок, у назві яких є «Generic» / «Дженерик», переїжджають у «Швидкі фрази» (без ★),
+        самі папки видаляються (їхні підпапки стають кореневими). Повертає, скільки записів перенесено."""
+        moved = 0
+        have = {s["text"] for s in self.phrases_cat["snippets"]}
+        for c in [c for c in self.categories if re.search(r"generic|дженерик", c["name"], re.IGNORECASE)]:
+            for snip in c["snippets"]:
+                if snip["text"] in have:
+                    continue
+                snip.pop("cell", None)
+                self.phrases_cat["snippets"].append(snip)
+                have.add(snip["text"])
+                moved += 1
+            for ch in self.categories:
+                if ch.get("parent") == c["id"]:
+                    ch.pop("parent", None)
+            self.categories.remove(c)
+        return moved
+
     def add_phrase(self, text: str) -> dict | None:
-        """Додає власну (окрему) фразу. Порожній текст і дублікат ігноруються."""
+        """Додає фразу (запис із ★ у папці «Швидкі фрази»). Порожній текст і дублікат ігноруються."""
         text = (text or "").strip()[:MAX_PHRASE]
-        if not text or any(p["text"] == text for p in self.phrases):
+        if not text or any(p["text"] == text for p in self.phrases_cat["snippets"]):
             return None
-        ph = {"id": uuid.uuid4().hex, "text": text}
-        self.phrases.append(ph)
+        ph = {"id": uuid.uuid4().hex, "text": text, "ts": time.time(), "star": True}
+        self.phrases_cat["snippets"].append(ph)
         self.save()
         return ph
 
     def edit_phrase(self, phrase_id: str, text: str) -> bool:
         """Змінює текст фрази. Порожній текст і збіг з іншою фразою відхиляються."""
         text = (text or "").strip()[:MAX_PHRASE]
-        ph = next((p for p in self.phrases if p["id"] == phrase_id), None)
-        if not ph or not text or any(p["text"] == text and p is not ph for p in self.phrases):
+        ph = self._phrase(phrase_id)
+        if not ph or not text or any(p["text"] == text and p is not ph for p in self.phrases_cat["snippets"]):
             return False
         if ph["text"] != text:
             ph["text"] = text
+            ph.pop("style", None)
             self.save()
         return True
 
     def move_phrase_to(self, phrase_id: str, index: int) -> bool:
-        """Переставляє фразу на позицію ``index`` (перетягування у списку швидких фраз)."""
-        ph = next((p for p in self.phrases if p["id"] == phrase_id), None)
-        if ph and self._move_to(self.phrases, ph, index):
-            self.save()
-            return True
-        return False
+        """Переставляє фразу на позицію ``index`` серед фраз ★ (перетягування у правій колонці)."""
+        ph, starred = self._phrase(phrase_id), self.phrases
+        if not ph or ph not in starred:
+            return False
+        index = max(0, min(len(starred) - 1, index))
+        if starred.index(ph) == index:
+            return False
+        lst = self.phrases_cat["snippets"]
+        others = [p for p in starred if p is not ph]
+        lst.remove(ph)
+        if index < len(others):
+            lst.insert(lst.index(others[index]), ph)
+        else:
+            lst.insert(lst.index(others[-1]) + 1, ph)
+        self.save()
+        return True
 
     def _phrase(self, phrase_id: str) -> dict | None:
-        return next((p for p in self.phrases if p["id"] == phrase_id), None)
+        return next((p for p in self.phrases_cat["snippets"] if p["id"] == phrase_id), None)
+
+    def set_snippet_star(self, snippet_id: str, on: bool) -> bool:
+        """★ — запис папки «Швидкі фрази» видно й у правій колонці. Запис з іншої папки при ★ переїжджає сюди."""
+        found = self.find_snippet(snippet_id)
+        if not found:
+            return False
+        cat, snip = found
+        if on and cat is not self.phrases_cat:
+            cat["snippets"].remove(snip)
+            snip.pop("cell", None)
+            self.phrases_cat["snippets"].append(snip)
+        if on:
+            snip["star"] = True
+        else:
+            snip.pop("star", None)
+        self.save()
+        return True
 
     def set_phrase_color(self, phrase_id: str, color: str | None) -> bool:
         """Власний колір фрази; None — прибрати."""
@@ -519,10 +624,10 @@ class Preset:
         return True
 
     def remove_phrase(self, phrase_id: str) -> bool:
-        before = len(self.phrases)
-        self.phrases = [p for p in self.phrases if p["id"] != phrase_id]
-        if len(self.phrases) == before:
+        ph = self._phrase(phrase_id)
+        if not ph:
             return False
+        self.phrases_cat["snippets"].remove(ph)
         self.save()
         return True
 
@@ -556,7 +661,126 @@ class Preset:
 
     # -- категорії ------------------------------------------------------------
     def category(self, cat_id: str | None) -> dict | None:
+        if cat_id == PHRASES_ID:
+            return self.phrases_cat
         return next((c for c in self.categories if c["id"] == cat_id), None)
+
+    # -- підпапки ---------------------------------------------------------------
+    def roots(self) -> list[dict]:
+        """Кореневі папки (головний екран) — без підпапок."""
+        return [c for c in self.categories if not c.get("parent")]
+
+    def children(self, cat_id: str | None) -> list[dict]:
+        """Підпапки папки ``cat_id`` (у порядку списку категорій)."""
+        return [c for c in self.categories if cat_id and c.get("parent") == cat_id]
+
+    def descendants(self, cat_id: str) -> list[dict]:
+        out, todo = [], [cat_id]
+        while todo:
+            kids = self.children(todo.pop())
+            out += kids
+            todo += [k["id"] for k in kids]
+        return out
+
+    def parent_of(self, cat_id: str | None) -> dict | None:
+        cat = self.category(cat_id)
+        return self.category(cat.get("parent")) if cat and cat.get("parent") else None
+
+    def category_path(self, cat_id: str | None, sep: str = " / ") -> str:
+        """«Chargebacks / Suspicious cards» — шлях папки від кореня."""
+        names, cat, guard = [], self.category(cat_id), 0
+        while cat is not None and guard < 64:
+            names.append(cat["name"])
+            cat, guard = self.parent_of(cat["id"]), guard + 1
+        return sep.join(reversed(names))
+
+    def _break_cycles(self) -> None:
+        for c in self.categories:
+            seen, cur = {c["id"]}, c
+            while cur is not None and cur.get("parent"):
+                if cur["parent"] in seen:
+                    c.pop("parent", None)
+                    break
+                seen.add(cur["parent"])
+                cur = self.category(cur["parent"])
+
+    def _can_nest(self, cat_id: str, target_id: str | None) -> bool:
+        if target_id is None:
+            return True
+        if cat_id == PHRASES_ID or target_id == PHRASES_ID or cat_id == target_id:
+            return False
+        return self.category(target_id) is not None and target_id not in {d["id"] for d in self.descendants(cat_id)}
+
+    def nest_category(self, cat_id: str, target_id: str | None) -> bool:
+        """Переносить папку в ``target_id`` як підпапку (разом з її записами й підпапками); None — у корінь."""
+        cat = self.category(cat_id)
+        if not cat or cat_id == PHRASES_ID or not self._can_nest(cat_id, target_id):
+            return False
+        if (cat.get("parent") or None) == target_id:
+            return False
+        if target_id:
+            cat["parent"] = target_id
+        else:
+            cat.pop("parent", None)
+        self.save()
+        return True
+
+    def merge_category(self, cat_id: str, target_id: str) -> int:
+        """Переносить УСІ записи папки ``cat_id`` у ``target_id`` (без підпапки), її підпапки — теж у ``target_id``;
+        сама папка зникає. Однаковий текст не дублюється. Повертає, скільки записів перенесено (-1 — не можна)."""
+        cat, dest = self.category(cat_id), self.category(target_id)
+        if not cat or not dest or cat is dest or cat_id == PHRASES_ID \
+                or target_id in {d["id"] for d in self.descendants(cat_id)}:
+            return -1
+        have, moved = {s["text"] for s in dest["snippets"]}, 0
+        for snip in list(cat["snippets"]):
+            if snip["text"] in have:
+                continue
+            snip.pop("cell", None)
+            dest["snippets"].append(snip)
+            have.add(snip["text"])
+            moved += 1
+        for ch in self.children(cat_id):
+            if target_id == PHRASES_ID:
+                ch.pop("parent", None)
+            else:
+                ch["parent"] = target_id
+        self.categories.remove(cat)
+        self.save()
+        return moved
+
+    def set_category_view(self, cat_id: str, view: str | None) -> bool:
+        """Власний вигляд записів папки: "list" / "tiles"; None — як загальний перемикач."""
+        cat = self.category(cat_id)
+        if not cat or (view is not None and view not in CAT_VIEWS) or cat.get("view") == view:
+            return False
+        if view is None:
+            cat.pop("view", None)
+        else:
+            cat["view"] = view
+        self.save()
+        return True
+
+    def set_category_no_colors(self, cat_id: str, on: bool) -> bool:
+        cat = self.category(cat_id)
+        if not cat or bool(cat.get("no_colors")) == bool(on):
+            return False
+        if on:
+            cat["no_colors"] = True
+        else:
+            cat.pop("no_colors", None)
+        self.save()
+        return True
+
+    def clear_colors(self, cat_id: str, color: str = "#ffffff") -> int:
+        """«Очистити кольори»: усім записам папки — білий колір. Повертає кількість записів."""
+        cat = self.category(cat_id)
+        if not cat:
+            return 0
+        for snip in cat["snippets"]:
+            snip["color"] = color
+        self.save()
+        return len(cat["snippets"])
 
     def _name_ok(self, name: str, ignore_id: str | None = None) -> str | None:
         name = " ".join(name.split())[:MAX_CATEGORY_NAME]
@@ -567,13 +791,15 @@ class Preset:
             return None
         return name
 
-    def add_category(self, name: str) -> dict | None:
+    def add_category(self, name: str, parent: str | None = None) -> dict | None:
         name = self._name_ok(name)
-        if not name:
+        if not name or (parent and (parent == PHRASES_ID or not self.category(parent))):
             return None
         used = [c["color"] for c in self.categories]
         cat = {"id": uuid.uuid4().hex, "name": name,
                "color": min(PALETTE, key=lambda col: used.count(col)), "shape": None, "snippets": []}
+        if parent:
+            cat["parent"] = parent
         self.categories.append(cat)
         self._assign_shapes()
         self.save()
@@ -590,8 +816,13 @@ class Preset:
     def delete_category(self, cat_id: str) -> int:
         """Видаляє категорію разом із записами. Повертає, скільки записів видалено."""
         cat = self.category(cat_id)
-        if not cat:
+        if not cat or cat_id == PHRASES_ID:
             return 0
+        for ch in self.children(cat_id):              # підпапки — на рівень вище (не зникають разом із папкою)
+            if cat.get("parent"):
+                ch["parent"] = cat["parent"]
+            else:
+                ch.pop("parent", None)
         self.categories.remove(cat)
         self.save()
         return len(cat["snippets"])
@@ -607,7 +838,7 @@ class Preset:
 
     # -- записи (копіпасти) ---------------------------------------------------
     def find_snippet(self, snippet_id: str | None) -> tuple[dict, dict] | None:
-        for c in self.categories:
+        for c in self.categories + [self.phrases_cat]:
             for s in c["snippets"]:
                 if s["id"] == snippet_id:
                     return c, s
@@ -703,7 +934,7 @@ class Preset:
         """Записи категорії (або всіх, якщо cat_id=None) з фільтром пошуку; у кожному є поле 'category'."""
         q = query.strip().lower()
         out = []
-        for c in self.categories:
+        for c in self.categories + ([self.phrases_cat] if cat_id == PHRASES_ID else []):
             if cat_id is None or c["id"] == cat_id:
                 out += [dict(s, category=c["id"], own_color=s.get("color"), color=s.get("color") or c["color"],
                              own_border=s.get("border"), border=s.get("border") or c.get("border"))
@@ -992,6 +1223,17 @@ DEFAULT_SETTINGS = {
     "sat_formats": -1,
     "sat_ctor": -1,
     "right_click_copy": True,   # правий клік по запису — скопіювати й згорнути (як Alt+Space); меню — «⋯» / Shift+ПКМ
+    "clip_box_on": True,        # головний екран: віконце «Буфер обміну» (3 останні значення)
+    "clip_box_color": "#0f6cbd",
+    "clip_box_sat": -1,         # насиченість віконця, 0…100 % (-1 — як у папок)
+    "autostart": False,         # запускати разом з Windows (у фоні)
+    "hotkeys": [],              # додаткові способи виклику (до 2, окрім «hotkey»): «ctrl+alt+c», «mouse4», «ctrl+mouse5»…
+    "overlay_on": False,        # окреме вікно «Останні копіпасти» поверх усіх вікон (поки програма схована)
+    "overlay_count": 2,         # скільки останніх значень показувати в ньому (1…3)
+    "overlay_geom": "",         # розмір і місце вікна (WxH+X+Y)
+    "overlay_order": [],        # порядок елементів (номери 0…2: 0 — найновіше значення)
+    "overlay_sizes": [],        # частки висоти / ширини елементів
+    "overlay_horizontal": False,  # елементи в ряд (інакше — стовпчиком)
 }
 MAX_SAVED_COLORS = 24
 MAX_RECENT_COLORS = 12

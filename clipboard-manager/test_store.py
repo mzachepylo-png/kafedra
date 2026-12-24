@@ -484,7 +484,7 @@ class HotkeyTests(unittest.TestCase):
         self.assertEqual(parse_hotkey("ctrl+x"), (0x2, ord("X")))
         self.assertEqual(parse_hotkey("Ctrl+Shift+X"), (0x2 | 0x4, ord("X")))
         self.assertEqual(parse_hotkey("ctrl+alt+v"), (0x1 | 0x2, ord("V")))
-        for bad in ("off", "", "x", "foo+x", "ctrl+", "ctrl+f13"):
+        for bad in ("off", "", "x", "foo+x", "ctrl+", "ctrl+f99", "shift+x", "mouse4"):
             self.assertIsNone(parse_hotkey(bad), bad)
 
     def test_label(self):
@@ -942,16 +942,19 @@ class SuspiciousAndRefundTests(unittest.TestCase):
         self.assertEqual(append_suspicious_cards("Інший текст", res), "Інший текст " + res)
 
     def test_phrases_compose(self):
+        """v39: фраза копіюється САМЕ так, як написана; кілька — у порядку вибору, між реченнями крапка й пробіл."""
         from formats import compose_phrases
         from store import DEFAULT_PHRASES
         act, internal, ignore, noact = DEFAULT_PHRASES
         self.assertEqual(compose_phrases([]), "")
         self.assertEqual(compose_phrases([act]), "Active subscriptions were refunded.")
         self.assertEqual(compose_phrases([internal]), "Internal charges were refunded.")
-        self.assertEqual(compose_phrases([act, internal]), "Active subscriptions and Internal charges were refunded.")
-        self.assertEqual(compose_phrases([ignore]), "Ignore billing check flag was set.")
-        self.assertEqual(compose_phrases([noact]), "No active subscriptions.")
-        self.assertEqual(compose_phrases([internal, noact]), "No active subscriptions.")
+        self.assertEqual(compose_phrases([act, internal]),
+                         "Active subscriptions were refunded. Internal charges were refunded.")
+        self.assertEqual(compose_phrases([noact, ignore]), "No active subscriptions. Ignore billing check flag was set.")
+        self.assertEqual(compose_phrases([{"text": "Internal charges from disputed wallet top-ups were refunded"}]),
+                         "Internal charges from disputed wallet top-ups were refunded")
+        self.assertEqual(compose_phrases([{"text": "A"}, {"text": "B"}]), "A. B")
         self.assertEqual(compose_phrases([{"id": "x", "text": "  своя фраза:  "}]), "своя фраза:")
 
     def test_phrases_add_remove_persist(self):
@@ -1344,3 +1347,110 @@ class Round35ComposeTests(unittest.TestCase):
                          "Refund was NOT done because of fraud.")
         self.assertEqual(ctor_compose("Refund was done. Note.", "Refund NOT done.", "Refund was done."),
                          "Refund NOT done. Note.")
+
+
+class Round36StoreTests(unittest.TestCase):
+    """v39: папка «Швидкі фрази» (★ — у правій колонці), «Generic» → фрази, підпапки, злиття папок, вигляд і
+    кольори окремої папки."""
+
+    def _path(self):
+        import tempfile
+        return os.path.join(tempfile.mkdtemp(), "p.preset.json")
+
+    def test_old_phrases_become_starred_folder_records(self):
+        import json
+        from store import PHRASES_ID
+        path = self._path()
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"format": "clipboard-memory-preset", "categories": [
+                {"id": "g", "name": "Generic replies", "snippets": [{"id": "g1", "text": "Hello there"}]},
+                {"id": "k", "name": "Chargebacks", "snippets": [{"id": "k1", "text": "CB"}]},
+                {"id": "kid", "name": "Child", "parent": "g", "snippets": []}],
+                "phrases": [{"id": "a", "text": "Internal charges from disputed wallet top-ups were refunded",
+                             "part": "Internal charges", "color": "#ffee00", "user_link": True}],
+                "migrations": ["tos-reasons-v1"]}, f)
+        pr = Preset.open(path)
+        self.assertEqual([p["id"] for p in pr.phrases], ["a"])
+        self.assertEqual(pr.phrases[0]["text"], "Internal charges from disputed wallet top-ups were refunded")
+        self.assertNotIn("part", pr.phrases[0])
+        self.assertTrue(pr.phrases[0]["user_link"])
+        # «Generic» — записи переїхали в папку фраз (без ★), папку видалено, підпапка стала кореневою
+        self.assertEqual([c["name"] for c in pr.categories], ["Chargebacks", "Child"])
+        self.assertNotIn("parent", pr.category("kid"))
+        self.assertEqual([s["text"] for s in pr.snippets(PHRASES_ID)],
+                         ["Internal charges from disputed wallet top-ups were refunded", "Hello there"])
+        self.assertEqual(pr.find_snippet("g1")[0]["id"], PHRASES_ID)
+        # повторне відкриття: міграція одноразова, нічого не дублюється
+        pr2 = Preset.open(path)
+        self.assertEqual(len(pr2.snippets(PHRASES_ID)), 2)
+        self.assertEqual(len(pr2.phrases), 1)
+
+    def test_star_and_phrase_ops(self):
+        from store import PHRASES_ID
+        pr = Preset(self._path())
+        cat = pr.add_category("Folder")
+        s = pr.add_snippet(cat["id"], "From folder")
+        self.assertTrue(pr.set_snippet_star(s["id"], True))           # ★ з іншої папки — переїжджає у фрази
+        self.assertEqual(pr.find_snippet(s["id"])[0]["id"], PHRASES_ID)
+        self.assertEqual(pr.phrases[-1]["id"], s["id"])
+        self.assertTrue(pr.move_phrase_to(s["id"], 0))
+        self.assertEqual(pr.phrases[0]["id"], s["id"])
+        self.assertTrue(pr.set_snippet_star(s["id"], False))
+        self.assertNotIn(s["id"], [p["id"] for p in pr.phrases])
+        self.assertIn(s["id"], [x["id"] for x in pr.snippets(PHRASES_ID)])
+        n = len(pr.snippets(PHRASES_ID))
+        ph = pr.add_phrase("Нова фраза")
+        self.assertTrue(ph["star"])
+        self.assertEqual(len(pr.snippets(PHRASES_ID)), n + 1)
+        self.assertTrue(pr.remove_phrase(ph["id"]))
+        self.assertEqual(Preset.open(pr.path).phrases[0]["id"], pr.phrases[0]["id"])
+        self.assertNotIn(PHRASES_ID, [x["category"] for x in pr.snippets()])   # «усі записи» — без папки фраз
+
+    def test_subfolders_nest_merge_delete(self):
+        pr = Preset(self._path())
+        a, b = pr.add_category("Chargebacks"), pr.add_category("Suspicious cards")
+        pr.add_snippet(a["id"], "same")
+        pr.add_snippet(b["id"], "same")
+        pr.add_snippet(b["id"], "only b")
+        sub = pr.add_category("Inner", parent=b["id"])
+        self.assertEqual([c["id"] for c in pr.roots()], [a["id"], b["id"]])
+        self.assertEqual([c["id"] for c in pr.children(b["id"])], [sub["id"]])
+        self.assertTrue(pr.nest_category(b["id"], a["id"]))          # Suspicious cards → підпапка Chargebacks
+        self.assertEqual(pr.category_path(sub["id"]), "Chargebacks / Suspicious cards / Inner")
+        self.assertFalse(pr.nest_category(a["id"], sub["id"]))       # цикл заборонено
+        self.assertFalse(pr.nest_category(a["id"], a["id"]))
+        pr2 = Preset.open(pr.path)
+        self.assertEqual(pr2.category(b["id"])["parent"], a["id"])
+        moved = pr.merge_category(b["id"], a["id"])                   # лише записи, без підпапки
+        self.assertEqual(moved, 1)                                    # «same» не дублюється
+        self.assertIsNone(pr.category(b["id"]))
+        self.assertEqual(pr.category(sub["id"])["parent"], a["id"])   # підпапка — до цілі
+        self.assertEqual([s["text"] for s in pr.snippets(a["id"])], ["same", "only b"])
+        self.assertEqual(pr.delete_category(a["id"]), 2)
+        self.assertNotIn("parent", pr.category(sub["id"]))           # видалили батька — підпапка лишилась
+        self.assertIsNone(pr.add_category("X", parent="missing"))
+
+    def test_view_colors_per_folder(self):
+        pr = Preset(self._path())
+        c = pr.add_category("F")
+        s1, s2 = pr.add_snippet(c["id"], "one"), pr.add_snippet(c["id"], "two")
+        pr.set_snippet_color(s1["id"], "#ff0000")
+        self.assertTrue(pr.set_category_view(c["id"], "tiles"))
+        self.assertTrue(pr.set_category_no_colors(c["id"], True))
+        self.assertEqual(pr.clear_colors(c["id"]), 2)
+        pr2 = Preset.open(pr.path)
+        cat = pr2.category(c["id"])
+        self.assertEqual((cat["view"], cat["no_colors"]), ("tiles", True))
+        self.assertEqual({s["color"] for s in cat["snippets"]}, {"#ffffff"})
+        self.assertTrue(pr.set_category_view(c["id"], None))
+        self.assertNotIn("view", pr.category(c["id"]))
+        self.assertEqual(s2["color"], "#ffffff")
+
+    def test_new_preset_has_phrases_folder(self):
+        from store import PHRASES_ID
+        pr = Preset(self._path())
+        pr.save()
+        pr2 = Preset.open(pr.path)
+        self.assertEqual(pr2.category(PHRASES_ID)["name"], "Швидкі фрази")
+        self.assertEqual(len(pr2.phrases), 4)
+        self.assertEqual(pr2.categories, [])

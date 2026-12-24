@@ -237,7 +237,7 @@ assert labels(submenu(m, "Підстановка замість ______"))[:4] ==
     "✓ Додавати емейл з історії замість «email ______»", "Додавати карти з історії замість ______"], \
     labels(submenu(m, "Підстановка замість ______"))
 sub = submenu(m, "Перемістити в категорію")
-assert labels(sub) == ["Робота", "Особисте", "＋ Нова категорія…"], labels(sub)
+assert labels(sub) == ["Робота", "Особисте", "Швидкі фрази", "＋ Нова категорія…"], labels(sub)
 assert sub.item("Робота").checked and not sub.item("Особисте").checked, "поточна категорія позначена ✓"
 assert sub.item("Робота").dot == work["color"], "біля категорії її колір"
 app.select_category(HISTORY)
@@ -262,6 +262,7 @@ assert preset.snippets(work["id"])[0]["text"] == "Другий запис"
 app.show_category_menu(5, 5, work["id"])
 assert labels(popups[-1]) == ["Перейменувати…", "Колір…", "Випадковий колір", "Насиченість…",
                               "Ховати форматування й фрази в цій папці", "Фігура…", "Колір рамки…", "Перемістити вгору", "Перемістити вниз",
+                              "Нова підпапка…", "Об'єднати з папкою / перенести",
                               "Видалити категорію…"], labels(popups[-1])
 answers[:] = ["Робота 2"]
 invoke(popups[-1], "Перейменувати…")
@@ -341,7 +342,7 @@ print("11 external reload OK")
 # ---- 12. теми, меню налаштувань ----------------------------------------------------------------------------
 app._popup_settings()
 sm = popups[-1]
-assert labels(sm)[0] == "Пресет" and "Тема" in labels(sm) and "Гаряча клавіша" in labels(sm), labels(sm)
+assert labels(sm)[0].startswith("Пресет: ") and "Тема" in labels(sm) and "Гаряча клавіша" in labels(sm), labels(sm)
 assert labels(submenu(sm, "Тема")) == ["Як у системі", "Світла", "Темна"]
 hot_labels = labels(submenu(sm, "Гаряча клавіша"))
 assert any("Ctrl+X" in l for l in hot_labels), hot_labels
@@ -658,7 +659,7 @@ app.on_rename_preset()
 assert len(boxes["error"]) == errs and app.preset.name == "Мої шаблони"
 assert "Перейменувати пресет…" in labels(app._build_preset_menu(app._new_menu()))
 app._popup_settings()
-assert "Перейменувати пресет…" in labels(submenu(popups[-1], "Пресет"))
+assert "Перейменувати пресет…" in labels(submenu(popups[-1], labels(popups[-1])[0]))
 # та сама початкова задача користувача: типовий пресет "default"
 dflt = Preset.open_or_create(os.path.join(tmp, "default.preset.json"))
 app.switch_preset(dflt, "")
@@ -1469,7 +1470,7 @@ move_i = [i for i, (it, _, _) in enumerate(pop.rows) if it.kind == "cascade" and
 pop._select(move_i)
 pop._on_key("Right")
 assert pop.child is not None and pop.child.top.winfo_viewable() and len(app._popups) == 2
-assert [i.label for i, _, _ in pop.child.rows] == ["Suspicious login", "Other", "Третя", "＋ Нова категорія…"]
+assert [i.label for i, _, _ in pop.child.rows] == ["Suspicious login", "Other", "Третя", "Швидкі фрази", "＋ Нова категорія…"]
 assert pop.child.rows[0][0].checked and pop.child.rows[0][2][1].cget("text") == "✓", "поточна категорія з ✓"
 assert any(w.cget("text") == "●" and w.cget("fg") == sl["color"] for w in pop.child.rows[0][2] if isinstance(w, tk.Label))
 assert pop.child.top.winfo_rootx() >= pop.top.winfo_rootx() - 20 * sc
@@ -2426,27 +2427,27 @@ class _CB:
 
 
 def sel():
-    return [p["part"] if p.get("part") else p["text"] for p in app._refund_selected()]
+    return [p["text"] for p in app._refund_selected()]
 
 
 cb = _CB()
 cb["Active subscriptions"].toggle()
 assert app.refund_copy.cget("state") == "normal"
 cb["Internal charges"].toggle()
-assert sel() == ["Active subscriptions", "Internal charges"]
+A_, I_ = "Active subscriptions were refunded.", "Internal charges were refunded."
+assert sel() == [A_, I_]
 cb["Ignore billing check flag"].toggle()
-assert sel() == ["Ignore billing check flag was set."], "третій пункт виключає перші два"
+assert sel() == [A_, I_, "Ignore billing check flag was set."], "обирати можна кілька — у порядку кліків"
 cb["Active subscriptions"].toggle()
-assert sel() == ["Active subscriptions"], "перший знімає окремий"
-cb["No active subscriptions"].toggle()
-assert sel() == ["No active subscriptions."], "окремий пункт виключає решту"
-cb["No active subscriptions"].toggle()
-assert app.refund_copy.cget("state") == "disabled"
-# Copy: два пункти разом
-cb["Active subscriptions"].toggle()
+assert sel() == [I_, "Ignore billing check flag was set."]
+cb["Ignore billing check flag"].toggle()
 cb["Internal charges"].toggle()
+assert app.refund_copy.cget("state") == "disabled"
+# Copy: два пункти разом — тексти як написані, у порядку вибору
+cb["Internal charges"].toggle()
+cb["Active subscriptions"].toggle()
 app.submit_refund()
-assert root.clipboard_get() == "Active subscriptions and Internal charges were refunded."
+assert root.clipboard_get() == I_ + " " + A_
 assert sel() == [], "після копіювання галочки скинуті"
 # Append: один пункт, обидва записи
 app.select_category(sc_cat["id"])
@@ -2683,10 +2684,11 @@ answers[:] = [long_phrase]
 app.on_add_phrase()                                           # дублікат ігнорується
 assert len(app.preset.phrases) == n_ph + 1
 assert long_phrase in open(app.preset.path, encoding="utf-8").read(), "фраза збережена в пресеті"
-# своя фраза — окрема: знімає решту; Copy і Append
+# своя фраза — така сама, як решта: додається в порядку вибору
 app._phrase_rows["ph-active"]["cb"].toggle()
 app._phrase_rows[new_ph["id"]]["cb"].toggle()
-assert [p["id"] for p in app._refund_selected()] == [new_ph["id"]]
+assert [p["id"] for p in app._refund_selected()] == ["ph-active", new_ph["id"]]
+app._phrase_rows["ph-active"]["cb"].toggle()
 app.submit_refund()
 assert root.clipboard_get() == long_phrase
 sc31 = app.preset.add_category("Фрази тест")
@@ -2836,18 +2838,16 @@ app.set_cat_view("list")
 pump(200)
 print("32c tile drag-sort (records + folders) OK")
 
-# швидкі фрази: жовта пара, редагування, перетягування
+# швидкі фрази: редагування, перетягування
 for row in app._phrase_rows.values():
-    want_bg = app.col(cm.PAIR if row["phrase"].get("part") else cm.CARD)
+    want_bg = app.col(cm.CARD)
     assert row["frame"].cget("bg") == want_bg and row["label"].cget("bg") == want_bg, row["phrase"]
-assert any(r["phrase"].get("part") for r in app._phrase_rows.values())
 ph0 = app.preset.phrases[0]
 old_text = ph0["text"]
 answers[:] = ["Змінена фраза про повернення"]
 app.on_edit_phrase(ph0["id"])
 pump(200)
 assert app._phrase_rows[ph0["id"]]["label"].cget("text") == "Змінена фраза про повернення"
-assert app.preset.phrases[0].get("part") == ph0.get("part"), "жовта пара не втрачається при редагуванні"
 assert "Змінена фраза про повернення" in open(app.preset.path, encoding="utf-8").read()
 answers[:] = [old_text]
 app.on_edit_phrase(ph0["id"])
