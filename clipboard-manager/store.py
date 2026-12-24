@@ -677,6 +677,15 @@ class Preset:
         """Кореневі папки (головний екран) — без підпапок."""
         return [c for c in self.categories if not c.get("parent")]
 
+    def order_roots(self, ids: list[str]) -> None:
+        """Порядок кореневих папок — як у ``ids``; підпапки лишаються на своїх місцях у списку."""
+        by_id = {c["id"]: c for c in self.roots()}
+        if sorted(ids) != sorted(by_id):
+            return
+        queue = iter(ids)
+        self.categories[:] = [c if c.get("parent") else by_id[next(queue)] for c in self.categories]
+        self.save()
+
     def children(self, cat_id: str | None) -> list[dict]:
         """Підпапки папки ``cat_id`` (у порядку списку категорій)."""
         return [c for c in self.categories if cat_id and c.get("parent") == cat_id]
@@ -1459,6 +1468,8 @@ DEFAULT_SETTINGS = {
     "sat_ctor": -1,
     "right_click_copy": True,   # правий клік по запису — скопіювати й згорнути (як Alt+Space); меню — «⋯» / Shift+ПКМ
     "clip_box_on": True,        # головний екран: віконце «Буфер обміну» (3 останні значення)
+    "phrases_tile": True,       # посилання на папку «Швидкі фрази» серед папок головного екрана
+    "phrases_tile_at": -1,      # його місце серед плиток (-1 — останнє)
     "clip_box_tint": "",        # колір «Буфера обміну» й вікна поверх ("" — білий фон)
     "clip_box_sat": -1,         # насиченість віконця, 0…100 % (-1 — як у папок)
     "autostart": False,         # запускати разом з Windows (у фоні)

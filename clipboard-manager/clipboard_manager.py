@@ -6204,6 +6204,7 @@ class App:
                                              fg_color=pc, hover_color=pc, text_color=ink(pc), font=self.f.bold,
                                              anchor="w", command=self.open_phrases_folder)
         self.phrase_open_btn.pack(side="left", fill="x", expand=True)
+        self.phrase_open_btn.bind("<Button-3>", lambda e: self.show_category_menu(e.x_root, e.y_root, PHRASES_ID))
         self._phrase_btn_color = pc
         head.bind("<Button-1>", lambda e: self.toggle_phrases())
         self.phrase_add_btn = ctk.CTkButton(head, text="＋", width=34, height=28, corner_radius=9, fg_color=BTN2,
@@ -6218,18 +6219,22 @@ class App:
         pair = self.phrase_pair = tk.Frame(box, bg=self.col(CARD))
         self._themed.append((pair, CARD, None))
         pair.pack(fill="x", padx=(16, 12), pady=(6, 12))
-        pair.grid_columnconfigure((0, 1), weight=1, uniform="refpair")
+        pair.grid_columnconfigure((0, 1, 2), weight=1, uniform="refpair")
         self.refund_copy = ctk.CTkButton(pair, text="Copy", height=36, corner_radius=12, fg_color=BTN2,
                                          hover_color=BTN2_HOVER, text_color=FAINT, font=self.f.bold,
                                          state="disabled", command=self.submit_refund)
         self.refund_copy.grid(row=0, column=0, sticky="ew", padx=(0, 5))
-        self.refund_copy.bind("<Button-3>", lambda e: self.submit_refund(hide=True))   # ПКМ — у буфер і згорнути
         self.refund_copy.bind("<Button-3>", lambda e: self.submit_refund(hide=True))   # ПКМ — у буфер і згорнути
         self.refund_append = ctk.CTkButton(pair, text="Append", height=36, corner_radius=12, fg_color=BTN2,
                                            hover_color=BTN2_HOVER, text_color=FAINT, border_width=2,
                                            border_color=BTN2, font=self.f.bold, state="disabled",
                                            command=self.arm_refund_append)
         self.refund_append.grid(row=0, column=1, sticky="ew", padx=(5, 0))
+        # зняти всі номери одразу (самі фрази лишаються)
+        self.refund_clear = ctk.CTkButton(pair, text="Очистити", width=60, height=36, corner_radius=12, fg_color=BTN2,
+                                          hover_color=BTN2_HOVER, text_color=FAINT, font=self.f.bold,
+                                          state="disabled", command=self._clear_refunds)
+        self.refund_clear.grid(row=0, column=2, sticky="ew", padx=(10, 0))
         if self._phrases_collapsed:
             self._apply_phrases_collapse()
 
@@ -6522,8 +6527,10 @@ class App:
                 pass
 
     def _sync_refund_buttons(self) -> None:
-        ready = bool(compose_phrases(self._refund_selected()))
+        chosen = self._refund_selected()
+        ready = bool(compose_phrases(chosen))
         self._paint_phrase_badges()
+        self.refund_clear.configure(state="normal" if chosen else "disabled", text_color=TEXT if chosen else FAINT)
         st = "normal" if ready else "disabled"
         self.refund_copy.configure(state=st, fg_color=ACCENT if ready else BTN2,
                                    hover_color=ACCENT_HOVER if ready else BTN2_HOVER,
@@ -6971,7 +6978,7 @@ class App:
         hist.update("Історія буфера", "#8a93a0", len(self.history.items), self.view == HISTORY)
         self._render_clip_box()
 
-        roots = self.preset.roots()                   # головний екран — лише кореневі папки (підпапки — всередині)
+        roots = self.home_cats()                      # головний екран — лише кореневі папки (підпапки — всередині)
         wanted = [c["id"] for c in roots]
         for key in [k for k in self._row_objs if k != HISTORY and k not in wanted]:
             obj = self._row_objs.pop(key)
@@ -7019,13 +7026,42 @@ class App:
         else:
             self._predict_scrollbar(self.cat_list, len(wanted) * (ROW_H + 6) + 12)
 
+    def home_cats(self) -> list[dict]:
+        """Плитки головного екрана: кореневі папки і (якщо не прибрано) посилання на папку «Швидкі фрази»."""
+        cats = list(self.preset.roots())
+        if cats and self.settings["phrases_tile"]:
+            at = self.settings["phrases_tile_at"]
+            cats.insert(at if 0 <= at < len(cats) else len(cats), self.preset.phrases_cat)
+        return cats
+
+    def _place_home(self, key: str, k: int) -> bool:
+        """Ставить папку (або посилання на «Швидкі фрази») на місце k серед плиток головного екрана."""
+        old = [c["id"] for c in self.home_cats()]
+        if key not in old:
+            return False
+        new = [i for i in old if i != key]
+        new.insert(max(0, min(len(new), k)), key)
+        if new == old:
+            return False
+        if PHRASES_ID in new:
+            at = new.index(PHRASES_ID)
+            self.settings["phrases_tile_at"] = at if at < len(new) - 1 else -1
+        self.preset.order_roots([i for i in new if i != PHRASES_ID])
+        return True
+
+    def set_phrases_tile(self, on: bool) -> None:
+        self.settings["phrases_tile"] = bool(on)
+        self.render()
+        self.set_status("✓ «Швидкі фрази» — серед папок" if on else
+                        "✓ «Швидкі фрази» прибрано з папок (повернути — права кнопка на «ШВИДКІ ФРАЗИ»)", 5000)
+
     def _tile_dims(self) -> tuple[int, float, int]:
         """(колонок, ширина плитки, висота плитки) для папок-плиток за поточною шириною лівої колонки.
         У режимі «спочатку папка» на сторінці вибору папки плитки займають усю ширину: 2–6 у ряд, більші."""
         if self._picking():
             w = max(300, self._pick_w)
             cols = max(2, min(6, int((w - 44) // PICK_TILE_MIN)))
-            n = len(self.preset.categories)
+            n = len(self.home_cats())                  # підпапки місця на головному екрані не займають
             rows = 1
             if n:                                      # рівні ряди: 6 папок → 3×2, а не 4 + 2; блок — по центру
                 rows = -(-n // cols)
@@ -9373,7 +9409,7 @@ class App:
         if d["k"] is None:
             return
         if d["kind"] == "cat":
-            if self.preset.move_category_to(d["key"], d["k"]):
+            if self._place_home(d["key"], d["k"]):
                 self.render()
                 self.set_status("✓ Порядок категорій змінено")
         else:
@@ -10146,6 +10182,11 @@ class App:
             self.render(scroll_top=True)
 
     def on_move_category(self, cat_id: str, delta: int) -> None:
+        home = [c["id"] for c in self.home_cats()]
+        if cat_id in home or cat_id == PHRASES_ID:
+            if cat_id in home and self._place_home(cat_id, home.index(cat_id) + delta):
+                self.render()
+            return
         self.preset.move_category(cat_id, delta)
         self.render()
 
@@ -10229,7 +10270,11 @@ class App:
 
     def show_category_menu(self, x: int, y: int, cat_id: str) -> None:
         m = self._new_menu()
-        m.add_command("Перейменувати…", lambda: self.on_rename_category(cat_id), icon="✎")
+        if cat_id == PHRASES_ID:
+            on = bool(self.settings["phrases_tile"])
+            m.add_command("Показувати серед папок", lambda: self.set_phrases_tile(not on), icon="▦", checked=on)
+        else:
+            m.add_command("Перейменувати…", lambda: self.on_rename_category(cat_id), icon="✎")
         cat = self.preset.category(cat_id) or {}
         m.add_command("Колір…", lambda: self.on_category_color(cat_id), icon="●")
         m.add_command("Випадковий колір", lambda: self.on_category_random_color(cat_id), icon="⚄")

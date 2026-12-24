@@ -136,7 +136,45 @@ app.copy_item("ph-ignore")
 assert clipboard() == "Змінено в папці"
 shot("cm39_phrases_folder")
 app.back_to_folders()
-assert app.page == "folders" and PHRASES_ID not in app._row_objs
+assert app.page == "folders" and PHRASES_ID in app._row_objs
+# «Очистити» знімає всі номери; посилання на «Швидкі фрази» — плитка серед папок (переноситься, ховається)
+app.back_to_folders()
+pump()
+ids_ = [p["id"] for p in preset.phrases][:2]
+for i_ in ids_:
+    app._phrase_click(i_)
+pump()
+assert [app._phrase_rows[i_]["badge"].cget("text") for i_ in ids_] == ["1", "2"]
+n_ = len(preset.phrases)
+app.refund_clear.invoke()
+pump()
+assert [app._phrase_rows[i_]["badge"].cget("text") for i_ in ids_] == ["", ""] and len(preset.phrases) == n_
+assert app.refund_clear.cget("state") == "disabled" and app.refund_copy.cget("state") == "disabled"
+assert app._row_order[-1] == cm.PHRASES_ID and app._row_objs[cm.PHRASES_ID].row.winfo_ismapped()
+shot("cm39_phrases_tile")
+roots_ = [c["id"] for c in preset.roots()]
+app.on_move_category(cm.PHRASES_ID, -1)
+pump()
+assert app._row_order.index(cm.PHRASES_ID) == len(roots_) - 1 and [c["id"] for c in preset.roots()] == roots_
+if len(roots_) > 1:
+    app._place_home(roots_[0], len(roots_))
+    app.render()
+    pump()
+    assert app._row_order[-1] == roots_[0], app._row_order
+    app._place_home(roots_[0], 0)
+app.on_move_category(cm.PHRASES_ID, 1)
+pump()
+assert app._row_order == roots_ + [cm.PHRASES_ID]
+app.set_phrases_tile(False)
+pump()
+assert app._row_order == roots_
+app.set_phrases_tile(True)
+pump()
+app.select_category(cm.PHRASES_ID)
+pump()
+assert app.view == cm.PHRASES_ID and app.page == "records"
+app.back_to_folders()
+pump()
 print("2 phrases folder OK")
 
 # ---- 3. головний екран: «Буфер обміну» ----------------------------------------------------------------------

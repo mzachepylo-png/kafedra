@@ -24,6 +24,8 @@ import customtkinter as ctk  # noqa: E402
 import tkinter as tk  # noqa: E402
 
 import clipboard_manager as cm  # noqa: E402
+import store as _store_defaults  # noqa: E402
+_store_defaults.DEFAULT_SETTINGS["phrases_tile"] = False     # тут плитки рахуються за папками; посилання — у smoke_v39
 from store import HISTORY, History, Preset, Settings, open_startup_preset  # noqa: E402
 
 tmp = tempfile.mkdtemp()
