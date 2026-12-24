@@ -1105,7 +1105,8 @@ class ClipOverlay:
     # -- показ / ховання ------------------------------------------------------------------------------
     def show(self) -> None:
         if not self.visible:
-            self.refresh(force=True)               # спершу вміст: від нього залежить найменша висота
+            self._frozen = None
+            self.refresh()                         # спершу вміст (перебудова — лише якщо змінився вигляд): від нього висота
             self.top.geometry(self._start_geometry())
             self.visible = True
             self.top.deiconify()
