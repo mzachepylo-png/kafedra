@@ -337,7 +337,8 @@ asked.clear()
 app._merge_menu(cards["id"]).sub("Chargebacks").invoke("Лише записи — перенести в «Chargebacks» (без підпапки)")
 pump()
 assert asked and preset.category(cards["id"]) is None
-assert sorted(s["text"] for s in preset.category(cb["id"])["snippets"]) == ["Cards added.", "Same text"]
+assert sorted(s["text"] for s in preset.category(cb["id"])["snippets"]) == ["Cards added.", "Same text"], \
+    preset.category(cb["id"])["snippets"]
 app.back_to_folders()
 print("5 subfolders OK")
 
@@ -470,6 +471,17 @@ ov.copy(1)
 assert clipboard() == app.recent[0]["text"]
 ov.copy(0, "шматок")
 assert clipboard() == "шматок"
+# подвійний клік копіює ТЕ САМЕ (порядок «останніх» уже змінився, але комірка — та сама)
+ov.top.event_generate("<Motion>", warp=True, x=40, y=60)
+pump()
+ov.refresh()
+second = ov.panes[[p_["n"] for p_ in ov.panes].index(1)]["value"]
+ov.copy(1)
+ov.copy(1)
+ov.refresh()
+ov.copy(1)
+assert clipboard() == second and app.recent[0]["text"] == second, (clipboard(), second)
+ov._frozen = None
 app.set_overlay(False)
 assert app.overlay is None
 del app._app_active
@@ -481,5 +493,44 @@ assert s2["overlay_count"] == 3 and s2["hotkeys"] == ["mouse4"] and s2["overlay_
 assert winsys.autostart_command().endswith("--minimized") or winsys.autostart_command().endswith('--minimized"')
 errors = os.path.join(app.log_dir, "error.log")
 assert not os.path.exists(errors), open(errors, encoding="utf-8").read()[-3000:]
+
+# ---- 8. завіса не лишається, поки відкрите вікно вибору; кліки під завісою пропускаються ---------------------
+class FakeCurtain:
+    log = []
+    def up(self, *a):
+        self.log.append("up")
+        return True
+    def down(self):
+        self.log.append("down")
+fc, app.curtain, app.SMOOTH = app.curtain, FakeCurtain(), True
+seen = []
+def in_dialog():
+    seen.append((list(FakeCurtain.log), app._still))
+    for w_ in root.winfo_children():
+        if isinstance(w_, cm._Dialog):
+            w_.cancel()
+root.focus_force()
+pump()
+with app.still():
+    assert app._still and FakeCurtain.log == ["up"]
+    before_ = app._drag
+    app._drag_press(ev(5, 5), "нема")
+    assert app._drag is None, "клік під завісою пропущено"
+    root.after(300, in_dialog)
+    cm._Dialog.run(cm.TextDialog(app, "Перевірка", "Текст:"))       # справжній run, а не підміна вище
+assert seen and seen[0] == (["up", "down"], False), seen
+assert FakeCurtain.log == ["up", "down"] and not app._still
+app.curtain, app.SMOOTH = fc, os.name == "nt"
+print("8 curtain and dialogs OK")
+
+# ---- 9. вихід: збій одного кроку не лишає програму жити ---------------------------------------------------------
+app.hotkeys.stop = lambda: 1 / 0
+app._report_exception = lambda *a: None
+app.quit()
+try:
+    root.winfo_exists()
+    raise SystemExit("вікно лишилось після виходу")
+except tk.TclError:
+    pass
+print("9 quit OK")
 print("V39 CHECKS OK")
-root.destroy()

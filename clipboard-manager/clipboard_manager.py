@@ -60,7 +60,7 @@ from formats import (VARIANT_VIEWS, ctor_node_to_variant, ctor_to_v2, default_vi
                      variant_title)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
                    default_data_dir, history_path, open_startup_preset, PHRASES_ID, PHRASES_NAME)
-from winsys import (Curtain, MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
+from winsys import (Curtain, foreground_is_ours, MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
                     make_spec, valid_trigger,
                     work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, APP_VERSION, clipboard_sequence, hotkey_label,
                     set_clipboard_rich,
@@ -510,6 +510,7 @@ class PopupMenu:
     # -- побудова й показ -------------------------------------------------------
     def show(self, x: int, y: int, side_left: int | None = None) -> None:
         app = self.app
+        app.curtain_off()
         if self.parent is None:
             app.close_popups()
             app._popup_track_start()
@@ -820,6 +821,7 @@ class _Dialog(ctk.CTkToplevel):
             pass
 
     def run(self):
+        self.app.curtain_off()
         self.app._modal += 1
         prev = getattr(self.app, "_picker", None)
         if hasattr(self, "alt_space"):
@@ -1087,6 +1089,7 @@ class ClipOverlay:
         self.grip.bind("<B1-Motion>", self._size_motion)
         self.grip.bind("<ButtonRelease-1>", self._save_geometry)
         self._hint_job = None
+        self._frozen = None                        # текст, щойно скопійований звідси (поки курсор над вікном)
         self._grown = None                         # розмір вікна до відкриття «⚙ Вигляд» (кнопкам треба місце)
         self.font = tkfont.Font(root=app.root, family=FONT, size=-13, weight="bold")      # шрифт копіпаст — власний
         self.body = None
@@ -1221,9 +1224,12 @@ class ClipOverlay:
             self._build(n, horiz)
         elif self.sig[1] == texts:
             return
+        elif self._frozen is not None and texts and texts[0] == self._frozen and self._pointer_inside():
+            return                                 # щойно скопіювали звідси: нічого не стрибає з-під курсора
+        self._frozen = None
         self.sig = (shape, texts)
         for p in self.panes:
-            t = texts[p["n"]] if p["n"] < len(texts) else ""
+            t = p["value"] = texts[p["n"]] if p["n"] < len(texts) else ""
             box = p["text"]
             box.configure(state="normal")
             box.delete("1.0", "end")
@@ -1281,7 +1287,7 @@ class ClipOverlay:
             head.bind("<ButtonRelease-1>", self._swap_release)
             for wdg in (head, box):
                 wdg.bind("<Button-3>", lambda e: self.toggle_tools())
-            self.panes.append({"n": k, "frame": fr, "head": head, "text": box, "bg": col(bg)})
+            self.panes.append({"n": k, "frame": fr, "head": head, "text": box, "bg": col(bg), "value": ""})
 
     def _sashes_later(self, _e=None) -> None:
         if self._sash_job is None:
@@ -1353,12 +1359,22 @@ class ClipOverlay:
     HINT = "Клік по тексту — копіювати, протягнути — лише частину"
 
     def copy(self, k: int, part: str = "") -> None:
-        recent = self.app.recent
-        text = part or (recent[k]["text"] if k < len(recent) else "")
+        # саме те, що видно в цій комірці (після копіювання порядок «останніх» змінюється)
+        text = part or next((p["value"] for p in self.panes if p["n"] == k), "")
         if not text.strip():
             return
+        self._frozen = text
         self.app.copy_to_clipboard(text)
         self.say("✓ Скопійовано: " + clip(" ".join(text.split()), 40))
+
+    def _pointer_inside(self) -> bool:
+        t = self.top
+        try:
+            x, y = t.winfo_pointerxy()
+            return (t.winfo_rootx() <= x < t.winfo_rootx() + t.winfo_width()
+                    and t.winfo_rooty() <= y < t.winfo_rooty() + t.winfo_height())
+        except tk.TclError:
+            return False
 
     def say(self, text: str) -> None:
         self.hint.configure(text=text, font=self.app.pf.bold)
@@ -1376,7 +1392,7 @@ class ClipOverlay:
 
     def _pick_motion(self, box, e) -> None:
         start = getattr(self, "_pick", None)
-        if start is None or abs(e.x - start[1]) + abs(e.y - start[2]) < 5:
+        if start is None or abs(e.x - start[1]) + abs(e.y - start[2]) < 12 * self.app.scaling():
             return
         a, b = start[0], box.index(f"@{e.x},{e.y}")
         if box.compare(b, "<", a):
@@ -1389,7 +1405,11 @@ class ClipOverlay:
             return
         self._pick = None
         got = box.tag_ranges("pick")
-        self.copy(k, box.get(got[0], got[1]) if got else "")
+        part = box.get(got[0], got[1]) if got else ""
+        if len(part.strip()) < 2:                  # рука здригнулась — це клік, а не виділення
+            part = ""
+            box.tag_remove("pick", "1.0", "end")
+        self.copy(k, part)
 
     # -- вигляд: колір, насиченість, кількість, напрям --------------------------------------------------------
     def colors(self) -> tuple:
@@ -4800,7 +4820,7 @@ class SideRow:
             self.dot.configure(text=shape or "●")
         if old is None or old[0] != name or old[4] != a._name_chars:
             self._name = name
-            self.label.configure(text=self._tile_text() if self.tile else clip(name, a._name_chars))
+            self.label.configure(text=self._tile_text() if self.tile else clip(name, a._name_chars) if self.real else name)
         if old is None or old[2] != count:
             self.num.configure(text=str(count))
         self.selected = selected
@@ -5035,6 +5055,9 @@ class App:
         self._ctor_dlg = None                  # відкрите вікно вибору конструкта
         self.curtain = Curtain()
         self._still = False                    # зараз діє «завіса»
+        self.quitting = False
+        self._clip_fails = 0
+        self._page_at = 0.0                            # коли востаннє змінилась сторінка (див. _busy_input)
         self.still_count = 0
         self._icon_fade = False                # вікно згорнули в панель завдань: прозоре до повного відновлення
         self.recent: list[dict] = [{"id": uuid.uuid4().hex, "text": i["text"]} for i in history.items[:self.CLIP_ROWS]]
@@ -5227,6 +5250,7 @@ class App:
             self.root.update()              # CTk.update: позначає, що вікно «існує» (інакше ctk сховає його ще раз)
         except tk.TclError:
             pass
+        self._arrange_cats()                # місце під шапкою відоме лише тепер — висота плиток точна одразу
         self._fill_viewport()               # картки першого екрана — до показу (решта порціями, нижче видимого)
         self._reveal(self.root.deiconify, render=False)
         _mark("revealed")
@@ -5254,8 +5278,9 @@ class App:
         """Усе всередині блоку відбувається під знімком вікна (top — вікно вибору; None — головне); знімок зникає,
         коли під ним усе домальовано. Вкладені виклики — без окремої завіси."""
         win = top if top is not None else self.root
-        up = False
-        if self.SMOOTH and not self._still and not self._revealing and not (top is None and self._hidden):
+        up, at = False, time.monotonic()
+        if self.SMOOTH and not self._still and not self._revealing and not (top is None and self._hidden) \
+                and foreground_is_ours():              # активна інша програма — знімок нашого вікна ліг би поверх неї
             try:
                 if win.winfo_viewable() and win.state() not in ("iconic", "withdrawn"):
                     self._still = True
@@ -5267,7 +5292,7 @@ class App:
         try:
             yield
         finally:
-            if up:
+            if up and self._still:                     # (False — завісу вже прибрали: відкрилось вікно чи меню)
                 try:
                     if top is None:
                         self._fill_viewport()          # видимі картки — зараз, решта порціями нижче екрана
@@ -5277,9 +5302,24 @@ class App:
                 except Exception:
                     self._report_exception(*sys.exc_info())
                 finally:
+                    self._page_at = time.monotonic() if self._page_at > at else self._page_at
                     self._still = False
                     self.curtain.down()
                     self.still_count += 1
+
+    def curtain_off(self) -> None:
+        """Прибирає завісу негайно: під нею відкривається вікно вибору чи меню (воно чекає на людину)."""
+        if self._still:
+            self._still = False
+            self.curtain.down()
+
+    def _busy_input(self, e=None) -> bool:
+        """Клік / клавіша, що прийшли, поки сторінка перебудовується під завісою, або другий клік подвійного кліку
+        одразу після зміни сторінки: людина цілилась у те, чого вже нема, — пропускаємо."""
+        if self._still:
+            return True
+        real = isinstance(getattr(e, "time", None), int) and e.time > 0          # справжня подія, а не з тесту
+        return real and time.monotonic() - self._page_at < 0.25
 
     def settle_window(self) -> None:
         """Домальовує все, що вже чекає у вікнах програми (події вікон і відкладене перемальовування)."""
@@ -5447,6 +5487,8 @@ class App:
 
                 def make_tray() -> None:
                     self.tray = start_tray(self.events, APP_NAME)
+                    if self.quitting and self.tray:          # вийшли, поки іконка ще створювалась
+                        self.tray.stop()
                     _append_log(self.log_dir, "app.log", f"{time.strftime('%H:%M:%S')} tray started: {bool(self.tray)}")
 
                 threading.Thread(target=make_tray, daemon=True).start()
@@ -8581,6 +8623,8 @@ class App:
         k = self._nav_key(e)
         if k is None:
             return None
+        if self._still:
+            return "break"
         if k == "space":
             self.on_alt_space()
         else:
@@ -8590,6 +8634,8 @@ class App:
     def _on_space(self, e):
         if self._typing(e) or self._modal:
             return None
+        if self._still:
+            return "break"
         if getattr(e, "state", 0) & ALT_MASK:           # Alt+Space обробляє _on_alt_key
             return None
         self.log(f"space zone={self.nav_zone} sel={str(self.sel_id)[:8]}")
@@ -8603,6 +8649,7 @@ class App:
 
     def _apply_page(self) -> None:
         """Розкладка колонок за режимом: класичний (папки | границя | записи) або одна з двох сторінок."""
+        self._page_at = time.monotonic()
         if not self.folder_first:
             self.left.grid(row=0, column=0, columnspan=1, sticky="nsew", padx=0)
             self.splitter.grid()
@@ -9259,6 +9306,9 @@ class App:
         return k
 
     def _drag_press(self, e: tk.Event, iid: str) -> None:
+        if self._busy_input(e):
+            self._drag = None
+            return
         self._nav_focus(e)
         card = self._card_for(e.widget, iid)          # збільшена копія — своя геометрія службової зони
         try:
@@ -9362,6 +9412,9 @@ class App:
     }
 
     def _reorder_press(self, kind: str, key: str, e: tk.Event) -> None:
+        if self._busy_input(e):
+            self._rd = None
+            return
         self._nav_focus(e)
         self._rd = {"kind": kind, "key": key, "x": e.x_root, "y": e.y_root, "active": False, "ghost": None,
                     "k": None}
@@ -9476,12 +9529,12 @@ class App:
         self._last_seen = text      # ДО update(): інакше опитування буфера, що спрацює всередині update(), запише це в історію
         self.note_recent(text)
         self._last_html = None
-        if html and os.name == "nt":
+        if os.name == "nt":                       # напряму, з повторами: буфер часто на мить займає інша програма
             try:
                 hwnd = int(self.root.wm_frame(), 16)
             except (tk.TclError, ValueError):
                 hwnd = 0
-            if set_clipboard_rich(text, cf_html(html), hwnd):
+            if set_clipboard_rich(text, cf_html(html) if html else None, hwnd):
                 self._last_html = html
                 self.root.update()
                 return
@@ -9490,6 +9543,14 @@ class App:
         self.root.clipboard_clear()
         self.root.clipboard_append(text)
         self.root.update()  # щоб Windows одразу отримала дані
+        if os.name == "nt":
+            try:
+                ok = self.root.clipboard_get().replace("\r\n", "\n") == text.replace("\r\n", "\n")
+            except tk.TclError:
+                ok = False
+            if not ok:
+                self.root.after(60, lambda: self.set_status("⚠ Не скопійовано: буфер обміну зайняла інша програма — "
+                                                            "спробуйте ще раз", 8000))
 
     def _styled_html(self, item: dict | None, out: str) -> str | None:
         """HTML для скопійованого тексту запису з оформленням (оформлення переноситься на підставлений текст)."""
@@ -10189,13 +10250,14 @@ class App:
         cat = self.preset.category(cat_id)
         if not cat:
             return
+        parent = self.preset.parent_of(cat_id)
         n = len(cat["snippets"])
         extra = f" і {n} {'запис' if n == 1 else 'записів'}" if n else ""
         if messagebox.askyesno(APP_NAME, f"Видалити категорію «{cat['name']}»{extra}?\nЦю дію не можна скасувати.",
                                parent=self.root):
             self.preset.delete_category(cat_id)
             if self.view == cat_id:
-                self.view = HISTORY
+                self.view = parent["id"] if parent else HISTORY
             self.render(scroll_top=True)
 
     def on_move_category(self, cat_id: str, delta: int) -> None:
@@ -10204,8 +10266,11 @@ class App:
             if cat_id in home and self._place_home(cat_id, home.index(cat_id) + delta):
                 self.render()
             return
-        self.preset.move_category(cat_id, delta)
-        self.render()
+        parent = self.preset.parent_of(cat_id)     # підпапка — серед записів своєї папки
+        if parent is not None:
+            ids = [i["id"] for i in self.preset.folder_items(parent["id"])]
+            self.preset.place_in_folder(parent["id"], cat_id, max(0, ids.index(cat_id) + delta))
+            self.render()
 
     def _popup(self, model: MenuModel, x: int, y: int) -> None:
         self.menu = model
@@ -10795,6 +10860,7 @@ class App:
         if self.settings["autostart"]:
             autostart_set(True)
         elif autostart_get():
+            autostart_set(True)
             self.settings["autostart"] = True
             self.v_autostart.set(True)
 
@@ -10860,9 +10926,9 @@ class App:
 
     def apply_hotkey(self, announce: bool = True) -> None:
         spec = self.settings["hotkey"]
-        first = bool(self.hotkeys.start(spec))
-        for h in self.extra_hotkeys:
+        for h in self.extra_hotkeys:               # спершу звільняємо всі свої — інакше конфлікт із самими собою
             h.stop()
+        first = bool(self.hotkeys.start(spec))
         self.extra_hotkeys, busy = [], [] if first or spec == "off" else [spec]
         for s in self.hotkey_specs():
             if s == spec:
@@ -11301,27 +11367,26 @@ class App:
             self.quit()
 
     def quit(self) -> None:
-        self.close_popups()
-        self.log("quit")
-        self.flush_logs()
-        self._save_size()
-        try:
+        """Вихід. Кожен крок — окремо: збій одного не повинен лишити стару копію жити без замка (і з гарячою клавішею)."""
+        self.quitting = True
+
+        def save_history() -> None:
             if self.settings["clear_on_exit"]:        # справжній вихід (не згортання): історія буфера очищується
                 self.history.clear()
             self.history.flush()
-        except OSError:
-            pass
-        self.settings.save()                           # вигляд (список/плитки), ширина колонки й решта — на диск
-        self._stop_hotkeys()
-        if self.overlay is not None:
-            self.overlay.destroy()
-            self.overlay = None
-        self.local_keys.stop()
-        if self.tray:
+
+        def drop_overlay() -> None:
+            if self.overlay is not None:
+                self.overlay.destroy()
+                self.overlay = None
+
+        for step in (self._stop_hotkeys, self.close_popups, lambda: self.log("quit"), self.flush_logs, self._save_size,
+                     save_history, self.settings.save, drop_overlay, self.local_keys.stop,
+                     lambda: self.tray and self.tray.stop()):
             try:
-                self.tray.stop()
+                step()
             except Exception:
-                pass
+                self._report_exception(*sys.exc_info())
         self.root.destroy()
 
     # -- фоновий цикл -----------------------------------------------------------
@@ -11394,7 +11459,8 @@ class App:
         if self._cat_hint is not None:
             self._cat_hint.destroy()
             self._cat_hint = None
-        self._cat_sig = None
+        self._rebuild_cat_rows(self.cat_tiles)               # фігури плиток мають розмір у пікселях
+        self._clip_sig = None
         self._left_w = self._right_w = -999                  # примусово перерахувати ширини колонок і переноси
         try:
             self.root.update_idletasks()
@@ -11453,11 +11519,14 @@ class App:
         if not self.settings["paused"]:
             seq = clipboard_sequence()               # Windows: номер змінюється лише коли щось скопіювали
             if seq is None or seq != self._clip_seq:
-                self._clip_seq = seq
                 try:
                     text = self.root.clipboard_get()
+                    self._clip_seq, self._clip_fails = seq, 0
                 except tk.TclError:
-                    text = None  # порожній буфер або не текст (картинка, файли)
+                    text = None  # порожній буфер, не текст (картинка, файли) — або буфер на мить зайняла інша програма
+                    self._clip_fails += 1
+                    if self._clip_fails >= 5:                 # кілька спроб — і лише тоді вважаємо, що тексту нема
+                        self._clip_seq, self._clip_fails = seq, 0
                 if text and text != self._last_seen:
                     self._last_seen = text
                     self.note_recent(text)
@@ -11469,7 +11538,10 @@ class App:
                             self.render(scroll_top=True)
                         else:
                             self.render_sidebar()
-        self.history.flush()                         # запис історії на диск — тут, а не на кожне копіювання
+        try:
+            self.history.flush()                     # запис історії на диск — тут, а не на кожне копіювання
+        except OSError:
+            pass                                     # файл зайнятий (антивірус, хмара) — запишеться наступного разу
         self._sync_overlay()
         if not self._tick_marked:
             self._tick_marked = True
@@ -11648,4 +11720,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except Exception:
+            pass
+    os._exit(code)                          # жоден фоновий потік (іконка трея) не тримає закриту програму в пам'яті

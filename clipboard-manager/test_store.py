@@ -5,6 +5,9 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
+
+import store
 
 from store import (History, Preset, PresetError, Settings, default_preset_path, history_path,
                    migrate_legacy, open_startup_preset)
@@ -861,6 +864,7 @@ class HistoryAutofillAndUserLinkTests(unittest.TestCase):
         a, b = p.add_category("A"), p.add_category("B")
         self.assertIn(a["shape"], SHAPES)
         self.assertNotEqual(a["shape"], b["shape"], "нова папка — ще не зайнята фігура")
+        a["shape"] = next(x for x in SHAPES if x not in ("★", b["shape"]))     # фігура випадкова — могла вже бути ★
         self.assertTrue(p.set_category_shape(a["id"], "★"))
         self.assertFalse(p.set_category_shape(a["id"], "x"))
         sn = p.add_snippet(a["id"], "t")
@@ -1553,6 +1557,71 @@ class Round36StoreTests(unittest.TestCase):
         self.assertTrue(pr.remove_phrase(ph["id"]))
         self.assertEqual(Preset.open(pr.path).phrases[0]["id"], pr.phrases[0]["id"])
         self.assertNotIn(PHRASES_ID, [x["category"] for x in pr.snippets()])   # «усі записи» — без папки фраз
+
+    def test_locked_preset_is_never_replaced(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = Settings(os.path.join(d, "settings.json"))
+            p, _ = open_startup_preset(st, d)
+            p.add_category("Цінне")
+            real, fails = store.Preset.load, [2]
+
+            def flaky(self):
+                if fails[0] > 0:
+                    fails[0] -= 1
+                    raise store.PresetBusy("зайнято")
+                return real(self)
+            with mock.patch.object(store.Preset, "load", flaky), mock.patch.object(store.time, "sleep"):
+                q, warn = open_startup_preset(st, d)
+                self.assertEqual([c["name"] for c in q.categories], ["Цінне"])
+                self.assertIsNone(warn)
+                fails[0] = 26                          # довго зайнятий: файл лишається на місці
+                t, warn = open_startup_preset(st, d)
+            self.assertTrue(warn)
+            self.assertNotEqual(t.path, p.path)
+            q, _ = open_startup_preset(st, d)
+            self.assertEqual([c["name"] for c in q.categories], ["Цінне"])
+
+    def test_history_flush_failure_keeps_changes(self):
+        with tempfile.TemporaryDirectory() as d:
+            h = History(os.path.join(d, "h.json"))
+            h.lazy = True
+            h.add("важливе")
+            with mock.patch.object(store, "_write_json", side_effect=PermissionError):
+                self.assertRaises(PermissionError, h.flush)
+            h.flush()
+            self.assertEqual(History(h.path).items[0]["text"], "важливе")
+
+    def test_merge_keeps_different_appends(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Preset.open_or_create(os.path.join(d, "a.preset.json"), "A")
+            a, b = p.add_category("A"), p.add_category("B")
+            p.add_snippet(a["id"], "x")
+            p.add_snippet(a["id"], "same")
+            p.add_snippet(b["id"], "same")
+            p.add_snippet(b["id"], "x", v2={"options": [{"text": "аппенд"}]})
+            self.assertEqual(p.merge_category(b["id"], a["id"]), 1)
+            self.assertEqual(sorted(s["text"] for s in p.category(a["id"])["snippets"]), ["same", "x", "x"])
+
+    def test_subfolder_is_a_card_among_records(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Preset.open_or_create(os.path.join(d, "a.preset.json"), "A")
+            top = p.add_category("Top")
+            a, b = p.add_snippet(top["id"], "a"), p.add_snippet(top["id"], "b")
+            kid = p.add_category("Kid", parent=top["id"])
+
+            def ids(q):
+                return [i["id"] for i in q.folder_items(top["id"])]
+            self.assertEqual(ids(p), [a["id"], b["id"], kid["id"]])
+            self.assertTrue(p.place_in_folder(top["id"], b["id"], 0))
+            self.assertEqual(ids(p), [b["id"], a["id"], kid["id"]])
+            self.assertTrue(p.place_in_folder(top["id"], kid["id"], 0))
+            self.assertTrue(p.set_snippet_cells({kid["id"]: (2, 1)}))
+            q = Preset.open_or_create(p.path)
+            self.assertEqual(ids(q), [kid["id"], b["id"], a["id"]])
+            self.assertEqual(q.folder_items(top["id"])[0]["cell"], [2, 1])
+            q.nest_category(kid["id"], None)
+            self.assertNotIn("cell", q.category(kid["id"]))
+            self.assertEqual(ids(q), [b["id"], a["id"]])
 
     def test_subfolders_nest_merge_delete(self):
         pr = Preset(self._path())

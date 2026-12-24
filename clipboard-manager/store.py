@@ -118,6 +118,10 @@ class PresetError(Exception):
     """Файл пресета не вдалося відкрити (повідомлення призначене для користувача)."""
 
 
+class PresetBusy(PresetError):
+    """Файл є, але зараз не читається (зайнятий антивірусом, хмарою…): нічого не видаляти, спробувати ще раз."""
+
+
 # --------------------------------------------------------------------------- #
 #  Шляхи
 # --------------------------------------------------------------------------- #
@@ -139,16 +143,27 @@ def history_path(data_dir: str) -> str:
     return os.path.join(data_dir, "clipboard_history.json")
 
 
-def _write_json(path: str, payload) -> None:
+def _write_json(path: str, payload, sync: bool = False) -> None:
+    """Запис через тимчасовий файл. sync — дочекатись диска (пресети: втрата живлення не лишає порожній файл)."""
     folder = os.path.dirname(path)
     if folder:
         os.makedirs(folder, exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
+        if sync:
+            f.flush()
+            os.fsync(f.fileno())
     if os.name != "nt":
         os.chmod(tmp, 0o600)  # усередині може бути щось приватне
-    os.replace(tmp, path)
+    for left in range(5, -1, -1):             # антивірус чи хмара тримають файл частку секунди — пробуємо ще
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if not left:
+                raise
+            time.sleep(0.03)
 
 
 def _clean_text(text: str) -> str | None:
@@ -203,7 +218,9 @@ class Preset:
                 data = json.load(f)
         except FileNotFoundError:
             raise PresetError(f"Файл не знайдено: {self.path}") from None
-        except (OSError, ValueError) as e:
+        except OSError as e:
+            raise PresetBusy(f"Файл зайнятий або недоступний ({e.__class__.__name__}).") from None
+        except ValueError as e:
             raise PresetError(f"Не вдалося прочитати файл пресета ({e.__class__.__name__}).") from None
         if not isinstance(data, dict) or not isinstance(data.get("categories"), list):
             raise PresetError("Це не файл пресета (немає списку категорій).")
@@ -364,7 +381,7 @@ class Preset:
                                 "categories": self.categories, "formats": self.formats,
                                 "phrases_folder": self.phrases_cat, "tags": self.tags,
                                 "migrations": self.migrations,
-                                **({"shared_variants": self.shared_variants} if self.shared_variants else {})})
+                                **({"shared_variants": self.shared_variants} if self.shared_variants else {})}, sync=True)
         self._mtime = self._disk_mtime()
 
     # -- одноразові налаштування даних -------------------------------------------
@@ -756,13 +773,16 @@ class Preset:
         if not cat or not dest or cat is dest or cat_id == PHRASES_ID \
                 or target_id in {d["id"] for d in self.descendants(cat_id)}:
             return -1
-        have, moved = {s["text"] for s in dest["snippets"]}, 0
+        def same(s: dict) -> str:                         # текст разом з аппендами й конструктором (колір — не зміст)
+            return json.dumps({k: v for k, v in s.items() if k not in ("id", "ts", "cell", "star", "color")}, sort_keys=True)
+
+        have, moved = {same(s) for s in dest["snippets"]}, 0
         for snip in list(cat["snippets"]):
-            if snip["text"] in have:
+            if same(snip) in have:                        # точна копія; той самий текст з іншими аппендами лишається
                 continue
             snip.pop("cell", None)
             dest["snippets"].append(snip)
-            have.add(snip["text"])
+            have.add(same(snip))
             moved += 1
         for ch in self.children(cat_id):
             if target_id == PHRASES_ID:
@@ -1429,8 +1449,8 @@ class History:
     def flush(self) -> None:
         """Записує історію на диск, якщо є незбережені зміни."""
         if self._dirty:
-            self._dirty = False
             _write_json(self.path, {"version": 1, "items": self.items})
+            self._dirty = False                       # лише після вдалого запису
 
     def find(self, item_id: str | None) -> dict | None:
         return next((i for i in self.items if i["id"] == item_id), None)
@@ -1540,8 +1560,13 @@ class Settings:
             for key, default in DEFAULT_SETTINGS.items():
                 if key in loaded and type(loaded[key]) is type(default):
                     self.data[key] = loaded[key]
-        except (OSError, ValueError, AttributeError, TypeError):
+        except FileNotFoundError:
             pass
+        except (OSError, ValueError, AttributeError, TypeError):
+            try:                                      # зіпсований файл — копію поруч, а не мовчки втратити налаштування
+                shutil.copy2(path, path + ".bak")
+            except OSError:
+                pass
 
     def __getitem__(self, key: str):
         return self.data[key]
@@ -1639,15 +1664,32 @@ def open_startup_preset(settings: Settings, data_dir: str, preset_arg: str | Non
     default = default_preset_path(data_dir)
     wanted = preset_arg or settings["preset_path"] or default
     warning = None
+
+    def patient(path: str) -> Preset:
+        """Файл на мить зайняли антивірус чи хмара (часто — одразу після входу в Windows): чекаємо до ~3 с."""
+        for _ in range(12):
+            try:
+                return Preset.open_or_create(path)
+            except PresetBusy:
+                time.sleep(0.25)
+        return Preset.open_or_create(path)
+
+    remember = True
     try:
-        preset = Preset.open_or_create(wanted)
+        preset = patient(wanted)
     except PresetError as e:
+        remember = not isinstance(e, PresetBusy)          # тимчасова біда — наступного разу знову пробуємо його
         warning = f"Пресет «{os.path.basename(wanted)}» не відкрито: {e} Використано типовий пресет."
         wanted = default
         try:
-            preset = Preset.open_or_create(default)
-        except PresetError:
+            preset = patient(default)
+        except PresetBusy:                                # не читається — НЕ чіпаємо: працюємо з тимчасовим поруч
+            remember = False
+            preset = Preset.open_or_create(os.path.join(os.path.dirname(default), "temporary.preset.json"))
+            wanted = preset.path
+        except PresetError:                               # зіпсований — копія з датою, щоб нічого не перезаписати
             shutil.copy2(default, default + ".bak")
+            shutil.copy2(default, default + time.strftime(".%Y%m%d-%H%M%S.bak"))
             os.remove(default)
             preset = Preset.open_or_create(default)
     if os.path.normcase(os.path.abspath(wanted)) == os.path.normcase(os.path.abspath(default)) \
@@ -1655,5 +1697,6 @@ def open_startup_preset(settings: Settings, data_dir: str, preset_arg: str | Non
         legacy = os.path.join(data_dir, "history.json")
         if os.path.exists(legacy):
             migrate_legacy(legacy, preset, History(history_path(data_dir)))
-    settings.remember_preset(preset.path)
+    if remember:
+        settings.remember_preset(preset.path)
     return preset, warning

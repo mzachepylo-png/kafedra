@@ -14,7 +14,7 @@ import time
 APP_ID = "ClipboardMemory"
 SINGLE_PORT = int(os.environ.get("CLIPBOARD_MEMORY_PORT", "47653"))
 # Номер версії для заміни старої копії новою (збільшувати при кожному релізі; v2 і раніше цього не вміють)
-APP_VERSION = os.environ.get("CLIPBOARD_MEMORY_VERSION", "40")
+APP_VERSION = os.environ.get("CLIPBOARD_MEMORY_VERSION", "41")        # більшати має в КОЖНІЙ збірці для людини
 
 HOTKEY_PRESETS = [
     ("ctrl+x", "Ctrl+X  (перехоплює «Вирізати» в усіх програмах)"),
@@ -281,6 +281,22 @@ def make_no_activate(hwnd: int) -> bool:
         return False
 
 
+def foreground_is_ours() -> bool:
+    """Активне вікно належить цій програмі? (Не Windows — вважаємо, що так.)"""
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        u.GetForegroundWindow.restype = wintypes.HWND
+        pid = wintypes.DWORD()
+        u.GetWindowThreadProcessId(wintypes.HWND(u.GetForegroundWindow()), ctypes.byref(pid))
+        return pid.value == os.getpid()
+    except Exception:
+        return True
+
+
 class Curtain:
     """«Завіса»: миттєвий знімок ділянки екрана, покладений поверх вікна, поки під ним усе перебудовується.
 
@@ -288,9 +304,22 @@ class Curtain:
     знімок нинішнього вигляду (одним кадром, UpdateLayeredWindow), down() прибирає його, коли все вже намальовано, —
     теж одним кадром. Завіса не бере фокус і пропускає кліки."""
 
+    LIMIT_S = 2.0              # довше завіса не висить за жодних обставин
+
     def __init__(self):
         self.hwnd = 0
         self._api = None
+        self._gen = 0
+
+    def _expire(self, gen: int) -> None:
+        """Запобіжник (окремий потік): головний потік завис чи чекає — знімок усе одно зникає."""
+        if gen == self._gen and self.hwnd:
+            try:
+                import ctypes
+                from ctypes import wintypes
+                ctypes.windll.user32.ShowWindowAsync(wintypes.HWND(self.hwnd), 0)
+            except Exception:
+                pass
 
     def _load(self):
         if self._api is None:
@@ -340,6 +369,11 @@ class Curtain:
             g.DeleteDC(mem)
             u.ReleaseDC(None, screen)
             if ok:
+                self._gen += 1
+                guard = threading.Timer(self.LIMIT_S, self._expire, (self._gen,))
+                guard.daemon = True
+                guard.start()
+                self._guard = guard
                 u.SetWindowPos(self.hwnd, wt.HANDLE(-1), 0, 0, 0, 0, 0x0053)     # нагорі, без фокуса, показати
                 d.DwmFlush()                  # завіса вже на екрані — лише тепер можна міняти вікно під нею
             return ok
@@ -348,6 +382,10 @@ class Curtain:
             return False
 
     def down(self) -> None:
+        self._gen += 1
+        guard, self._guard = getattr(self, "_guard", None), None
+        if guard is not None:
+            guard.cancel()
         if not self.hwnd:
             return
         try:
@@ -625,7 +663,7 @@ def acquire_single_instance(on_show, on_quit=None, version: str = APP_VERSION, p
     srv = _bind(port)
     status = "primary"
     if srv is None:
-        reply = _ask(port, b"ver?")
+        reply = _ask(port, b"ver?") or _ask(port, b"ver?", 5.0)      # стара копія може бути зайнята — чекаємо довше
         if reply.startswith(b"ok "):
             theirs = reply[3:].decode(errors="replace")
             if not _is_older(version, theirs):
@@ -708,7 +746,7 @@ def clipboard_sequence() -> int | None:
         return None
 
 
-def set_clipboard_rich(text: str, html: bytes, hwnd: int = 0) -> bool:
+def set_clipboard_rich(text: str, html: bytes | None, hwnd: int = 0) -> bool:
     """Windows: кладе в буфер ОДНОЧАСНО звичайний текст (CF_UNICODETEXT) і текст з оформленням («HTML Format»):
     у Блокнот / поля вводу вставиться звичайний текст, у Word / пошту / месенджери — з жирним і кольорами.
     ``hwnd`` — вікно-власник (з NULL Windows може відмовити в SetClipboardData). False — не вдалося (або не Windows)."""
@@ -751,7 +789,7 @@ def set_clipboard_rich(text: str, html: bytes, hwnd: int = 0) -> bool:
         try:
             u32.EmptyClipboard()
             ok = put(13, (text.replace("\r\n", "\n").replace("\n", "\r\n") + "\0").encode("utf-16-le"))  # CF_UNICODETEXT
-            if ok and fmt_html:
+            if ok and html and fmt_html:
                 put(fmt_html, html + b"\0")
             return ok
         finally:

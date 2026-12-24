@@ -76,13 +76,16 @@ print("click", (x, y), "під курсором", hit, "віконце", ov.pane
       "останні", [r["text"] for r in app.recent], "підказка", ov.hint.cget("text"), flush=True)
 assert root.clipboard_get() == "друга копіпаста", root.clipboard_get()
 assert ov.visible and top.winfo_viewable(), "після кліку вікно лишається"
+drag(x, y, x, y)
+drag(x, y, x, y)
+assert root.clipboard_get() == "друга копіпаста", "повторний клік — той самий текст"
 print("click copies OK")
 box = ov.panes[0]["text"]
 box.update_idletasks()
-end = box.bbox("1.6")
+end = box.bbox("1.6")           # комірки не міняються місцями, поки курсор над вікном
 x, y = box.winfo_rootx() + box.bbox("1.0")[0] + 1, box.winfo_rooty() + end[1] + end[3] // 2
 drag(x, y, box.winfo_rootx() + end[0] + 1, y)
-assert root.clipboard_get() == "друга ", repr(root.clipboard_get())
+assert root.clipboard_get() == "найнов", repr(root.clipboard_get())
 print("drag copies a part OK")
 drag(*mid(ov.gear), *mid(ov.gear))
 assert ov.tools is not None
