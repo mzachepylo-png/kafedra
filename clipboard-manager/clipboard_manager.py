@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import colorsys
 import copy
+import math
 import os
 import re
 import time
@@ -1087,7 +1088,7 @@ class ClipOverlay:
         self.hint.pack(side="left", fill="x", expand=True)
         self.grip.bind("<ButtonPress-1>", lambda e: self._size_press(e, "se"))
         self.grip.bind("<B1-Motion>", self._size_motion)
-        self.grip.bind("<ButtonRelease-1>", self._save_geometry)
+        self.grip.bind("<ButtonRelease-1>", lambda e: (self._size_motion(e), self._save_geometry()))
         self._hint_job = None
         self._frozen = None                        # текст, щойно скопійований звідси (поки курсор над вікном)
         self._grown = None                         # розмір вікна до відкриття «⚙ Вигляд» (кнопкам треба місце)
@@ -1097,7 +1098,8 @@ class ClipOverlay:
                                  (self.outer, self._size_press, self._size_motion)):
             wdg.bind("<ButtonPress-1>", press)
             wdg.bind("<B1-Motion>", move)
-            wdg.bind("<ButtonRelease-1>", self._save_geometry)
+            # відпускання теж несе координати: останній рух миші міг не дійти, і вікно не доїжджало до курсора
+            wdg.bind("<ButtonRelease-1>", lambda e, m=move: (m(e), self._save_geometry()))
         self.outer.bind("<Motion>", self._edge_cursor)
         for wdg in (self.bar, self.outer):
             wdg.bind("<Button-3>", lambda e: self.toggle_tools())
@@ -4273,6 +4275,7 @@ class Card:
         # лише значки: галочка (історія), «⋯» (редагування, колір, переміщення…) і «✕» (видалити)
         fg = col(ink(self.fill))
         self.style = card_style(it)
+        rim = math.ceil(4 * app.scaling())             # рамка й заокруглений кут картки: вміст їх не зафарбовує
         self.rich = bool(self.style)                   # оформлений текст (жирний / колір фрагментів) — tk.Text
         if tile:
             # плитка має фіксовану висоту: увесь текст лежить у «вікні» clip і прокручується колесом миші
@@ -4291,7 +4294,7 @@ class Card:
             self.clip.bind("<Configure>", lambda e: self._sync_hint(), add="+")
             self.body.bind("<Configure>", lambda e: self._sync_hint(), add="+")
             self.zone = tk.Frame(f, bg=bg, height=int((60 if checkable else 34) * app.scaling()), cursor="arrow")
-            self.zone.grid(row=0, column=1, sticky="ew", padx=(0, 4), pady=(4, 0))
+            self.zone.grid(row=0, column=1, sticky="ew", padx=(0, rim), pady=(rim, 0))
             self.zone.grid_columnconfigure(0, weight=1)
             self.lead = tk.Frame(self.zone, bg=bg)               # зліва у верхній смужці: фігура кольору + плашка
             self.lead.grid(row=0, column=0, sticky="w", padx=(6, 0))
@@ -4299,10 +4302,10 @@ class Card:
         else:
             self.icon = tk.Label(f, font=pf.card_shape, bg=bg, fg=fg, padx=0, pady=0, cursor="hand2")
             self.icon.grid(row=0, column=1, sticky="w", padx=(10, 0))
-            self.body.grid(row=0, column=2, sticky="nsew", padx=(8, 4), pady=4)   # відступ 4: видно заокруглену рамку
+            self.body.grid(row=0, column=2, sticky="nsew", padx=(8, 4), pady=rim)   # відступ 4: видно заокруглену рамку
             f.grid_rowconfigure(0, weight=1, minsize=int(CARD_MIN_H * app.scaling()))
             self.zone = tk.Frame(f, bg=bg, width=int((ZONE_W + (70 if checkable else 0)) * app.scaling()), cursor="arrow")
-            self.zone.grid(row=0, column=3, sticky="ns", padx=(0, 4), pady=4)
+            self.zone.grid(row=0, column=3, sticky="ns", padx=(0, rim), pady=rim)
             self.zone.grid_propagate(False)
             self.zone.grid_rowconfigure(0, weight=1)
         self.check = None
@@ -8127,10 +8130,19 @@ class App:
             if on:
                 self.colors_off_btn.pack(side="right", padx=(0, 8), after=self.hide_folder_cb)
                 self.colors_clear_btn.pack(side="right", padx=(0, 8), after=self.colors_off_btn)
+        # вузька панель: підписи коротші — інакше крайня кнопка обрізалась
+        room = 2 if self._mid_w >= 870 else 1 if self._mid_w >= 755 else 0
+        hide = "Сховати форматування й фрази" if room == 2 else "Сховати формати" if room else "Лише записи"
+        if self.hide_folder_cb.cget("text") != hide:
+            self.hide_folder_cb.configure(text=hide)
+            self.back_btn.configure(width=112 if room else 92)
         if on:
-            txt = "Увімкнути кольори" if cat.get("no_colors") else "Вимкнути кольори"
+            txt = ("Увімк" if cat.get("no_colors") else "Вимк") + ("нути кольори" if room else ". кольори")
+            clear, w1, w2 = ("Очистити кольори", 150, 140) if room else ("Очист. кольори", 112, 112)
             if self.colors_off_btn.cget("text") != txt:
-                self.colors_off_btn.configure(text=txt)
+                self.colors_off_btn.configure(text=txt, width=w1)
+            if self.colors_clear_btn.cget("text") != clear:
+                self.colors_clear_btn.configure(text=clear, width=w2)
     @smooth
     def toggle_folder_colors(self) -> None:
         cat = self.preset.category(self.view)

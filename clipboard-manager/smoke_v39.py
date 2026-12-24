@@ -471,6 +471,12 @@ ov.copy(1)
 assert clipboard() == app.recent[0]["text"]
 ov.copy(0, "шматок")
 assert clipboard() == "шматок"
+# швидкий рух: до відпускання кнопки подій руху не було зовсім — вікно однаково там, де курсор
+p0 = ov.top.winfo_x(), ov.top.winfo_y()
+ov.bar.event_generate("<ButtonPress-1>", x=5, y=5)
+ov.bar.event_generate("<ButtonRelease-1>", x=-35, y=-25)
+pump()
+assert (ov.top.winfo_x(), ov.top.winfo_y()) == (p0[0] - 40, p0[1] - 30), (p0, ov.top.geometry())
 # подвійний клік копіює ТЕ САМЕ (порядок «останніх» уже змінився, але комірка — та сама)
 ov.top.event_generate("<Motion>", warp=True, x=40, y=60)
 pump()
