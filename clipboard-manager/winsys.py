@@ -384,6 +384,7 @@ class Curtain:
                                               None, None, None, None) or 0
                 if not self.hwnd:
                     return False
+            t0 = time.perf_counter()
             screen = u.GetDC(None)
             src = u.GetDCEx(source, None, 0x2) if source else None            # DCX_CACHE: разом з дочірніми вікнами
             mem = g.CreateCompatibleDC(screen)
@@ -392,6 +393,7 @@ class Curtain:
             ok = bool(g.BitBlt(mem, 0, 0, width, height, src or screen, 0 if src else x, 0 if src else y, 0x00CC0020))
             if src:
                 u.ReleaseDC(source, src)
+            t1 = time.perf_counter()
             pos, size, zero = wt.POINT(x, y), wt.SIZE(width, height), wt.POINT(0, 0)
             ok = ok and bool(u.UpdateLayeredWindow(self.hwnd, screen, ctypes.byref(pos), ctypes.byref(size), mem,
                                                    ctypes.byref(zero), 0, None, 4))                      # ULW_OPAQUE
@@ -406,7 +408,9 @@ class Curtain:
                 guard.start()
                 self._guard = guard
                 u.SetWindowPos(self.hwnd, wt.HANDLE(-1), 0, 0, 0, 0, 0x0053)     # нагорі, без фокуса, показати
+                t2 = time.perf_counter()
                 d.DwmFlush()                  # завіса вже на екрані — лише тепер можна міняти вікно під нею
+                self.cost = tuple(round((b - a) * 1000) for a, b in ((t0, t1), (t1, t2), (t2, time.perf_counter())))
             return ok
         except Exception:
             self.down()

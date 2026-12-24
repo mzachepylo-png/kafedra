@@ -4328,6 +4328,7 @@ class Card:
         self.flash_lbl = None
         self.badge = None
         self._sync_badge()
+        self._ink(self.fill)                           # «⋯» і «✕» — той самий відтінок, що й після оновлення картки
         if self.folder is not None:
             self.body.configure(font=pf.card)
         # одна пара «bindtag» на всі картки замість ~25 прив'язок на кожну (див. App._init_tags);
@@ -4509,6 +4510,14 @@ class Card:
             self.checked = on
             self._draw_check()
 
+    def retarget(self, iid: str) -> None:
+        """Та сама картка — для іншого запису (створити нову ≈ 5 мс, на Windows — більше). Далі — sync(запис)."""
+        self.iid, self._off = iid, 0
+        for w in (self.frame._canvas, self.bar, self.body, self.clip, getattr(self, "more_hint", None), self.icon,
+                  self.more, self.dele, self.zone, self.check):
+            if w is not None and hasattr(w, "_cm_iid"):
+                w._cm_iid = iid
+
     def sync(self, it: dict) -> None:
         """Оновлює картку на місці, якщо змінились текст, час або колір (інакше нічого не робить)."""
         text, ts, color, bcolor = it["text"], it["ts"], it.get("color"), it.get("border")
@@ -4643,7 +4652,9 @@ class SideRow:
             self.dot_box.grid(row=1, column=0, sticky="w", padx=(8, 0))
             self.dot = app._shape_button(self.dot_box, key, big=True)
             self.dot.place(relx=0.5, rely=0.5, anchor="center", y=int(1 * sc))
-            self.more = app._icon_button(self.row, "⋯", lambda e: app.show_category_menu(e.x_root, e.y_root, key),
+            # self.key, а не key: «лінза» — одна на всі плитки, її перенаправляють на іншу папку (див. _grow_now)
+            self.more = app._icon_button(self.row, "⋯",
+                                         lambda e: app.show_category_menu(e.x_root, e.y_root, self.key),
                                          bg_fn=lambda: app.col(_eff(self.cur)),
                                          fg_fn=lambda: app.col(ink(self.cur, "muted")))
             self.more.grid(row=0, column=2, sticky="ne", padx=(0, 4), pady=(4, 0))
@@ -4654,11 +4665,11 @@ class SideRow:
             self.num.grid(row=2, column=0, columnspan=3, sticky="w", padx=(12, 6), pady=(0, 8))
             self.plain = [self.label, self.num, self.more, self.dot, self.dot_box]
             parts = [self.row, self.label, self.num, self.dot, self.dot_box]
-            app._bind_all(parts, "<ButtonPress-1>", lambda e: app._reorder_press("cat", key, e))   # клік — вибір,
+            app._bind_all(parts, "<ButtonPress-1>", lambda e: app._reorder_press("cat", self.key, e))   # клік — вибір,
             app._bind_all(parts, "<B1-Motion>", lambda e: app._reorder_motion(e))               # перетягування —
             app._bind_all(parts, "<ButtonRelease-1>", lambda e: app._reorder_release(e))        # перестановка
             app._bind_all(parts + [self.more], "<Button-3>",
-                          lambda e: app.show_category_menu(e.x_root, e.y_root, key))
+                          lambda e: app.show_category_menu(e.x_root, e.y_root, self.key))
             app._hoverable(self.row, parts + [self.more], self._enter, self._leave)
             self.apply_inset()
             return
@@ -5098,6 +5109,7 @@ class App:
         self._wrap_labels: list[tk.Label] = []
         self._cards: dict[str, ctk.CTkFrame] = {}      # id → фрейм картки (для тестів/сумісності)
         self._card_objs: dict[str, Card] = {}
+        self._pool: dict[str, Card] = {}            # картки, що вийшли з показу, — для наступних записів (_retire/_reuse)
         self._packed: list[str] = []                   # порядок карток у pack
         self._todo: list[dict] = []                    # картки, які ще не створено (малюються порціями)
         self._order: list[str] = []                    # бажаний порядок id у поточному списку
@@ -5393,8 +5405,8 @@ class App:
         решти порцій: старт), віконні події, кроки розкладки, перемальовування. Повторюється, поки є робота."""
         if render:
             self.flush_render()
-        for _ in range(self.SETTLE_ROUNDS):
-            busy = self._pump_window_events() > 0
+        for n in range(self.SETTLE_ROUNDS):
+            busy = self._pump_window_events() > 0 or n == 0        # update_idletasks сам створює події — щонайменше двічі
             busy = self._run_layout_jobs() or busy
             if render and self.pending_render():
                 self.flush_render()
@@ -5703,7 +5715,7 @@ class App:
             except tk.TclError:
                 continue
         self._themed = alive
-        for obj in self._card_objs.values():
+        for obj in (*self._card_objs.values(), *self._pool.values()):
             obj.colorize(frame=False)
         if self._clens is not None:
             try:
@@ -6053,6 +6065,8 @@ class App:
     def _render_clip_box(self) -> None:
         if not self.settings["clip_box_on"]:
             return
+        if self.folder_first and self.page != "folders":
+            return                             # колонку сховано (відкрита папка): перебудується при поверненні, якщо треба
         items = self.recent[:self.CLIP_ROWS]
         w = self._clip_width()
         sig = (tuple((i["id"], i["text"]) for i in items), w, tuple(self._clip_order))
@@ -7054,18 +7068,21 @@ class App:
                     except Exception:
                         self._report_exception(*sys.exc_info())
 
-    def _reset_cards(self) -> None:
-        """Аварійне очищення списку записів: усі картки знищуються й будуть створені заново."""
+    def _reset_cards(self, keep: bool = False) -> None:
+        """Очищення списку записів: усі картки знищуються й будуть створені заново (збій, інший масштаб екрана).
+        keep=True (папка з іншим виглядом: плитки ↔ список) — картки лишаються в запасі для наступних папок."""
         if self._chunk_job is not None:
             self.root.after_cancel(self._chunk_job)
             self._chunk_job = None
         self._todo = []
         for card in list(self._card_objs.values()):
             try:
-                card.destroy()
+                self._retire(card) if keep else card.destroy()
             except Exception:
                 pass
         self._card_objs.clear()
+        if not keep:
+            self._drop_pool()
         self._cards.clear()
         self._card_border.clear()
         for ph in self._cell_ph.values():
@@ -7169,7 +7186,8 @@ class App:
             self._cat_hint = None
         if self.cat_tiles:
             cols, _, th = self._tile_dims()
-            self._predict_scrollbar(self.cat_list, -(-len(wanted) // cols) * (th + 8) + 12)
+            if self._picking() or not self.folder_first:       # колонку сховано — смуга не «блимає» дарма
+                self._predict_scrollbar(self.cat_list, -(-len(wanted) // cols) * (th + 6))
         else:
             self._predict_scrollbar(self.cat_list, len(wanted) * (ROW_H + 6) + 12)
 
@@ -7385,7 +7403,7 @@ class App:
         if tiles == self.rec_tiles:
             return
         self.rec_tiles = tiles
-        self._reset_cards()
+        self._reset_cards(keep=True)
         for w in (self._empty_box, self._more_btn):
             if w is not None:
                 w.destroy()
@@ -7629,6 +7647,9 @@ class App:
                 self._refresh_banner(self._armed_result())
 
     def _set_preview(self, text: str) -> None:
+        if getattr(self, "_prev1", None) == text:      # configure ctk-поля = повне перемалювання: лише коли є що міняти
+            return
+        self._prev1 = text
         self.fmt_preview.configure(state="normal")
         self.fmt_preview.delete("1.0", "end")
         if text:
@@ -7640,6 +7661,10 @@ class App:
         if not self._fmt_built:
             return
         box = self._fmt_preview2
+        sig = (text, active, self.append_armed and self.armed_src == "format_all", self._dark)
+        if getattr(self, "_prev2", None) == sig:
+            return
+        self._prev2 = sig
         box.configure(state="normal")
         box.delete("1.0", "end")
         if text:
@@ -7849,7 +7874,7 @@ class App:
         keep = set(ids)
         rich = {i["id"]: bool(card_style(i)) for i in visible}
         for iid in [k for k, c in self._card_objs.items() if k not in keep or c.rich != rich.get(k)]:
-            self._card_objs.pop(iid).destroy()
+            self._retire(self._card_objs.pop(iid))
             self._cards.pop(iid, None)
             self._card_border.pop(iid, None)
         if self._empty_box is not None:
@@ -8069,6 +8094,71 @@ class App:
         else:
             widget.pack(**kw)
 
+    # Раніше кожне відкриття папки знищувало всі картки й створювало нові (≈10 віджетів на картку) — головна причина
+    # «лагів». Тепер картки, що зникли з показу, чекають тут і отримують текст та колір наступного запису.
+    POOL = 60
+
+    def _retire(self, card: Card) -> None:
+        lens = self._clens
+        if lens is not None and lens.iid == card.iid:
+            self._hide_card_lens()
+        try:
+            if card.folder is not None:                 # картки підпапок — рідкісні, без повторного використання
+                card.destroy()
+                return
+            card.unflash()
+            card.hover_off()
+            card.set_selected(False)
+            if card.tile:
+                card.frame.grid_forget()
+                card.frame.grid_propagate(False)        # grid_forget скидає і це: плитка стискалась би до вмісту
+            else:
+                card.frame.pack_forget()
+        except tk.TclError:
+            card.destroy()
+            return
+        old = self._pool.pop(card.iid, None)
+        if old is not None:
+            old.destroy()
+        self._pool[card.iid] = card
+        while len(self._pool) > self.POOL:
+            self._pool.pop(next(iter(self._pool))).destroy()
+
+    def _drop_pool(self) -> None:
+        for card in self._pool.values():
+            card.destroy()
+        self._pool.clear()
+
+    def _reuse(self, it: dict, wrap_px: int) -> Card | None:
+        """Готова картка для запису: його власна (папку вже відкривали) або будь-яка такої ж будови."""
+        if it.get("folder") is not None:
+            return None
+        rich, check = bool(card_style(it)), self._is_history()
+
+        def fits(c: Card) -> bool:
+            return c.tile == self.rec_tiles and c.rich == rich and bool(c.check) == check
+        own = self._pool.get(it["id"])
+        key = it["id"] if own is not None and fits(own) else next((k for k, c in self._pool.items() if fits(c)), None)
+        if key is None:
+            return None
+        card = self._pool.pop(key)
+        try:
+            if key != it["id"]:
+                card.retarget(it["id"])
+            if int(str(card.body.cget("wraplength"))) != wrap_px:
+                card.body.configure(wraplength=wrap_px)
+            card.sync(it)
+            card.set_tile_h(self._rec_tile_h)
+            card.set_checked(it["id"] in self.checked)
+            card.set_selected(it["id"] == self.sel_id)
+            if card.tile:
+                card._off = 0
+                card._sync_hint()
+        except tk.TclError:
+            card.destroy()
+            return None
+        return card
+
     def _create_cards(self, n: int) -> None:
         if not self._todo or n <= 0:
             return
@@ -8076,8 +8166,9 @@ class App:
         for _ in range(min(n, len(self._todo))):
             it = self._todo.pop(0)
             iid = it["id"]
-            card = Card(self, self.cards, it, self._card_pad, wrap_px, selected=iid == self.sel_id,
-                        checkable=self._is_history(), checked=iid in self.checked, tile=self.rec_tiles)
+            card = self._reuse(it, wrap_px) or Card(
+                self, self.cards, it, self._card_pad, wrap_px, selected=iid == self.sel_id,
+                checkable=self._is_history(), checked=iid in self.checked, tile=self.rec_tiles)
             self._card_objs[iid] = card
             self._cards[iid] = card.frame
             self._card_border[iid] = card.border
@@ -8496,10 +8587,7 @@ class App:
         card = self._card_objs.get(iid) if iid else None
         item = next((i for i in self.shown if i["id"] == iid), None) if card is not None else None
         if card is None or item is None:
-            if self._clens is not None and self._clens.iid not in self._card_objs:
-                self._drop_card_lens()             # запису в списку вже немає — копію знищуємо (не лише ховаємо)
-            else:
-                self._hide_card_lens()
+            self._hide_card_lens()
             return
         f = card.frame
         try:
@@ -8513,6 +8601,10 @@ class App:
                 return
             sc = self.scaling()
             lens = self._clens
+            if (lens is not None and lens.iid != iid and lens.frame.winfo_exists() and lens.tile == card.tile
+                    and bool(lens.check) == bool(card.check) and lens.rich == card.rich):
+                lens.retarget(iid)                 # та сама копія — інший запис
+                self._clens_geo = None
             if (lens is None or lens.iid != iid or lens.tile != card.tile or not lens.frame.winfo_exists()
                     or lens.frame.master is not f.master or bool(lens.check) != bool(card.check)
                     or lens.rich != card.rich):
@@ -8753,6 +8845,8 @@ class App:
             self.cat_view_btn.pack(side="right", padx=(0, 6))
         # підпис розкладки (_cat_sig) уже враховує сторінку, режим і розміри: та сама сторінка вибору папки
         # після повернення із записів — нічого не перекладаємо й не перемальовуємо
+        if picking:
+            self._render_clip_box()            # скопійоване, поки була відкрита папка (без змін — нічого не робить)
         self._arrange_cats()
         if self._picking() and getattr(self, "_pick_job", None) is None:
             # поки була відкрита папка, смуга прокрутки списку папок могла з'явитись / зникнути — звіряємо її
@@ -9073,6 +9167,9 @@ class App:
                 self._hide_lens()
                 return
             lens = self._lens
+            if lens is not None and lens.key != key and lens.row.winfo_exists() and lens.row.master is r.master:
+                lens.key, lens.sig, lens._size, self._lens_geo = key, None, None, None      # та сама копія — інша папка
+                self._row_keys[lens.row] = key
             if lens is None or lens.key != key or not lens.row.winfo_exists() or lens.row.master is not r.master:
                 self._drop_lens()
                 lens = self._lens = SideRow(self, r.master, key, real=True, tile=True)
@@ -11606,7 +11703,7 @@ class App:
                         self.sel_id = None
                         if self.sel_format and self._fmt_built:
                             self._update_format_preview()          # автозначення з історії оновлюються
-                        if self._is_history():
+                        if self._is_history() and not self._picking():      # на головному екрані список не видно
                             self.render(scroll_top=True)
                         else:
                             self.render_sidebar()

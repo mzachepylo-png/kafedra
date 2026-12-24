@@ -77,6 +77,8 @@ def main():
         t0 = time.perf_counter_ns()
         action()
         t1 = time.perf_counter_ns()
+        if spent and any(x.startswith("up=") for x in spent):
+            spent.append(f"завіса: знімок/показ/кадр {getattr(app.curtain, 'cost', None)}")
         if spent:
             print(f"SPENT {name}: " + " ".join(spent), flush=True)
         pump(settle)
@@ -166,6 +168,8 @@ def main():
     film("back", app.back_to_folders)
     film("open_other", lambda: app.select_category(cats[4]["id"]))
     film("back2", app.back_to_folders)
+    film("reopen", lambda: app.select_category(cats[2]["id"]))
+    film("back3", app.back_to_folders)
     film("phrase", lambda: next(iter(app._phrase_rows.values()))["cb"].toggle())
     film("tick", lambda: app._tick_work())
     hwnd = int(root.wm_frame(), 16)
