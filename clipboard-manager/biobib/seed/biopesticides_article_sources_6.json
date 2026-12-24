@@ -1,0 +1,210 @@
+{
+ "version": 1,
+ "id": "biopesticides-article-2026-12-part6",
+ "parent_section": "Стаття: препаративні форми біопестицидів",
+ "sections": [
+  "Ринок і регулювання",
+  "Ринок: етикетки, інструкції, брошури"
+ ],
+ "sources": [
+  {
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/OrganicStandard_2024_Perelik dopomizhnykh produktiv dlia orhanichnoho vyrobnytstva.pdf",
+     "sha256": "e9993ad2cfca96af1882e679b5b60e283260b5b64a9c62cf376b588f946545d7"
+    }
+   ],
+   "file_name": "OrganicStandard_2024_Perelik dopomizhnykh produktiv dlia orhanichnoho vyrobnytstva.pdf",
+   "sections": [
+    "Ринок і регулювання"
+   ],
+   "source": {
+    "type": "book",
+    "title": "Перелік допоміжних продуктів та методів, дозволених для використання в органічному виробництві",
+    "authors": [
+     {
+      "family": "Гавран",
+      "given_initials": "І."
+     },
+     {
+      "family": "Бєров",
+      "given_initials": "Є."
+     },
+     {
+      "family": "Прокіпець",
+      "given_initials": "С."
+     }
+    ],
+    "publisher": "Органік Стандарт",
+    "year": 2024,
+    "url": "https://organicstandard.ua/content/docs/catalogs/list_of_inputs_and_methods_ua.pdf",
+    "accessed_date": "2026-12-03",
+    "language": "uk",
+    "keywords": "органічне виробництво; допоміжні продукти; біопрепарати; засоби захисту рослин",
+    "tags": [
+     "Україна",
+     "ринок",
+     "органічне виробництво"
+    ],
+    "study_object": "Довідник продуктів (зокрема мікробних засобів захисту рослин), дозволених в органічному виробництві за стандартом, еквівалентним Регламенту ЄС 2018/848.",
+    "methods": "Довідник сертифікаційного органу (150 с.), дані від виробників і дистриб’юторів.",
+    "main_results": "Перелік біопрепаратів і засобів захисту, дозволених для органічного виробництва в Україні, з діючою речовиною, формою та призначенням.",
+    "for_dissertation": "П. 3.5 і п. 1: органічне виробництво як драйвер попиту на мікробні біопестициди; можна порахувати, яка частка препаратів з Держреєстру допущена в органіку. Перелік містить торгові назви — у статті лише узагальнено.",
+    "description": "Офіційний довідник «Органік Стандарт», 10-те видання, 2024.",
+    "status": "unread"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "03_Нормативка та ринок/USDA FAS_2025_Ukraine FAIRS Country Report Annual.pdf",
+     "sha256": "8020a94e08ff8b516756e4ff435e95ce23bc7ed538e9bc055802b970eaa458f4"
+    }
+   ],
+   "file_name": "USDA FAS_2025_Ukraine FAIRS Country Report Annual.pdf",
+   "sections": [
+    "Ринок і регулювання"
+   ],
+   "source": {
+    "type": "other",
+    "title": "Ukraine: Food and Agricultural Import Regulations and Standards Country Report (FAIRS Annual, UP2025-0017)",
+    "authors": [
+     {
+      "family": "USDA Foreign Agricultural Service",
+      "given_initials": ""
+     }
+    ],
+    "publisher": "USDA FAS, GAIN (Kyiv)",
+    "year": 2025,
+    "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=FAIRS%20Country%20Report%20Annual_Kyiv_Ukraine_UP2025-0017.pdf",
+    "accessed_date": "2026-12-03",
+    "language": "en",
+    "keywords": "Ukraine; regulation; pesticides registration; MRL",
+    "tags": [
+     "Україна",
+     "регулювання",
+     "реєстрація"
+    ],
+    "study_object": "Регуляторна база України щодо харчових продуктів, пестицидів і агрохімікатів.",
+    "methods": "Офіційний звіт аташе USDA.",
+    "main_results": "Усі пестициди й агрохімікати підлягають державній реєстрації; Міндовкілля веде Державний реєстр пестицидів і агрохімікатів (оновлюється двічі на рік): торгова назва, група, заявник, країна, діючі речовини, строк реєстрації. Незареєстровані засоби не можна застосовувати.",
+    "for_dissertation": "П. 2 (методи) і п. 3.5: англомовне посилання на те, як ведеться Держреєстр і чому саме він — надійне джерело даних про ринок.",
+    "description": "Звіт USDA FAS GAIN про регулювання агроринку України, 2025.",
+    "status": "unread"
+   }
+  },
+  {
+   "files": [],
+   "file_name": "",
+   "sections": [
+    "Ринок і регулювання"
+   ],
+   "source": {
+    "type": "other",
+    "title": "Ukraine: Impact of the war on agricultural enterprises",
+    "authors": [
+     {
+      "family": "FAO",
+      "given_initials": ""
+     }
+    ],
+    "publisher": "FAO",
+    "year": 2024,
+    "url": "https://openknowledge.fao.org/server/api/core/bitstreams/2f618495-a65e-4b7b-9320-2c0d02d2ab6e/content",
+    "accessed_date": "2026-12-03",
+    "language": "en",
+    "keywords": "Ukraine; war; agricultural enterprises; inputs",
+    "tags": [
+     "Україна",
+     "війна",
+     "ринок"
+    ],
+    "study_object": "Вплив війни на агропідприємства України: доступ до ЗЗР, добрив, стан ґрунтів.",
+    "methods": "Загальнонаціональне опитування ФАО.",
+    "main_results": "Оцінка втрат і обмеженого доступу агропідприємств до засобів виробництва, зокрема ЗЗР і добрив, під час війни.",
+    "for_dissertation": "П. 1 або 3.5: контекст воєнного часу (логістика, ціни на імпортні ЗЗР) як чинник попиту на вітчизняні біопрепарати. PDF в архіві пошкоджений — завантажте заново за URL.",
+    "description": "Звіт ФАО 2024 (PDF у надісланому архіві не відкривається).",
+    "status": "unread"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "06_Комерційні матеріали та брошури/BTU_2025_Katalog biopreparativ.pdf",
+     "sha256": "28462c6837dc60568ff0bef19afce5d2ba55cfbdf30e0f53dc7acc7b18e5fb41"
+    }
+   ],
+   "file_name": "BTU_2025_Katalog biopreparativ.pdf",
+   "sections": [
+    "Ринок: етикетки, інструкції, брошури"
+   ],
+   "source": {
+    "type": "other",
+    "title": "Загальний каталог біопрепаратів 2025",
+    "authors": [
+     {
+      "family": "БТУ-ЦЕНТР",
+      "given_initials": ""
+     }
+    ],
+    "publisher": "БТУ-ЦЕНТР",
+    "year": 2025,
+    "url": "https://btu-center.com/",
+    "accessed_date": "2026-12-03",
+    "language": "uk",
+    "keywords": "каталог; біопрепарати; біофунгіциди; біоінсектициди; біоприлипачі; титр; термін зберігання",
+    "tags": [
+     "Україна",
+     "каталог",
+     "зберігання",
+     "ад'юванти"
+    ],
+    "study_object": "Асортимент одного з найбільших вітчизняних виробників (65+ біопрепаратів): інокулянти, біофунгіциди, біоінсектициди, деструктори, біоприлипачі.",
+    "methods": "Каталог виробника (50 с.).",
+    "main_results": "Більшість біопестицидів — рідкі концентрати суспензій з титром 10⁸–10⁹ КУО/мл; термін зберігання жорстко залежить від температури (типово 12 міс. за 4–10 °C, 6 міс. за 10–15 °C, 3 міс. за 10–15/15–25 °C); порошкові/сухі форми — до 3 років. Окремо пропонуються біополімерні прилипачі (біополімерний комплекс мікробного походження) для бакових сумішей по листу.",
+    "for_dissertation": "П. 3.5 (узагальнено, без назв): домінування рідких КС та «холодового ланцюга»; біоприлипач як аналог ад'юванту в препаративній формі — аргумент для п. 3.3/4 (вбудовувати прилипач і протектори у форму).",
+    "description": "Каталог виробника 2025; торгові назви в статті не наводити.",
+    "status": "unread"
+   }
+  },
+  {
+   "files": [
+    {
+     "name": "06_Комерційні матеріали та брошури/Enzim Agro_Katalog biolohichnykh preparativ.pdf",
+     "sha256": "d1f8e9debf95b468b7f206c7326e243043c29e1a945d61b837eb8ab9bb763aae"
+    }
+   ],
+   "file_name": "Enzim Agro_Katalog biolohichnykh preparativ.pdf",
+   "sections": [
+    "Ринок: етикетки, інструкції, брошури"
+   ],
+   "source": {
+    "type": "other",
+    "title": "Каталог біологічних препаратів ENZIM Agro",
+    "authors": [
+     {
+      "family": "ENZIM Biotech",
+      "given_initials": ""
+     }
+    ],
+    "publisher": "ENZIM Biotech (ДП «Ензим»)",
+    "url": "https://agro.enzim.biz/docs/katalog.pdf",
+    "accessed_date": "2026-12-03",
+    "language": "uk",
+    "keywords": "каталог; біопестициди; Bacillus; Beauveria; Trichoderma; рідка форма; суха форма",
+    "tags": [
+     "Україна",
+     "каталог",
+     "зберігання"
+    ],
+    "study_object": "Асортимент вітчизняного виробника мікробних препаратів (біопестициди, інокулянти, деструктори, антистресанти).",
+    "methods": "Каталог виробника (62 с.), рік видання не вказано.",
+    "main_results": "Ті самі продукти випускаються у рідкій і сухій формі; суха форма зберігається вдвічі довше (24 проти 12 міс.) і в ширшому діапазоні температур (−20…+30 °C). Титри 10⁸–10¹¹ КУО/г(мл); Bacillus spp., Beauveria, Trichoderma.",
+    "for_dissertation": "П. 3.5 і 3.2: пряме ринкове порівняння «рідка vs суха форма» за терміном зберігання — ілюстрація, навіщо потрібні тверді полімерні форми.",
+    "description": "Каталог виробника; рік не вказано, торгові назви в статті не наводити.",
+    "status": "unread"
+   }
+  }
+ ],
+ "dropped": []
+}
