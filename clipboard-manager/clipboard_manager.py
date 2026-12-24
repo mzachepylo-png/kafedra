@@ -5941,9 +5941,12 @@ class App:
         if not items:
             fr = tk.Frame(self.clip_list, bg=c)
             fr.pack(side="left")
+            # невидимий «квадратик»: порожня смуга — тієї ж висоти, що й зі значеннями (плитки під нею не рухаються)
+            tk.Label(fr, text="", font=self.pf.bold, bd=0, highlightthickness=2, bg=c, highlightbackground=c,
+                     highlightcolor=c).pack(side="left", pady=3)
             tk.Label(fr, text=self._fit_text("Тут з'являться 3 останні скопійовані значення", self.pf.bold,
                                              int(max(60, room))), font=self.pf.bold, bg=c,
-                     fg=self.col(ink(bg, "muted")), anchor="w").pack(fill="x", padx=4)
+                     fg=self.col(ink(bg, "muted")), anchor="w").pack(side="left", padx=4)
             self._clip_rows.append({"id": None, "frame": fr})
         self._sync_clip_buttons()
 
