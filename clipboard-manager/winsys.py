@@ -265,6 +265,81 @@ def make_no_activate(hwnd: int) -> bool:
         return False
 
 
+class Curtain:
+    """«Завіса»: миттєвий знімок ділянки екрана, покладений поверх вікна, поки під ним усе перебудовується.
+
+    Tk малює сотні окремих вікон-віджетів, і Windows показує їх по одному. Під завісою цього не видно: up() кладе
+    знімок нинішнього вигляду (одним кадром, UpdateLayeredWindow), down() прибирає його, коли все вже намальовано, —
+    теж одним кадром. Завіса не бере фокус і пропускає кліки."""
+
+    def __init__(self):
+        self.hwnd = 0
+        self._api = None
+
+    def _load(self):
+        if self._api is None:
+            import ctypes
+            from ctypes import wintypes as wt
+            u = ctypes.WinDLL("user32", use_last_error=True)
+            g = ctypes.WinDLL("gdi32", use_last_error=True)
+            d = ctypes.WinDLL("dwmapi")
+            H, I = wt.HANDLE, ctypes.c_int
+            for fn, res, args in (
+                    (u.CreateWindowExW, H, [wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD, I, I, I, I, H, H, H, H]),
+                    (u.GetDC, H, [H]), (u.ReleaseDC, I, [H, H]), (u.ShowWindow, wt.BOOL, [H, I]),
+                    (u.SetWindowPos, wt.BOOL, [H, H, I, I, I, I, wt.UINT]),
+                    (u.UpdateLayeredWindow, wt.BOOL, [H, H, ctypes.POINTER(wt.POINT), ctypes.POINTER(wt.SIZE), H,
+                                                      ctypes.POINTER(wt.POINT), wt.DWORD, ctypes.c_void_p, wt.DWORD]),
+                    (g.CreateCompatibleDC, H, [H]), (g.CreateCompatibleBitmap, H, [H, I, I]),
+                    (g.SelectObject, H, [H, H]), (g.DeleteObject, wt.BOOL, [H]), (g.DeleteDC, wt.BOOL, [H]),
+                    (g.BitBlt, wt.BOOL, [H, I, I, I, I, H, I, I, wt.DWORD])):
+                fn.restype, fn.argtypes = res, args
+            self._api = (ctypes, wt, u, g, d)
+        return self._api
+
+    def up(self, x: int, y: int, width: int, height: int) -> bool:
+        if os.name != "nt" or width < 2 or height < 2:
+            return False
+        try:
+            ctypes, wt, u, g, d = self._load()
+            if not self.hwnd:                 # WS_EX_LAYERED | TRANSPARENT | TOOLWINDOW | TOPMOST | NOACTIVATE; WS_POPUP
+                self.hwnd = u.CreateWindowExW(0x080800A8, "Static", None, 0x80000000, x, y, width, height,
+                                              None, None, None, None) or 0
+                if not self.hwnd:
+                    return False
+            d.DwmFlush()                      # меню, яке щойно закрилось, не повинне потрапити на знімок
+            screen = u.GetDC(None)
+            mem = g.CreateCompatibleDC(screen)
+            bmp = g.CreateCompatibleBitmap(screen, width, height)
+            old = g.SelectObject(mem, bmp)
+            ok = bool(g.BitBlt(mem, 0, 0, width, height, screen, x, y, 0x40CC0020))       # SRCCOPY | CAPTUREBLT
+            pos, size, zero = wt.POINT(x, y), wt.SIZE(width, height), wt.POINT(0, 0)
+            ok = ok and bool(u.UpdateLayeredWindow(self.hwnd, screen, ctypes.byref(pos), ctypes.byref(size), mem,
+                                                   ctypes.byref(zero), 0, None, 4))                      # ULW_OPAQUE
+            g.SelectObject(mem, old)
+            g.DeleteObject(bmp)
+            g.DeleteDC(mem)
+            u.ReleaseDC(None, screen)
+            if ok:
+                u.SetWindowPos(self.hwnd, wt.HANDLE(-1), 0, 0, 0, 0, 0x0053)     # нагорі, без фокуса, показати
+                d.DwmFlush()
+            return ok
+        except Exception:
+            self.down()
+            return False
+
+    def down(self) -> None:
+        if not self.hwnd:
+            return
+        try:
+            _ctypes, _wt, u, g, d = self._load()
+            g.GdiFlush()
+            d.DwmFlush()                      # намальоване під завісою — вже в кадрі
+            u.ShowWindow(self.hwnd, 0)
+        except Exception:
+            pass
+
+
 # -- автозапуск разом з Windows (реєстр поточного користувача — прав адміністратора не треба) ----------------
 AUTOSTART_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 AUTOSTART_NAME = "ClipboardMemory"

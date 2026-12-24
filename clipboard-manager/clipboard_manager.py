@@ -32,6 +32,8 @@ def _mark(name: str) -> None:
 
 
 import argparse
+import contextlib
+import functools
 import queue
 import sys
 import threading
@@ -58,7 +60,7 @@ from formats import (VARIANT_VIEWS, ctor_node_to_variant, ctor_to_v2, default_vi
                      variant_title)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
                    default_data_dir, history_path, open_startup_preset, PHRASES_ID, PHRASES_NAME)
-from winsys import (MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
+from winsys import (Curtain, MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
                     make_spec, valid_trigger,
                     work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, clipboard_sequence, hotkey_label,
                     set_clipboard_rich,
@@ -770,6 +772,16 @@ class _OrderToggle:
         return int(self.var.get())
 
 
+def smooth(fn):
+    """Метод App або вікна вибору, що перебудовує видиме: усі зміни — під «завісою», на екрані — одним кадром."""
+    @functools.wraps(fn)
+    def run(self, *a, **k):
+        app = self if isinstance(self, App) else self.app
+        with app.still(None if app is self else self):
+            return fn(self, *a, **k)
+    return run
+
+
 class _Dialog(ctk.CTkToplevel):
     """Модальне вікно по центру батьківського."""
 
@@ -788,6 +800,24 @@ class _Dialog(ctk.CTkToplevel):
         self.bind("<Escape>", lambda e: self.cancel())
         self.protocol("WM_DELETE_WINDOW", self.cancel)
         self.after(300, self.app.apply_icon_to, self)   # CTk перезаписує іконку ~200 мс після створення
+        if app.SMOOTH:                          # невидиме, доки не намальоване повністю
+            self._appear_tries = 0
+            try:
+                self.attributes("-alpha", 0.0)
+            except tk.TclError:
+                pass
+            self.after(12, self._appear)
+
+    def _appear(self) -> None:
+        self._appear_tries += 1
+        try:
+            if not self.winfo_viewable() and self._appear_tries < 40:
+                self.after(12, self._appear)
+                return
+            self.app.settle_window()
+            self.attributes("-alpha", 1.0)
+        except tk.TclError:
+            pass
 
     def run(self):
         self.app._modal += 1
@@ -1782,6 +1812,7 @@ class V2OptionsDialog(_Dialog):
         w = self.lib_btn
         _library_menu(self, _tree_sids(self.root_opts), add).tk_popup(w.winfo_rootx(), w.winfo_rooty() + w.winfo_height())
 
+    @smooth
     def rebuild(self, focus_last: bool = False) -> None:
         for w in self.list.winfo_children():
             w.destroy()
@@ -2230,6 +2261,7 @@ class SharedLibraryDialog(_Dialog):
         self.changed = False
         self.rebuild()
 
+    @smooth
     def rebuild(self) -> None:
         for w in self.list.winfo_children():
             w.destroy()
@@ -2496,6 +2528,7 @@ class CtorEditDialog(_Dialog):
         m.add_command(label="＋ Новий тег…", command=self.new_tag)
         m.tk_popup(self.winfo_pointerx(), self.winfo_pointery())
 
+    @smooth
     def rebuild(self, focus_last: bool = False) -> None:
         self.restem()
         for w in self.list.winfo_children():
@@ -2872,6 +2905,7 @@ class CtorDialog(_Dialog):
         if self.on_view is not None:
             self.on_view(self.display)
 
+    @smooth
     def render_level(self) -> None:
         for w in self.list.winfo_children():
             w.destroy()
@@ -3571,6 +3605,7 @@ class FolderShapesDialog(_Dialog):
             side="bottom", anchor="e", padx=18, pady=(6, 14))
         self.rebuild()
 
+    @smooth
     def rebuild(self) -> None:
         for w in self.list.winfo_children():
             w.destroy()
@@ -4826,6 +4861,10 @@ class App:
         self.limit = PAGE
         self._modal = 0
         self._ctor_dlg = None                  # відкрите вікно вибору конструкта
+        self.curtain = Curtain()
+        self._still = False                    # зараз діє «завіса»
+        self.still_count = 0
+        self._icon_fade = False                # вікно згорнули в панель завдань: прозоре до повного відновлення
         self.recent: list[dict] = [{"id": uuid.uuid4().hex, "text": i["text"]} for i in history.items[:self.CLIP_ROWS]]
         self._recent_job = None
         self.overlay: ClipOverlay | None = None        # вікно «Останні копіпасти» (створюється при першому показі)
@@ -4949,6 +4988,8 @@ class App:
         # програму згорнули, поки відкритий вибір конструкта, — при наступному розгортанні назад до папок
         root.bind_class("CMRoot", "<Unmap>", self._on_root_unmap, add="+")
         root.bind_class("CMRoot", "<Map>", self._on_root_map_back, add="+")
+        root.bind_class("CMRoot", "<Unmap>", self._fade_iconic, add="+")
+        root.bind_class("CMRoot", "<Map>", self._unfade_iconic, add="+")
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         _mark("ui_built")
         root.update_idletasks()             # розкладка під ХОВАНИМ вікном: висоти полотен відомі до першого малювання
@@ -5032,6 +5073,51 @@ class App:
     _LAYOUT_JOBS = (("_wrap_job", "_apply_wrap"), ("_pick_arr_job", "_pick_arrange"),
                     ("_pick_job", "_after_pick_resize"), ("_hist_job", "_center_history"),
                     ("_fit_job", "_fit_after_resize"), ("_relayout_job", "_relayout_now"))
+
+    # -- «завіса»: перебудова видимого вікна показується одним кадром ----------------------------------------
+    SMOOTH = os.name == "nt"
+
+    @contextlib.contextmanager
+    def still(self, top=None):
+        """Усе всередині блоку відбувається під знімком вікна (top — вікно вибору; None — головне); знімок зникає,
+        коли під ним усе домальовано. Вкладені виклики — без окремої завіси."""
+        win = top if top is not None else self.root
+        up = False
+        if self.SMOOTH and not self._still and not self._revealing and not (top is None and self._hidden):
+            try:
+                if win.winfo_viewable() and win.state() not in ("iconic", "withdrawn"):
+                    self._still = True
+                    up = self.curtain.up(win.winfo_rootx(), win.winfo_rooty(), win.winfo_width(), win.winfo_height())
+                    self._still = up
+            except tk.TclError:
+                self._still = False
+        try:
+            yield
+        finally:
+            if up:
+                try:
+                    if top is None:
+                        self._fill_viewport()          # видимі картки — зараз, решта порціями нижче екрана
+                        self._settle(render=False)
+                    else:
+                        self.settle_window()
+                except Exception:
+                    self._report_exception(*sys.exc_info())
+                finally:
+                    self._still = False
+                    self.curtain.down()
+                    self.still_count += 1
+
+    def settle_window(self) -> None:
+        """Домальовує все, що вже чекає у вікнах програми (події вікон і відкладене перемальовування)."""
+        for _ in range(self.SETTLE_ROUNDS):
+            busy = self._pump_window_events()
+            try:
+                self.root.update_idletasks()
+            except tk.TclError:
+                return
+            if not busy:
+                break
 
     def pending_layout(self) -> list[str]:
         """Які відкладені кроки розкладки ще чекають на таймер (для тестів і _settle)."""
@@ -6002,6 +6088,7 @@ class App:
         if self._phrases_collapsed:
             self._apply_phrases_collapse()
 
+    @smooth
     def toggle_phrases(self) -> None:
         """Згорнути / розгорнути блок «Швидкі фрази» (стан запам'ятовується)."""
         if getattr(self, "_phr_auto", False):              # тимчасово згорнуті — клік розгортає їх
@@ -6647,7 +6734,8 @@ class App:
     def render(self, scroll_top: bool = False) -> None:
         if self._defer(scroll_top):
             return
-        self._render_now(scroll_top)
+        with self.still():
+            self._render_now(scroll_top)
 
     def _render_now(self, scroll_top: bool = False) -> None:
         if self.view != HISTORY and not self.preset.category(self.view):
@@ -6938,6 +7026,7 @@ class App:
         self._sync_view_buttons()
         self._render_sidebar_now()
 
+    @smooth
     def set_rec_view(self, mode: str) -> None:
         """Копіпасти: список або плитки («квадрати» із заокругленими краями) — загальний вигляд (і відкритої папки,
         якщо в неї свій)."""
@@ -6947,6 +7036,7 @@ class App:
             self.preset.set_category_view(self.view, mode)
         self._apply_rec_tiles(mode == "tiles")
 
+    @smooth
     def toggle_rec_view(self) -> None:
         """Кнопка «▦ Плитки / ☰ Список»: у папці — вигляд САМЕ цієї папки (запам'ятовується окремо), в історії —
         загальний."""
@@ -7123,6 +7213,7 @@ class App:
         except tk.TclError:
             pass
 
+    @smooth
     def select_format(self, fid: str) -> None:
         """Формат відкривається лише кліком по ньому; повторний клік згортає. Зміна формату скасовує Append."""
         new = None if fid == self.sel_format else fid
@@ -7258,6 +7349,7 @@ class App:
         self.append_armed = False
         self._finish_pick("✓ Скопійовано: " + clip(out, 60), self._after_format_pick)
 
+    @smooth
     def _after_format_pick(self, src: str = "format") -> None:
         """Після копіювання чистимо лише те джерело, з якого копіювали (поле формату або швидкі фрази). Скопійовано
         з форматування — воно закривається, а швидкі фрази розгортаються назад."""
@@ -7751,6 +7843,7 @@ class App:
         elif self.sub_bar.winfo_manager():
             self.sub_bar.pack_forget()
 
+    @smooth
     def toggle_folder_colors(self) -> None:
         cat = self.preset.category(self.view)
         if cat and self.preset.set_category_no_colors(self.view, not cat.get("no_colors")):
@@ -8381,6 +8474,7 @@ class App:
             self.nav_zone = "cards"
         self.log(f"page {page}")
 
+    @smooth
     def back_to_folders(self) -> None:
         """Кнопка «Назад» / Esc / Alt+A з лівого краю записів: повернення до вибору папки (з підпапки — до
         батьківської папки)."""
@@ -9839,6 +9933,7 @@ class App:
         self.set_status("✓ Історію очищено")
 
     # -- категорії ----------------------------------------------------------
+    @smooth
     def select_category(self, key: str) -> None:
         self.log(f"select_category {key[:8]}")
         if self.nav_zone == "right":                   # клік мишею по папці з правої колонки — «курсор» там гасне
@@ -10845,6 +10940,40 @@ class App:
             except tk.TclError:
                 pass
 
+    def _fade_iconic(self, e=None) -> None:
+        """Згорнули в панель завдань → вікно прозоре: при розгортанні Windows показує його сама, ще не намальованим."""
+        if not self.SMOOTH or getattr(e, "widget", self.root) is not self.root:
+            return
+        try:
+            if self.root.state() == "iconic":
+                self._icon_fade = True
+                self.root.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+
+    def _unfade_iconic(self, e=None) -> None:
+        if self._icon_fade and getattr(e, "widget", self.root) is self.root:
+            self.root.after_idle(self._finish_restore)
+
+    def _finish_restore(self) -> None:
+        if not self._icon_fade:
+            return
+        try:
+            if self.root.state() in ("iconic", "withdrawn"):
+                return
+            self._icon_fade = False
+            self._revealing = True
+            self._settle(render=False)
+        except tk.TclError:
+            pass
+        finally:
+            self._revealing = False
+            if not self._icon_fade:
+                try:
+                    self.root.attributes("-alpha", 1.0)
+                except tk.TclError:
+                    pass
+
     def _on_root_unmap(self, e=None) -> None:
         if getattr(e, "widget", self.root) is not self.root or not self._ctor_open():
             return
@@ -11084,6 +11213,7 @@ class App:
 
     def _tick_work(self) -> None:
         self._release_stale_grab()
+        self._finish_restore()                       # запас: вікно ніколи не лишається прозорим
         self._check_scaling()
         if self.preset.reload():                     # файл пресета змінили ззовні (редактор, синхронізація)
             self._update_title()

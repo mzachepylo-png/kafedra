@@ -109,6 +109,7 @@ def main():
             im.save(os.path.join(outdir, f"{label}_{name}_{i}_{(t - t0) // 1_000_000}ms.png"))
         last.save(os.path.join(outdir, f"{label}_{name}_end.png"))
 
+    ctypes.windll.kernel32.SetConsoleTitleW("film")
     film("show", app.show_window, app.hide_window)
     film("show2", app.show_window, app.hide_window)
     film("open_folder", lambda: app.select_category(cats[2]["id"]))
@@ -118,6 +119,23 @@ def main():
     film("back2", app.back_to_folders)
     film("phrase", lambda: next(iter(app._phrase_rows.values()))["cb"].toggle())
     film("tick", lambda: app._tick_work())
+    hwnd = int(root.wm_frame(), 16)
+    film("taskbar_restore", lambda: ctypes.windll.user32.ShowWindow(hwnd, 9),
+         lambda: ctypes.windll.user32.ShowWindow(hwnd, 6))
+    app.hide_window()
+    pump(60)
+    film("show3", app.show_window)
+    film("format", lambda: app.select_format(preset.formats[0]["id"] if hasattr(preset, "formats")
+                                             else preset.formats[0]["id"]))
+    film("open_third", lambda: app.select_category(cats[6]["id"]))
+    film("tiles", app.toggle_rec_view)
+    ct = {"options": [{"id": str(i), "text": f"S variant {i}", "children": [
+        {"id": f"{i}{k}", "text": f"S variant {i} step {k}"} for k in range(5)]} for i in range(6)]}
+    dlg = []
+    film("dialog", lambda: dlg.append(cm.CtorDialog(app, "S", ct, lambda t: (t, ""))))
+    film("dialog_step", lambda: dlg[0]._activate(0))
+    film("dialog_back", lambda: dlg[0].back())
+    dlg[0].destroy()
     root.destroy()
 
 
