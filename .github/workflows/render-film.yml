@@ -35,3 +35,15 @@ jobs:
         with:
           name: film-${{ matrix.version }}
           path: film
+  latency:
+    runs-on: windows-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r clipboard-manager/requirements.txt pillow
+      - name: Hotkey to visible window
+        run: python -u clipboard-manager/tools/hotkey_latency.py
