@@ -136,6 +136,31 @@ def main():
         print(f"DwmFlush: {(time.perf_counter() - t) * 100:.1f} мс", flush=True)
     film("show", app.show_window, app.hide_window)
     film("show2", app.show_window, app.hide_window)
+    if hasattr(app, "_warm"):                   # сховане вікно «під плащем»: не видно, не заважає миші й клавіатурі
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [wintypes.POINT], wintypes.HWND
+        top = int(root.wm_frame(), 16)
+
+        def under():
+            h = u.WindowFromPoint(wintypes.POINT(root.winfo_rootx() + 200, root.winfo_rooty() + 200))
+            pid = wintypes.DWORD()
+            u.GetWindowThreadProcessId(wintypes.HWND(h), ctypes.byref(pid))
+            return pid.value == os.getpid()
+        seen = under(), cm.foreground_is_ours()
+        app.hide_window()
+        pump(800)
+        print(f"WARM {app._warm} стан {root.state()}; видиме вікно: миша/фокус наші {seen}; "
+              f"сховане: миша {under()}, фокус {cm.foreground_is_ours()}, visible {u.IsWindowVisible(top)}", flush=True)
+        for _ in range(5):
+            app.hide_window()
+            pump(700)
+            warm = app._warm
+            t = time.perf_counter()
+            app.show_window(near_cursor=True)
+            print(f"WARM show {(time.perf_counter() - t) * 1000:.0f} мс (готове: {warm}), фокус {cm.foreground_is_ours()}, "
+                  f"миша {under()}", flush=True)
+            pump(300)
     film("open_folder", lambda: app.select_category(cats[2]["id"]))
     film("copy_record", lambda: app.copy_item(app.shown[1]["id"]))
     film("back", app.back_to_folders)

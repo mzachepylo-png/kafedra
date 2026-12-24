@@ -41,6 +41,8 @@ for n in range(120):
                           "ts": time.time() - n})
 events = queue.Queue()
 
+REAL_CLOAK = cm.cloak
+cm.cloak = lambda hwnd, on: False           # спершу — запасний шлях (показ через прозорість); «плащ» — у п. 10
 cm.App.FADE_REVEAL = True                 # шлях Windows (прозорість) — перевіряємо й тут
 H: dict = {}
 alpha_log: list[float] = []               # усі зміни -alpha (по порядку)
@@ -411,6 +413,48 @@ del order[:]
 app.show_window()
 assert "alpha0" not in order, order
 print("9 visible window is not faded again OK")
+
+# ---- 10. сховане вікно тримаємо намальованим під «плащем»: показ — без перебудови й без прозорості -------------------
+cloaks = []
+
+
+def fake_cloak(hwnd, on):
+    cloaks.append(on)
+    return REAL_CLOAK(hwnd, on) if os.name == "nt" else True
+
+
+cm.cloak = fake_cloak
+if os.name != "nt":
+    cm.show_quietly = lambda hwnd: (root.deiconify(), True)[1]
+    real_cool, app._cool_down = app._cool_down, lambda e=None: None     # на X11 «тихого» показу нема — фокус приходить
+cm.App.FADE_REVEAL = True
+app.hide_window()
+pump(100)
+app.history.add("скопійовано, поки вікно сховане")
+app.render(scroll_top=True)
+pump(900)
+assert app._warm and app._hidden and cloaks == [True], (app._warm, app._hidden, cloaks)
+assert not app.pending_render() and not app.pending_layout()
+relaid = []
+real_relayout, app._relayout_now = app._relayout_now, lambda: relaid.append(1)
+del order[:]
+app.show_window()
+app._relayout_now = real_relayout
+assert not app._warm and not app._hidden and cloaks == [True, False], cloaks
+assert "alpha0" not in order and not relaid, (order, relaid)
+assert app.history.items[0]["text"] == app.shown[0]["text"] or app.page == "folders"
+# фокус у невидимому вікні неможливий: воно одразу ховається по-справжньому
+app.hide_window()
+pump(900)
+assert app._warm
+if os.name != "nt":
+    app._cool_down = real_cool
+app._cool_down()
+assert not app._warm and root.state() == "withdrawn" and cloaks[-1] is False
+app.show_window()
+pump(100)
+assert root.state() in ("normal", "zoomed") and cloaks[-1] is False
+print("10 warm hidden window OK")
 
 # ---- кінець: жодних осиротілих таймерів розкладки -----------------------------------------------------------------
 pump(300)

@@ -60,7 +60,7 @@ from formats import (VARIANT_VIEWS, ctor_node_to_variant, ctor_to_v2, default_vi
                      variant_title)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
                    default_data_dir, history_path, open_startup_preset, PHRASES_ID, PHRASES_NAME)
-from winsys import (Curtain, foreground_is_ours, MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
+from winsys import (Curtain, cloak, show_quietly, foreground_is_ours, MAX_HOTKEYS, MouseHook, VK_NAMES, autostart_get, autostart_set, ensure_foreground, make_no_activate,
                     make_spec, valid_trigger,
                     work_area_at, HOTKEY_PRESETS, HotkeyListener, LocalKeys, acquire_single_instance, APP_VERSION, clipboard_sequence, hotkey_label,
                     set_clipboard_rich,
@@ -5056,6 +5056,8 @@ class App:
         self.curtain = Curtain()
         self._still = False                    # зараз діє «завіса»
         self.quitting = False
+        self._warm = False                             # сховане вікно вже намальоване під «плащем» (див. _warm_up)
+        self._warm_job = None
         self._clip_fails = 0
         self._page_at = 0.0                            # коли востаннє змінилась сторінка (див. _busy_input)
         self.still_count = 0
@@ -5181,6 +5183,7 @@ class App:
         root.bind_class("CMRoot", "<Configure>", self._on_root_configure)
         root.bind_class("CMRoot", "<Map>", self._on_first_map)
         # програму згорнули, поки відкритий вибір конструкта, — при наступному розгортанні назад до папок
+        root.bind_class("CMRoot", "<FocusIn>", lambda e: self._cool_down(e), add="+")
         root.bind_class("CMRoot", "<Unmap>", self._on_root_unmap, add="+")
         root.bind_class("CMRoot", "<Map>", self._on_root_map_back, add="+")
         root.bind_class("CMRoot", "<Unmap>", self._fade_iconic, add="+")
@@ -5205,6 +5208,7 @@ class App:
             if self._can_hide():
                 root.withdraw()
                 self._hidden = True
+                self._warm_later(1500)
             else:
                 self._hidden = False
                 self._reveal_startup(startup_hidden)
@@ -5399,6 +5403,55 @@ class App:
             if not busy:
                 break
 
+    # -- миттєвий показ: сховане вікно тримаємо намальованим ----------------------------------------------------
+    # withdraw() скидає намальоване: на показі Windows просить сотні віджетів перемалюватись (60–100 мс — та сама
+    # затримка на Ctrl+X). Тому невдовзі після ховання вікно тихо показується знову, але під «плащем» DWM (його не
+    # видно, миша й клавіатура — повз), і там домальовується. Показ — лише зняти «плащ». Не вийшло — звичайний шлях.
+    WARM_MS = 150
+
+    def _hwnd(self) -> int:
+        try:
+            return int(self.root.wm_frame(), 16)
+        except (tk.TclError, ValueError):
+            return 0
+
+    def _warm_later(self, ms: int | None = None) -> None:
+        if not self.FADE_REVEAL or not self._hidden:
+            return
+        if self._warm_job is not None:
+            self.root.after_cancel(self._warm_job)
+        self._warm_job = self.root.after(self.WARM_MS if ms is None else ms, self._warm_up)
+
+    def _warm_up(self) -> None:
+        self._warm_job = None
+        if not self._hidden or self._warm or self._modal or self.quitting:
+            return
+        try:
+            if self.root.state() != "withdrawn":
+                return
+            self.flush_render()
+            self.root.attributes("-topmost", False)
+            if not cloak(self._hwnd(), True):
+                return
+            self._warm = True
+            if not show_quietly(self._hwnd()):
+                self._cool_down()
+                return
+            self._pump_window_events()
+            self._relayout_now()
+            self._settle()
+            self._warm_size = (self.root.winfo_width(), self.root.winfo_height())
+        except tk.TclError:
+            self._cool_down()
+
+    def _cool_down(self, e=None) -> None:
+        """Справді сховати вікно під «плащем» (Windows віддала йому фокус — клавіші йшли б у невидиме вікно)."""
+        if not self._warm or not self._hidden or getattr(e, "widget", self.root) is not self.root:
+            return
+        self._warm = False
+        self.root.withdraw()
+        cloak(self._hwnd(), False)
+
     def _reveal(self, show, render: bool = True, fade: bool | None = None, prepare=None) -> None:
         """Показ одним кроком. show() — сам показ (deiconify / розгортання), prepare() — синхронна розкладка за
         новим розміром (уже показаного, але ще невидимого вікна). З прозорістю: -alpha 0 → show → усе домальовано →
@@ -5407,8 +5460,11 @@ class App:
             fade = self.FADE_REVEAL
         self._revealing = True
         transparent = False
+        warm, self._warm = self._warm, False
         try:
-            if not fade:
+            if warm:
+                fade = False                       # усе вже намальовано під «плащем» — лишається зняти його
+            elif not fade:
                 self._settle(render)
             else:
                 self.root.attributes("-alpha", 0.0)
@@ -5416,7 +5472,8 @@ class App:
             show()
             if prepare is not None:
                 self._pump_window_events()         # новий розмір (розгортання) — до синхронної розкладки
-                prepare()
+                if not warm or self._warm_size != (self.root.winfo_width(), self.root.winfo_height()):
+                    prepare()
             self._settle(render)
             if fade:
                 self.root.attributes("-alpha", 1.0)
@@ -5428,6 +5485,8 @@ class App:
             self._report_exception(*sys.exc_info())
         finally:
             self._revealing = False
+            if warm:
+                cloak(self._hwnd(), False)
             if transparent:                        # збій посеред показу — вікно не повинне лишитись невидимим
                 try:
                     self.root.attributes("-alpha", 1.0)
@@ -11093,7 +11152,7 @@ class App:
             viewable = bool(self.root.winfo_viewable())
         except tk.TclError:
             viewable = False
-        fade = self.FADE_REVEAL and (not viewable or full != self._is_zoomed())
+        fade = self.FADE_REVEAL and (self._warm or not viewable or full != self._is_zoomed())
 
         def show() -> None:
             if full:
@@ -11195,6 +11254,7 @@ class App:
         self.log("hidden (withdraw)")
         self.root.after_idle(self._reset_when_hidden)
         self.root.after(80, self._sync_overlay)
+        self._warm_later()
 
     def _reset_when_hidden(self) -> None:
         """Робота «за кулісами» після ховання: чистимо пошук і поле форматування і, якщо щось змінилось,

@@ -281,6 +281,37 @@ def make_no_activate(hwnd: int) -> bool:
         return False
 
 
+def cloak(hwnd: int, on: bool) -> bool:
+    """«Плащ» DWM: вікно показане й намальоване, але його не видно й мишею не дістати. False — не вийшло (не Windows)."""
+    if os.name != "nt" or not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        u.GetAncestor.restype, u.GetAncestor.argtypes = wintypes.HWND, [wintypes.HWND, wintypes.UINT]
+        val = ctypes.c_int(1 if on else 0)
+        return ctypes.windll.dwmapi.DwmSetWindowAttribute(wintypes.HWND(u.GetAncestor(hwnd, 2) or hwnd), 13,
+                                                          ctypes.byref(val), 4) == 0            # DWMWA_CLOAK
+    except Exception:
+        return False
+
+
+def show_quietly(hwnd: int) -> bool:
+    """Показує вікно, не активуючи його, під усіма іншими (для вікна під «плащем»)."""
+    if os.name != "nt" or not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        u.GetAncestor.restype, u.GetAncestor.argtypes = wintypes.HWND, [wintypes.HWND, wintypes.UINT]
+        # HWND_BOTTOM; NOSIZE | NOMOVE | NOACTIVATE | SHOWWINDOW
+        return bool(u.SetWindowPos(wintypes.HWND(u.GetAncestor(hwnd, 2) or hwnd), wintypes.HWND(1), 0, 0, 0, 0, 0x0053))
+    except Exception:
+        return False
+
+
 def foreground_is_ours() -> bool:
     """Активне вікно належить цій програмі? (Не Windows — вважаємо, що так.)"""
     if os.name != "nt":
