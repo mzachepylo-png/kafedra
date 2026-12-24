@@ -157,7 +157,8 @@ assert app.clip_copy.cget("state") == app.clip_append.cget("state") == "normal"
 assert [r["badge"].cget("text") for r in app._clip_rows] == ["2", "", "1"]
 pump()
 h_box = app.clip_box.winfo_height()
-assert h_box <= 64 * app.scaling(), ("смуга в один рядок", h_box)
+one_line = app._clip_width() >= 620              # вузьке вікно (малий екран): підпис і кнопки — над значеннями
+assert h_box <= (64 if one_line else 104) * app.scaling(), ("смуга в один рядок", h_box, app._clip_width())
 xs = [r["frame"].winfo_rootx() for r in app._clip_rows]
 assert xs == sorted(xs) and len(set(xs)) == 3 and len({r["frame"].winfo_rooty() for r in app._clip_rows}) == 1, \
     "нове значення додається вправо, а не вниз"
