@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import functools
 import os
 import queue
 import socket
@@ -213,6 +214,20 @@ class MouseHook:
         self._thread, self._tid = None, 0
 
 
+def _aside(fn):
+    """Виклик, який надсилає повідомлення вікну Tk, — з окремого потоку. З головного потоку Windows викликала б
+    обробник Tk просто посеред виклику ctypes, а це здатне «впустити» Python; так повідомлення спокійно чекають у
+    черзі головного потоку. Результату не чекаємо (інакше потоки чекали б один на одного)."""
+    @functools.wraps(fn)
+    def run(hwnd: int) -> bool:
+        if os.name != "nt" or not hwnd:
+            return False
+        threading.Thread(target=fn, args=(hwnd,), daemon=True).start()
+        return True
+    return run
+
+
+@_aside
 def ensure_foreground(hwnd: int) -> bool:
     """Показане вікно — справді на передній план. Після кнопки миші (на відміну від RegisterHotKey) Windows може
     лише блимнути кнопкою в панелі завдань; тоді на мить приєднуємось до потоку активного вікна."""
@@ -245,6 +260,7 @@ def ensure_foreground(hwnd: int) -> bool:
         return False
 
 
+@_aside
 def make_no_activate(hwnd: int) -> bool:
     """Вікно, яке ніколи не забирає фокус (кліки по ньому не переривають набір тексту в іншій програмі) і якого
     немає в Alt+Tab та панелі завдань."""

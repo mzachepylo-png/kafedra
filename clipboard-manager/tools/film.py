@@ -120,8 +120,8 @@ def main():
     film("phrase", lambda: next(iter(app._phrase_rows.values()))["cb"].toggle())
     film("tick", lambda: app._tick_work())
     hwnd = int(root.wm_frame(), 16)
-    film("taskbar_restore", lambda: ctypes.windll.user32.ShowWindow(hwnd, 9),
-         lambda: ctypes.windll.user32.ShowWindow(hwnd, 6))
+    film("taskbar_restore", lambda: ctypes.windll.user32.ShowWindowAsync(hwnd, 9),
+         lambda: ctypes.windll.user32.ShowWindowAsync(hwnd, 6))
     app.hide_window()
     pump(60)
     film("show3", app.show_window)

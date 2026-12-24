@@ -5700,7 +5700,8 @@ class App:
         return next((r for r in self.recent if r["id"] == rid), None)
 
     def _build_clip_box(self, left) -> None:
-        """Віконце розміром з плитку папки: 3 останні значення буфера. ЛКМ — вибрати (номери 1, 2, 3 — порядок
+        """Низька смуга: 3 останні значення буфера поруч, кожне наступне — праворуч (висота завжди та сама, тож плитки
+        папок під нею не зменшуються). ЛКМ — вибрати (номери 1, 2, 3 — порядок
         склеювання), тоді активні Copy / Append; ПКМ — одразу скопіювати саме це значення (і згорнути)."""
         self._clip_order: list[str] = []
         self._clip_rows: list[dict] = []
@@ -5708,26 +5709,24 @@ class App:
         box = self.clip_box = tk.Frame(left, bd=0, highlightthickness=2)
         box.pack(anchor="w", padx=14, pady=(6, 4))
         head = self._clip_head = tk.Frame(box, bd=0)
-        head.pack(fill="x", padx=10, pady=(8, 2))
-        self.clip_cap = tk.Label(head, text="БУФЕР ОБМІНУ  ·  останні 3", font=self.pf.caps, anchor="w")
+        self.clip_cap = tk.Label(head, text="БУФЕР ОБМІНУ\nостанні 3", font=self.pf.caps, anchor="w", justify="left")
         self.clip_cap.pack(side="left")
-        self.clip_more = tk.Label(head, text="⋯", font=self.pf.icon, cursor="hand2")
-        self.clip_more.pack(side="right")
-        self.clip_more.bind("<Button-1>", lambda e: self._popup(self._clip_menu(), e.x_root, e.y_root))
         self.clip_list = tk.Frame(box, bd=0)
-        self.clip_list.pack(fill="x", padx=8)
         pair = self.clip_pair = tk.Frame(box, bd=0)
-        pair.pack(fill="x", padx=10, pady=(4, 10))
-        pair.grid_columnconfigure((0, 1), weight=1, uniform="clippair")
-        self.clip_copy = ctk.CTkButton(pair, text="Copy", height=34, corner_radius=11, fg_color=BTN2,
+        self.clip_more = tk.Label(pair, text="⋯", font=self.pf.icon, cursor="hand2")
+        self.clip_more.grid(row=0, column=2, padx=(8, 2))
+        self.clip_more.bind("<Button-1>", lambda e: self._popup(self._clip_menu(), e.x_root, e.y_root))
+        self.clip_copy = ctk.CTkButton(pair, text="Copy", width=76, height=34, corner_radius=11, fg_color=BTN2,
                                        hover_color=BTN2_HOVER, text_color=FAINT, font=self.f.bold, state="disabled",
                                        command=self.submit_clip)
         self.clip_copy.grid(row=0, column=0, sticky="ew", padx=(0, 5))
         self.clip_copy.bind("<Button-3>", lambda e: self.submit_clip(hide=True))
-        self.clip_append = ctk.CTkButton(pair, text="Append", height=34, corner_radius=11, fg_color=BTN2,
+        self.clip_append = ctk.CTkButton(pair, text="Append", width=84, height=34, corner_radius=11, fg_color=BTN2,
                                          hover_color=BTN2_HOVER, text_color=FAINT, border_width=2, border_color=BTN2,
                                          font=self.f.bold, state="disabled", command=self.arm_clip_append)
         self.clip_append.grid(row=0, column=1, sticky="ew", padx=(5, 0))
+        head.grid(row=0, column=0, sticky="w", padx=(10, 6), pady=6)
+        pair.grid(row=0, column=2, sticky="e", padx=(6, 8), pady=6)
         self._paint_clip_box()
         if not self.settings["clip_box_on"]:
             box.pack_forget()
@@ -5754,12 +5753,23 @@ class App:
         self._render_clip_box()
 
     def _clip_width(self) -> int:
-        try:
-            _, tw, _ = self._tile_dims()
-        except Exception:
-            tw = 260
-        avail = max(200, self.left.winfo_width() / max(1.0, self.scaling()) - 40)
-        return int(min(avail, max(280, tw * 1.25)))
+        """Найбільша ширина смуги — ширина лівої колонки (на головному екрані — весь екран папок)."""
+        w = self._pick_w if self._picking() else self._left_w
+        return int(max(250, w - 44))
+
+    def _fit_text(self, text: str, font, px: int) -> str:
+        """Один рядок, що вміщується в px пікселів (з «…» у кінці)."""
+        text = " ".join(text[:600].split())
+        if font.measure(text) <= px:
+            return text
+        lo, hi = 0, len(text)
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if font.measure(text[:mid] + "…") <= px:
+                lo = mid
+            else:
+                hi = mid - 1
+        return text[:lo].rstrip() + "…"
 
     def _render_clip_box(self) -> None:
         if not self.settings["clip_box_on"]:
@@ -5777,30 +5787,35 @@ class App:
         for row in self._clip_rows:
             row["frame"].destroy()
         self._clip_rows = []
-        wrap = int((w - 70) * self.scaling())
-        self.clip_box.configure(width=int(w * self.scaling()))
+        s = self.scaling()
+        narrow = w < 620                       # вузька ліва колонка: значення — другим рядком, теж поруч
+        self.clip_list.grid(row=1 if narrow else 0, column=0 if narrow else 1, columnspan=3 if narrow else 1,
+                            sticky="w", padx=8, pady=(0, 6) if narrow else 6)
+        room = w * s - (24 * s if narrow else
+                        self._clip_head.winfo_reqwidth() + self.clip_pair.winfo_reqwidth() + 60 * s)
+        cell = int(min(420 * s, room / self.CLIP_ROWS) - 52 * s)      # місце під текст одного значення
         nums = {k: n + 1 for n, k in enumerate(self._clip_order)}
         for it in items:
             fr = tk.Frame(self.clip_list, bg=c, cursor="hand2")
-            fr.pack(fill="x", pady=2)
+            fr.pack(side="left", padx=(0, 8))
             n = nums.get(it["id"])
             badge = tk.Label(fr, text=str(n) if n else "", width=2, font=self.pf.bold, bd=0, highlightthickness=2,
                              bg=self.col(ACCENT if n else CARD), fg="#ffffff",
                              highlightbackground=self.col(ACCENT if n else MUTED),
                              highlightcolor=self.col(ACCENT if n else MUTED), cursor="hand2")
             badge.pack(side="left", padx=(2, 8), pady=3)
-            text = " ".join(it["text"].split())
-            lbl = tk.Label(fr, text=clip(text, 140), font=self.pf.body, anchor="w", justify="left", bg=c,
-                           fg=self.col(ink(bg)), wraplength=wrap, cursor="hand2")
-            lbl.pack(side="left", fill="x", expand=True)
+            lbl = tk.Label(fr, text=self._fit_text(it["text"], self.pf.body, max(20, cell)), font=self.pf.body,
+                           anchor="w", bg=c, fg=self.col(ink(bg)), cursor="hand2")
+            lbl.pack(side="left")
             for wdg in (fr, badge, lbl):
                 wdg.bind("<Button-1>", lambda e, iid=it["id"]: self.clip_toggle(iid))
                 wdg.bind("<Button-3>", lambda e, iid=it["id"]: self.clip_right_click(e, iid))
             self._clip_rows.append({"id": it["id"], "frame": fr, "badge": badge, "label": lbl})
         if not items:
             fr = tk.Frame(self.clip_list, bg=c)
-            fr.pack(fill="x", pady=4)
-            tk.Label(fr, text="Тут з'являться 3 останні скопійовані значення", font=self.pf.small, bg=c,
+            fr.pack(side="left")
+            tk.Label(fr, text=self._fit_text("Тут з'являться 3 останні скопійовані значення", self.pf.small,
+                                             int(max(60, room))), font=self.pf.small, bg=c,
                      fg=self.col(ink(bg, "muted")), anchor="w").pack(fill="x", padx=4)
             self._clip_rows.append({"id": None, "frame": fr})
         self._sync_clip_buttons()
@@ -6906,6 +6921,7 @@ class App:
         """Розкладає рядки/плитки папок у лівій колонці (список — pack, плитки — grid по 2 або 3 в ряд)."""
         wanted = self._row_order
         picking = self._picking()
+        self._render_clip_box()                    # ширина колонки могла змінитись (без змін — нічого не робить)
         if self.folder_first and not picking:
             # сторінка записів: ліва колонка схована — розкладати плитки нема для кого (раніше тут їх щоразу
             # перекладало в «класичні» 2–3 в ряд, а при поверненні — назад: ~25 перемальовувань ctk-фреймів туди й

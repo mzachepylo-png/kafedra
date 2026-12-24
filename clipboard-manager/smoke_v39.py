@@ -156,8 +156,23 @@ app.clip_toggle(r0["id"])
 assert app.clip_copy.cget("state") == app.clip_append.cget("state") == "normal"
 assert [r["badge"].cget("text") for r in app._clip_rows] == ["2", "", "1"]
 pump()
-w_box, w_tile = app.clip_box.winfo_width(), app._row_objs[cb["id"]].row.winfo_width()
-assert w_tile * 0.9 <= w_box <= w_tile * 1.6, ("розміром з папку або трохи більше", w_box, w_tile)
+h_box = app.clip_box.winfo_height()
+assert h_box <= 64 * app.scaling(), ("смуга в один рядок", h_box)
+xs = [r["frame"].winfo_rootx() for r in app._clip_rows]
+assert xs == sorted(xs) and len(set(xs)) == 3 and len({r["frame"].winfo_rooty() for r in app._clip_rows}) == 1, \
+    "нове значення додається вправо, а не вниз"
+geo_ = [app._row_objs[c["id"]].row.winfo_height() for c in (login, cards, cb)]
+keep_ = [r["text"] for r in app.recent]
+app.forget_recent()
+pump()
+assert app.clip_box.winfo_height() == h_box, "висота смуги не залежить від кількості значень"
+assert geo_ == [app._row_objs[c["id"]].row.winfo_height() for c in (login, cards, cb)]
+for t in reversed(keep_):
+    app.note_recent(t)
+pump()
+r0, r1, r2 = app._clip_rows
+app.clip_toggle(r2["id"])
+app.clip_toggle(r0["id"])
 shot("cm39_home")
 app.submit_clip()
 assert clipboard() == "222, 444", clipboard()
