@@ -263,7 +263,7 @@ assert app.shown[0]["color"] == "#ff0000"
 app.toggle_folder_colors()
 pump()
 assert app.shown[0]["color"] is None and s0["color"] == "#ff0000"
-assert app.colors_off_btn.cget("text") == "Увімкнути кольори"
+assert app.colors_off_btn.cget("text") in ("Увімкнути кольори", "Увімк. кольори")      # коротко — у вузькій панелі
 app.toggle_folder_colors()
 app.on_clear_colors()
 assert asked and {s["color"] for s in preset.category(cards["id"])["snippets"]} == {"#ffffff"}

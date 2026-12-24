@@ -70,11 +70,11 @@ def look(card):
 
 
 def same(a, b) -> bool:
-    """Однакові; розміри — з точністю до 2 px (сітка округлює ширину колонок)."""
+    """Однакові; розміри — з точністю до 4 px (сітка округлює колонки; Windows міряє фігури запасним шрифтом)."""
     if isinstance(a, (tuple, list)) and isinstance(b, (tuple, list)):
         return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
     if type(a) is int and type(b) is int:
-        return abs(a - b) <= 2
+        return abs(a - b) <= 4
     return a == b
 
 
