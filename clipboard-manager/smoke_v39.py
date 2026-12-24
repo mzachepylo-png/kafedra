@@ -203,7 +203,7 @@ assert not app.clip_box.winfo_manager()
 app.set_clip_box(True)
 assert app.clip_box.winfo_manager()
 app.on_clear()
-assert app.recent == [] and "3 останні" in app._clip_rows[0]["frame"].winfo_children()[0].cget("text")
+assert app.recent == [] and "3 останні" in app._clip_rows[0]["frame"].winfo_children()[-1].cget("text")
 print("3 clipboard box OK")
 
 # ---- 4. вигляд і кольори окремої папки ----------------------------------------------------------------------
