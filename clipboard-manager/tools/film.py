@@ -73,9 +73,12 @@ def main():
         p = ctx.Process(target=camera, args=(stop, box, out), daemon=True)
         p.start()
         pump(900)
+        del spent[:]
         t0 = time.perf_counter_ns()
         action()
         t1 = time.perf_counter_ns()
+        if spent:
+            print(f"SPENT {name}: " + " ".join(spent), flush=True)
         pump(settle)
         stop.set()
         while True:
@@ -109,7 +112,27 @@ def main():
             im.save(os.path.join(outdir, f"{label}_{name}_{i}_{(t - t0) // 1_000_000}ms.png"))
         last.save(os.path.join(outdir, f"{label}_{name}_end.png"))
 
-    ctypes.windll.kernel32.SetConsoleTitleW("film")
+    spent = []
+    if hasattr(app, "curtain"):                 # куди йде час: завіса (up/down), події вікон, розкладка
+
+        def timed(obj, name):
+            real = getattr(obj, name)
+
+            def run(*a, **k):
+                t = time.perf_counter()
+                res = real(*a, **k)
+                spent.append(f"{name}={(time.perf_counter() - t) * 1000:.0f}" + (f"({res})" if type(res) is int else ""))
+                return res
+            setattr(obj, name, run)
+        for o, names in ((app.curtain, ("up", "down")),
+                         (app, ("_pump_window_events", "_run_layout_jobs", "_fill_viewport", "_settle", "settle_window"))):
+            for nm in names:
+                timed(o, nm)
+        dwm = ctypes.WinDLL("dwmapi")
+        t = time.perf_counter()
+        for _ in range(10):
+            dwm.DwmFlush()
+        print(f"DwmFlush: {(time.perf_counter() - t) * 100:.1f} мс", flush=True)
     film("show", app.show_window, app.hide_window)
     film("show2", app.show_window, app.hide_window)
     film("open_folder", lambda: app.select_category(cats[2]["id"]))
