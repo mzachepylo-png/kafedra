@@ -13,7 +13,7 @@ import time
 APP_ID = "ClipboardMemory"
 SINGLE_PORT = int(os.environ.get("CLIPBOARD_MEMORY_PORT", "47653"))
 # Номер версії для заміни старої копії новою (збільшувати при кожному релізі; v2 і раніше цього не вміють)
-APP_VERSION = os.environ.get("CLIPBOARD_MEMORY_VERSION", "38")
+APP_VERSION = os.environ.get("CLIPBOARD_MEMORY_VERSION", "39")
 
 HOTKEY_PRESETS = [
     ("ctrl+x", "Ctrl+X  (перехоплює «Вирізати» в усіх програмах)"),
@@ -25,22 +25,79 @@ HOTKEY_PRESETS = [
 _MODS = {"ctrl": 0x2, "alt": 0x1, "shift": 0x4, "win": 0x8}
 
 
-def parse_hotkey(spec: str) -> tuple[int, int] | None:
-    """'ctrl+shift+x' -> (модифікатори, віртуальний код клавіші). Для 'off' чи сміття — None."""
+# Клавіші з іменем: ім'я у налаштуваннях → віртуальний код Windows (F1…F24 — окремо)
+VK_NAMES = {"space": 0x20, "pageup": 0x21, "pagedown": 0x22, "end": 0x23, "home": 0x24, "left": 0x25, "up": 0x26,
+            "right": 0x27, "down": 0x28, "insert": 0x2D, "delete": 0x2E, "pause": 0x13, "scrolllock": 0x91,
+            "tab": 0x09, "enter": 0x0D, "backspace": 0x08, "num0": 0x60, "num1": 0x61, "num2": 0x62, "num3": 0x63,
+            "num4": 0x64, "num5": 0x65, "num6": 0x66, "num7": 0x67, "num8": 0x68, "num9": 0x69, "nummul": 0x6A,
+            "numplus": 0x6B, "numminus": 0x6D, "numdot": 0x6E, "numdiv": 0x6F, "semicolon": 0xBA, "equal": 0xBB,
+            "comma": 0xBC, "minus": 0xBD, "period": 0xBE, "slash": 0xBF, "backquote": 0xC0, "bracketleft": 0xDB,
+            "backslash": 0xDC, "bracketright": 0xDD, "quote": 0xDE}
+VK_NAMES.update({f"f{n}": 0x6F + n for n in range(1, 25)})
+# ці клавіші нічого не друкують — їх можна призначити й без Ctrl / Alt / Win
+_ALONE_OK = {f"f{n}" for n in range(1, 25)} | {"pause", "scrolllock", "insert"}
+MOUSE_BUTTONS = {"mouse3": 3, "mouse4": 4, "mouse5": 5}      # середня (коліщатко), бічні «Назад» і «Вперед»
+MAX_HOTKEYS = 3                                             # скільки способів виклику діють одночасно
+
+
+def _split_spec(spec: str) -> tuple[int, str] | None:
     parts = [p.strip().lower() for p in (spec or "").split("+") if p.strip()]
-    if len(parts) < 2:
+    if not parts:
         return None
-    key, mods = parts[-1], 0
+    mods = 0
     for m in parts[:-1]:
         if m not in _MODS:
             return None
         mods |= _MODS[m]
+    return mods, parts[-1]
+
+
+def parse_hotkey(spec: str) -> tuple[int, int] | None:
+    """'ctrl+shift+x' -> (модифікатори, віртуальний код клавіші). Для 'off', кнопок миші чи сміття — None.
+    Друковані клавіші — лише з Ctrl / Alt / Win (інакше програма забрала б у всіх звичайний набір тексту)."""
+    got = _split_spec(spec)
+    if got is None:
+        return None
+    mods, key = got
     if len(key) == 1 and key.isalnum() and key.isascii():
-        return mods, ord(key.upper())  # VK_A..VK_Z і VK_0..VK_9 збігаються з ASCII
-    return None
+        vk = ord(key.upper())          # VK_A..VK_Z і VK_0..VK_9 збігаються з ASCII
+    else:
+        vk = VK_NAMES.get(key)
+    if vk is None or not (mods & ~_MODS["shift"] or key in _ALONE_OK):
+        return None
+    return mods, vk
+
+
+def parse_mouse(spec: str) -> tuple[int, int] | None:
+    """'mouse4', 'ctrl+mouse5' -> (модифікатори, номер кнопки 3…5); інакше None. Середня кнопка (коліщатко) — лише з
+    модифікатором: без нього вона потрібна для вкладок і прокрутки в усіх програмах."""
+    got = _split_spec(spec)
+    if got is None or got[1] not in MOUSE_BUTTONS or (got[1] == "mouse3" and not got[0]):
+        return None
+    return got[0], MOUSE_BUTTONS[got[1]]
+
+
+def valid_trigger(spec: str) -> bool:
+    return bool(parse_hotkey(spec) or parse_mouse(spec))
+
+
+def make_spec(mods: int, vk: int | None = None, mouse: int | None = None) -> str:
+    """Записане натискання → текст для налаштувань ('' — таке призначити не можна)."""
+    if mouse is not None:
+        key = next((k for k, n in MOUSE_BUTTONS.items() if n == mouse), "")
+    elif vk is not None and (0x30 <= vk <= 0x39 or 0x41 <= vk <= 0x5A):
+        key = chr(vk).lower()
+    else:
+        key = next((k for k, v in VK_NAMES.items() if v == vk), "")
+    spec = "+".join([m for m in ("ctrl", "alt", "shift", "win") if mods & _MODS[m]] + [key]) if key else ""
+    return spec if valid_trigger(spec) else ""
 
 
 def hotkey_label(spec: str) -> str:
+    if parse_mouse(spec):
+        names = {"mouse3": "Mouse3 (коліщатко)", "mouse4": "Mouse4 (бічна «Назад»)", "mouse5": "Mouse5 (бічна «Вперед»)"}
+        *mods, key = [p.strip().lower() for p in spec.split("+")]
+        return "+".join([m.capitalize() for m in mods] + [names[key]])
     return "+".join(p.capitalize() for p in spec.split("+")) if parse_hotkey(spec) else ""
 
 
@@ -58,17 +115,229 @@ def enable_dpi_awareness() -> None:
             pass
 
 
+def mouse_match(wparam: int, mouse_data: int) -> tuple[int, bool] | None:
+    """Повідомлення хука миші → (кнопка 3…5, натиснута?) або None (рух, ліва / права кнопка, прокрутка)."""
+    if wparam in (0x020B, 0x020C):                       # WM_XBUTTONDOWN / WM_XBUTTONUP
+        n = (mouse_data >> 16) & 0xFFFF
+        return (3 + n, wparam == 0x020B) if n in (1, 2) else None
+    if wparam in (0x0207, 0x0208):                       # WM_MBUTTONDOWN / WM_MBUTTONUP
+        return 3, wparam == 0x0207
+    return None
+
+
+class MouseHook:
+    """Глобальна кнопка миші (Mouse4 / Mouse5 / Ctrl+коліщатко…) через низькорівневий хук. Призначене натискання
+    «поглинається»: інші програми його не бачать (браузер не йде «Назад»). wanted = None — режим запису: будь-яка
+    з цих кнопок іде в on_press(модифікатори, кнопка)."""
+
+    def __init__(self, on_press, wanted: tuple[int, int] | None = None):
+        self.on_press, self.wanted = on_press, wanted
+        self._thread: threading.Thread | None = None
+        self._tid = 0
+
+    def start(self) -> bool:
+        if os.name != "nt" or self._thread is not None:
+            return False
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.WinDLL("user32", use_last_error=True)      # власна копія: argtypes не зачіпають решту коду
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+        class MSLLHOOKSTRUCT(ctypes.Structure):
+            _fields_ = [("pt", wintypes.POINT), ("mouseData", wintypes.DWORD), ("flags", wintypes.DWORD),
+                        ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_void_p)]
+
+        lresult = ctypes.c_ssize_t
+        proc_type = ctypes.WINFUNCTYPE(lresult, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+        user32.SetWindowsHookExW.restype = wintypes.HANDLE
+        user32.SetWindowsHookExW.argtypes = [ctypes.c_int, proc_type, wintypes.HINSTANCE, wintypes.DWORD]
+        user32.CallNextHookEx.restype = lresult
+        user32.CallNextHookEx.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM]
+        user32.UnhookWindowsHookEx.argtypes = [wintypes.HANDLE]
+        user32.GetAsyncKeyState.restype = ctypes.c_short
+        kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+        kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+        ready, state = threading.Event(), {"ok": False}
+        swallowed: set[int] = set()
+
+        def mods_now() -> int:
+            down = lambda vk: bool(user32.GetAsyncKeyState(vk) & 0x8000)      # noqa: E731
+            return ((_MODS["ctrl"] if down(0x11) else 0) | (_MODS["alt"] if down(0x12) else 0)
+                    | (_MODS["shift"] if down(0x10) else 0) | (_MODS["win"] if down(0x5B) or down(0x5C) else 0))
+
+        def proc(code, wparam, lparam):
+            # викликається і на кожен рух миші — рух відсікаємо першим рядком
+            if code == 0 and 0x0207 <= wparam <= 0x020C and wparam != 0x020A:
+                try:
+                    data = ctypes.cast(lparam, ctypes.POINTER(MSLLHOOKSTRUCT)).contents.mouseData
+                    hit = mouse_match(wparam, data)
+                    if hit is not None:
+                        btn, pressed = hit
+                        if pressed:
+                            mods = mods_now()
+                            if self.wanted is None or (mods, btn) == self.wanted:
+                                swallowed.add(btn)
+                                self.on_press(mods, btn)
+                                return 1
+                        elif btn in swallowed:            # відпускання — теж наше
+                            swallowed.discard(btn)
+                            return 1
+                except Exception:
+                    pass
+            return user32.CallNextHookEx(None, code, wparam, lparam)
+
+        def worker() -> None:
+            msg = wintypes.MSG()
+            user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)
+            self._tid = kernel32.GetCurrentThreadId()
+            cb = proc_type(proc)
+            hook = user32.SetWindowsHookExW(14, cb, kernel32.GetModuleHandleW(None), 0)      # WH_MOUSE_LL
+            state["ok"] = bool(hook)
+            ready.set()
+            if not hook:
+                return
+            while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                pass
+            user32.UnhookWindowsHookEx(hook)
+
+        self._thread = threading.Thread(target=worker, name="mouse-hook", daemon=True)
+        self._thread.start()
+        ready.wait(2)
+        return state["ok"]
+
+    def stop(self) -> None:
+        if self._thread and self._tid and os.name == "nt":
+            import ctypes
+            ctypes.windll.user32.PostThreadMessageW(self._tid, 0x0012, 0, 0)   # WM_QUIT
+            self._thread.join(1)
+        self._thread, self._tid = None, 0
+
+
+def ensure_foreground(hwnd: int) -> bool:
+    """Показане вікно — справді на передній план. Після кнопки миші (на відміну від RegisterHotKey) Windows може
+    лише блимнути кнопкою в панелі завдань; тоді на мить приєднуємось до потоку активного вікна."""
+    if os.name != "nt" or not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user32.GetAncestor.restype = wintypes.HWND
+        user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+        user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+        top = user32.GetAncestor(hwnd, 2) or hwnd            # GA_ROOT: обгортка вікна Tk
+        fg = user32.GetForegroundWindow()
+        pid = wintypes.DWORD(0)
+        fg_tid = user32.GetWindowThreadProcessId(fg, ctypes.byref(pid)) if fg else 0
+        if pid.value == os.getpid():
+            return True
+        me = kernel32.GetCurrentThreadId()
+        joined = bool(fg_tid) and bool(user32.AttachThreadInput(me, fg_tid, True))
+        try:
+            return bool(user32.SetForegroundWindow(top))
+        finally:
+            if joined:
+                user32.AttachThreadInput(me, fg_tid, False)
+    except Exception:
+        return False
+
+
+def make_no_activate(hwnd: int) -> bool:
+    """Вікно, яке ніколи не забирає фокус (кліки по ньому не переривають набір тексту в іншій програмі) і якого
+    немає в Alt+Tab та панелі завдань."""
+    if os.name != "nt" or not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        get = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+        put = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+        get.restype = put.restype = ctypes.c_ssize_t
+        get.argtypes = [wintypes.HWND, ctypes.c_int]
+        put.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+        put(hwnd, -20, get(hwnd, -20) | 0x08000000 | 0x00000080)      # WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+        return True
+    except Exception:
+        return False
+
+
+# -- автозапуск разом з Windows (реєстр поточного користувача — прав адміністратора не треба) ----------------
+AUTOSTART_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+AUTOSTART_NAME = "ClipboardMemory"
+
+
+def autostart_command() -> str:
+    """Команда автозапуску: програма стартує одразу у фоні (--minimized), чекає гарячу клавішу / трей."""
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}" --minimized'
+    exe = sys.executable
+    pyw = os.path.join(os.path.dirname(exe), "pythonw.exe")
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clipboard_manager.py")
+    return f'"{pyw if os.path.exists(pyw) else exe}" "{script}" --minimized'
+
+
+def _winreg():
+    if os.name != "nt":
+        return None
+    import winreg
+    return winreg
+
+
+def autostart_get(reg=None) -> str | None:
+    """Поточний запис автозапуску (команда) або None."""
+    reg = reg or _winreg()
+    if reg is None:
+        return None
+    try:
+        with reg.OpenKey(reg.HKEY_CURRENT_USER, AUTOSTART_KEY) as k:
+            return reg.QueryValueEx(k, AUTOSTART_NAME)[0]
+    except OSError:
+        return None
+
+
+def autostart_set(on: bool, reg=None) -> bool:
+    """Вмикає / вимикає автозапуск. True — у реєстрі тепер саме те, що просили."""
+    reg = reg or _winreg()
+    if reg is None:
+        return False
+    try:
+        with reg.CreateKey(reg.HKEY_CURRENT_USER, AUTOSTART_KEY) as k:
+            if on:
+                reg.SetValueEx(k, AUTOSTART_NAME, 0, reg.REG_SZ, autostart_command())
+            else:
+                try:
+                    reg.DeleteValue(k, AUTOSTART_NAME)
+                except FileNotFoundError:
+                    pass
+        return (autostart_get(reg) is not None) == bool(on)
+    except OSError:
+        return False
+
+
 class HotkeyListener:
-    """Глобальна гаряча клавіша через RegisterHotKey. Події кладе в чергу як "toggle"."""
+    """Один спосіб виклику програми: гаряча клавіша через RegisterHotKey або кнопка миші (MouseHook).
+    Події кладе в чергу як "toggle"."""
 
     def __init__(self, events: "queue.Queue[str]"):
         self.events = events
+        self._mouse: MouseHook | None = None
         self._thread: threading.Thread | None = None
         self._tid = 0
 
     def start(self, spec: str) -> bool:
         """(Пере)реєструє клавішу. False — якщо вимкнено, не Windows або клавішу вже зайнято."""
         self.stop()
+        mouse = parse_mouse(spec)
+        if mouse:
+            hook = MouseHook(lambda _m, _b: self.events.put("toggle"), mouse)
+            if hook.start():
+                self._mouse = hook
+                return True
+            return False
         parsed = parse_hotkey(spec)
         if os.name != "nt" or not parsed:
             return False
@@ -101,6 +370,9 @@ class HotkeyListener:
         return state["ok"]
 
     def stop(self) -> None:
+        if self._mouse is not None:
+            self._mouse.stop()
+            self._mouse = None
         if self._thread and self._tid and os.name == "nt":
             import ctypes
             WM_QUIT = 0x0012

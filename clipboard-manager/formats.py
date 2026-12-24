@@ -86,17 +86,21 @@ def append_suspicious_cards(base: str, result: str) -> str:
 
 
 def compose_phrases(chosen) -> str:
-    """Швидкі фрази → готовий текст. ``chosen`` — список фраз {text, part?} у порядку, в якому вони лежать у пресеті.
+    """Швидкі фрази → готовий текст: кожна фраза — САМЕ той текст, що написано на ній, у порядку вибору (номери
+    1, 2, 3 у правій колонці). Між реченнями — пробіл; фраза без розділового знака в кінці отримує крапку, якщо
+    за нею йде ще одна («Active subscriptions were refunded. Ignore billing check flag was set.»)."""
+    texts = [(p.get("text") or "").strip() for p in (chosen or ())]
+    return join_sentences([t for t in texts if t])
 
-    Фрази з "part" поєднуються: Active subscriptions + Internal charges →
-    ``Active subscriptions and Internal charges were refunded.``; одна — ``Internal charges were refunded.``
-    Фраза без "part" — окрема: якщо вона є серед обраних, береться лише вона (текст як є)."""
-    chosen = list(chosen or ())
-    for p in chosen:
-        if not p.get("part"):
-            return (p.get("text") or "").strip()
-    parts = [p["part"] for p in chosen]
-    return f"{' and '.join(parts)} were refunded." if parts else ""
+
+def join_sentences(texts) -> str:
+    texts = [t.strip() for t in texts if t and t.strip()]
+    out = []
+    for i, t in enumerate(texts):
+        if i < len(texts) - 1 and t[-1] not in ".!?:;,…":
+            t += "."
+        out.append(t)
+    return " ".join(out)
 
 
 FORMATTERS = {

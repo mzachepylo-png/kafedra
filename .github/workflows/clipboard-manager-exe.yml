@@ -31,6 +31,18 @@ jobs:
       - name: Unit tests
         run: python -m unittest -v
 
+      # Безшовний показ вікна, вікно поверх, папки — на справжньому Windows (екран раннера малий, тож не блокує збірку)
+      - name: UI checks on Windows
+        continue-on-error: true
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python -u smoke_render.py
+          Write-Host "smoke_render exit: $LASTEXITCODE"
+          python -u smoke_v39.py
+          Write-Host "smoke_v39 exit: $LASTEXITCODE"
+          exit 0
+
       - name: Build exe
         run: |
           python -c "from winsys import make_icon_image; make_icon_image(256).save('app.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
