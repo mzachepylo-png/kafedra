@@ -1685,3 +1685,19 @@ class Round36TriggerTests(unittest.TestCase):
         finally:
             hook.stop()
         self.assertEqual(got, [(0, 4)])
+
+
+class RestemTests(unittest.TestCase):
+    def test_children_follow_parent_text(self):
+        from formats import restem_children
+        node = {"text": "Стовбур A2", "children": [
+            {"text": "Стовбур A далі", "children": [{"text": "Стовбур A далі кінець"}]},
+            {"text": "Стовбур Ab інше"}, {"text": "Навмисно інше"},
+            {"text": "Група", "pass": True, "children": [{"text": "Стовбур A з групи"}]},
+            {"text": "Стовбур A", "addon": True}]}
+        self.assertEqual(restem_children(node, "Стовбур A", "Стовбур A2"), 3)
+        ch = node["children"]
+        self.assertEqual([c["text"] for c in ch], ["Стовбур A2 далі", "Стовбур Ab інше", "Навмисно інше", "Група",
+                                                   "Стовбур A"])
+        self.assertEqual(ch[0]["children"][0]["text"], "Стовбур A2 далі кінець")
+        self.assertEqual(ch[3]["children"][0]["text"], "Стовбур A2 з групи")

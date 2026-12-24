@@ -266,7 +266,7 @@ def show_and_check(label, near_cursor=False, settle_ms=500):
     assert not draws, f"{label}: після показу ctk-віджети домальовувались: {draws[:12]} (усього {len(draws)})"
     if DIAG:
         report_expose(label)
-    assert DIAG or expose["n"] == 0, f"{label}: після показу вікно домальовувалось (Expose): {expose['n']} {expose['who']}"
+    assert expose["n"] == 0, f"{label}: після показу вікно домальовувалось (Expose): {expose['n']} {expose['who']}"
     assert after_reveal == {"render": 0, "wrap_change": 0, "arrange": 0}, (label, after_reveal)
     assert root.winfo_geometry() == geo, (label, geo, root.winfo_geometry())
     assert not app.pending_layout() and not app.pending_render(), (label, app.pending_layout())

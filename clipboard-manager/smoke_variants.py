@@ -338,5 +338,10 @@ ce.cancel()
 ed.cancel()
 print("4 snippet dialog convert/view + clipboard variants across systems OK")
 
+# зміна тексту конструкта переходить у його продовження (інакше спільна гілка понесла б чужий текст в інші записи)
+ed_ = cm.CtorEditDialog(app, "S", {"options": [{"id": "p", "text": "S one", "children": [{"id": "k", "text": "S one two"}]}]})
+ed_.root_opts[0]["text"] = "S uno"
+ed_.accept()
+assert ed_.result["options"][0]["children"][0]["text"] == "S uno two", ed_.result
 print("VARIANTS CHECKS OK")
 os._exit(0)

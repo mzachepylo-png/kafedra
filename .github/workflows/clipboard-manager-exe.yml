@@ -42,6 +42,8 @@ jobs:
           Write-Host "smoke_render exit: $LASTEXITCODE"
           python -u smoke_v39.py
           Write-Host "smoke_v39 exit: $LASTEXITCODE"
+          python -u smoke_variants.py
+          Write-Host "smoke_variants exit: $LASTEXITCODE"
           exit 0
 
       - name: Build exe

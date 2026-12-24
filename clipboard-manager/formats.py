@@ -1108,6 +1108,21 @@ def variant_node_to_ctor(n: dict, stem: str, depth: int = 0) -> dict | None:
     return node
 
 
+def restem_children(node: dict, old: str, new: str) -> int:
+    """Текст конструкта змінено з ``old`` на ``new`` → його продовження, що починались зі старого тексту, тепер
+    починаються з нового (на всю глибину). Ті, де попередню частину змінено навмисно, лишаються як є."""
+    old, new, n = (old or "").strip(), (new or "").strip(), 0
+    if not old or not new or old == new:
+        return 0
+    for c in node.get("children") or []:
+        t = c.get("text") or ""
+        if not (c.get("addon") or c.get("pass") or c.get("folder")) and (t.strip() == old or t.startswith(old + " ")):
+            c["text"] = new + t[len(old):]
+            n += 1
+        n += restem_children(c, old, new)
+    return n
+
+
 def ctor_node_to_variant(n: dict, stem: str, depth: int = 0) -> dict | None:
     """Один конструкт (з піддеревом) відносно ``stem`` → вузол аппендів (шматок замість повного тексту)."""
     node = {"id": n.get("id")} if n.get("id") else {}

@@ -53,7 +53,7 @@ from formats import (APPENDERS, MAX_FILL_QUEUE, ctor_compose, clean_fill_item, s
                      user_ids_from_history,
                      user_link, user_links, v2_compose, clean_style, remap_style, style_html, cf_html,
                      style_runs_from_chars, ctor_to_clip, ctor_from_clip, ctor_merge, count_label, fill_from_history,
-                     CTOR_CLIP_MARK, FILL_SOURCES, clean_fill_plan, fill_by_plan, fill_plan_label)
+                     CTOR_CLIP_MARK, FILL_SOURCES, clean_fill_plan, fill_by_plan, fill_plan_label, restem_children)
 from formats import (VARIANT_VIEWS, ctor_node_to_variant, ctor_to_v2, default_view, v2_to_ctor, variant_node_to_ctor,
                      variant_title)
 from store import (FILL_FLAGS, HISTORY, PALETTE, PRESET_SUFFIX, History, Preset, PresetError, Settings,
@@ -2299,6 +2299,7 @@ class CtorEditDialog(_Dialog):
         self.root_text = (root_text or "").strip()
         self.root_opts: list[dict] = copy.deepcopy((ctor or {}).get("options", []))
         self.path: list[dict] = []
+        self._known: dict[int, str] = {}           # текст конструкта, від якого написані його продовження
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=PANEL, border_width=1, border_color=PANEL_BORDER)
         card.pack(fill="both", expand=True, padx=14, pady=14)
         top = ctk.CTkFrame(card, fg_color="transparent")
@@ -2346,6 +2347,16 @@ class CtorEditDialog(_Dialog):
         ctk.CTkButton(bottom, text="Скасувати", width=112, height=40, corner_radius=12, fg_color=BTN2,
                       hover_color=BTN2_HOVER, text_color=TEXT, font=app.f.dlg, command=self.cancel).pack(side="right", padx=10)
         self.rebuild()
+
+    def restem(self, nodes: list[dict] | None = None) -> None:
+        """Текст конструкта відредаговано — його продовження одразу починаються з нового тексту."""
+        for n in self.root_opts if nodes is None else nodes:
+            text = n.get("text", "")
+            if text.strip():                       # порожній — ще редагують: старий текст не забуваємо
+                if not (n.get("folder") or n.get("pass") or n.get("addon")):
+                    restem_children(n, self._known.get(id(n), text), text)
+                self._known[id(n)] = text
+            self.restem(n.get("children") or [])
 
     def stems(self) -> list[str]:
         """Текст, від якого пишуться конструкти кожного рівня шляху: стовбур; у папці — порожньо (окремі шматки);
@@ -2486,6 +2497,7 @@ class CtorEditDialog(_Dialog):
         m.tk_popup(self.winfo_pointerx(), self.winfo_pointery())
 
     def rebuild(self, focus_last: bool = False) -> None:
+        self.restem()
         for w in self.list.winfo_children():
             w.destroy()
         if self.path:
@@ -2664,6 +2676,7 @@ class CtorEditDialog(_Dialog):
         self.rebuild()
 
     def accept(self) -> None:
+        self.restem()
         self.result = clean_ctor({"options": self.root_opts}) or {}
         sids = _tree_sids(self.result.get("options"))
         self.share_links = {k: v for k, v in self.share_links.items() if k in sids}
